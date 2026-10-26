@@ -19,6 +19,8 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     private static final int MAX_SOLID_VERTICES = 12_288;
     private static final int MAX_TRANSLUCENT_VERTICES = 65_520;
     private static final int MAX_QUADS = MAX_TRANSLUCENT_VERTICES / 6;
+    private static final byte FULLBRIGHT_LIGHT = (byte) 0xff;
+    private static final byte SKY_ONLY_LIGHT = (byte) 0xf0;
     // Shared local-space low-poly body: forward is +X, wings extend along Z.
     private static final double[][] BODY = {{.65,0,0},{-.5,0,0},{-.1,.13,0},{-.1,-.1,0},
             {-.05,0,.13},{-.05,0,-.13}};
@@ -416,10 +418,17 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         private final float[] positions;
         private final int[] colors;
         private final float[] uv;
+        /** Null preserves legacy fullbright input. A byte packs block/sky nibbles for one triangle. */
+        private final byte[] shaderLight;
         Packed(float[] positions, int[] colors) {
             this(positions, colors, defaultUv(colors.length));
         }
-        Packed(float[] positions, int[] colors, float[] uv) { this.positions = positions; this.colors = colors; this.uv = uv; }
+        Packed(float[] positions, int[] colors, float[] uv) { this(positions, colors, uv, null); }
+        Packed(float[] positions, int[] colors, float[] uv, byte[] shaderLight) {
+            if (shaderLight != null && shaderLight.length != (colors.length + 2) / 3)
+                throw new IllegalArgumentException("Shader light must have one entry per triangle");
+            this.positions = positions; this.colors = colors; this.uv = uv; this.shaderLight = shaderLight;
+        }
         private static float[] defaultUv(int count) {
             float[] uv = new float[count * 2];
             for (int i = 0; i < count; i++) {
@@ -445,8 +454,9 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         }
         void emitIrisParticle(VertexConsumer buffer) {
             for (int i = 0; i < colors.length; i++) {
+                int light = shaderLight == null ? 0xff : Byte.toUnsignedInt(shaderLight[i / 3]);
                 buffer.addVertex(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
-                        .setColor(colors[i]).setUv(uv[i * 2], uv[i * 2 + 1]).setUv2(240, 240);
+                        .setColor(colors[i]).setUv(uv[i * 2], uv[i * 2 + 1]).setUv2((light & 15) << 4, light & 0xf0);
             }
         }
         void emitIrisEntity(VertexConsumer buffer) {
@@ -462,12 +472,13 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 double length = Math.sqrt(nx * nx + ny * ny + nz * nz);
                 if (length > 1e-12 && Double.isFinite(length)) { nx /= length; ny /= length; nz /= length; }
                 else { nx = 0; ny = 1; nz = 0; }
+                int light = shaderLight == null ? 0xff : Byte.toUnsignedInt(shaderLight[triangle / 3]);
                 for (int corner = 0; corner < 3; corner++) {
                     int vertex = triangle + corner;
                     // The same atlas UVs are used on vanilla and Iris, with finite PBR tangents.
                     buffer.addVertex(positions[vertex * 3], positions[vertex * 3 + 1], positions[vertex * 3 + 2])
                             .setColor(colors[vertex]).setUv(uv[vertex * 2], uv[vertex * 2 + 1])
-                            .setOverlay(OverlayTexture.NO_OVERLAY).setUv2(240, 240)
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setUv2((light & 15) << 4, light & 0xf0)
                             .setNormal((float) nx, (float) ny, (float) nz);
                 }
             }
@@ -479,6 +490,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         float[] positions;
         float[] uv;
         int[] colors;
+        byte[] shaderLight;
         AmbientQuad.Material material = AmbientQuad.Material.PLAIN;
         int size;
         Builder(int maximum) { this(maximum, 256); }
@@ -502,13 +514,27 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             if (colors == null) throw new IllegalStateException("Geometry builder has already been finished");
             if (size + 3 > maximum || !finite(a, b, c)) return;
             ensure(size + 3);
+            byte light = shaderLight(material);
+            if (shaderLight == null && light != FULLBRIGHT_LIGHT) {
+                shaderLight = new byte[(colors.length + 2) / 3];
+                Arrays.fill(shaderLight, FULLBRIGHT_LIGHT);
+            }
+            if (shaderLight != null) shaderLight[size / 3] = light;
             vertex(a, ca, camera, material, frame, au, av); vertex(b, cb, camera, material, frame, bu, bv); vertex(c, cc, camera, material, frame, cu, cv);
+        }
+        private static byte shaderLight(AmbientQuad.Material material) {
+            // First shader-lighting step: assume full sky exposure for known aquatic bodies,
+            // without inventing cave, water-depth or lamp samples. Native colors stay unchanged.
+            // Birds/aircraft and ambiguous prelit materials keep legacy input until their baked
+            // daylight colors can be separated from raw shader albedo and checked with real packs.
+            return switch (material) { case FISH, JELLY, FIN -> SKY_ONLY_LIGHT; default -> FULLBRIGHT_LIGHT; };
         }
         private void ensure(int needed) {
             if (needed <= colors.length) return;
             int capacity = Math.min(maximum, Math.max(needed, colors.length * 2));
             colors = Arrays.copyOf(colors, capacity); positions = Arrays.copyOf(positions, capacity * 3);
             uv = Arrays.copyOf(uv, capacity * 2);
+            if (shaderLight != null) shaderLight = Arrays.copyOf(shaderLight, (capacity + 2) / 3);
         }
         private void vertex(Vec3d p, int color, Vec3d camera, AmbientQuad.Material material, int frame, float u, float v) {
             positions[size * 3] = (float) (p.x() - camera.x());
@@ -519,11 +545,12 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         }
         Packed finish() {
             if (colors == null) throw new IllegalStateException("Geometry builder has already been finished");
-            Packed packed = size == colors.length ? new Packed(positions, colors, uv)
-                    : new Packed(Arrays.copyOf(positions, size * 3), Arrays.copyOf(colors, size), Arrays.copyOf(uv, size * 2));
+            Packed packed = size == colors.length ? new Packed(positions, colors, uv, shaderLight)
+                    : new Packed(Arrays.copyOf(positions, size * 3), Arrays.copyOf(colors, size), Arrays.copyOf(uv, size * 2),
+                            shaderLight == null ? null : Arrays.copyOf(shaderLight, (size + 2) / 3));
             // Queued render state can outlive this extraction. Transfer ownership once; no pool
             // or retained mutable builder may write any array now owned by Packed.
-            positions = null; colors = null; uv = null;
+            positions = null; colors = null; uv = null; shaderLight = null;
             return packed;
         }
     }
