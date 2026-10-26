@@ -19,13 +19,32 @@ class NightOceanFogMathTest {
         var shallow = NightOceanFogMath.color(BLUE, .75, 2, .35, 0, 0);
         var deep = NightOceanFogMath.color(BLUE, .75, 32, .35, 0, 0);
         var storm = NightOceanFogMath.color(BLUE, .75, 32, .35, 1, 1);
-        assertTrue(shallow.blue() < .23 && shallow.green() > .12, "Default strength removes the saturated blue backdrop");
+        assertTrue(shallow.blue() < .27 && shallow.green() > .16, "Default strength keeps readable teal rather than saturated blue");
         assertTrue(deep.green() < shallow.green() && deep.blue() < shallow.blue());
         assertTrue(storm.green() < deep.green() && storm.blue() < deep.blue());
         for (var color : new NightOceanFogMath.Color[]{shallow, deep, storm}) {
             assertTrue(color.red() > 0 && color.green() > color.red() * 3);
             assertTrue(color.green() > .05 && color.blue() > .08, "Night water retains visible color rather than clipping to black");
         }
+    }
+
+    @Test void brighterNativeTealRaisesFogLuminanceWithoutFlatteningDepthOrChangingRange() {
+        var black = new NightOceanFogMath.Color(0,0,0);
+        var shallow = NightOceanFogMath.color(black,.75,0,.35,0,0);
+        var deep = NightOceanFogMath.color(black,.75,32,.35,0,0);
+        // Final fog references from 0.2.1, without a residual vanilla-blue contribution.
+        double oldShallow = (.2126 * .014 + .7152 * .145 + .0722 * .183) * .97;
+        double oldDeep = (.2126 * .009 + .7152 * .083 + .0722 * .120) * .99;
+        double shallowGain = luminance(shallow) / oldShallow;
+        double deepGain = luminance(deep) / oldDeep;
+        assertTrue(shallowGain >= 1.20 && shallowGain <= 1.25);
+        assertTrue(deepGain >= 1.20 && deepGain <= 1.25);
+        assertTrue(luminance(deep) < luminance(shallow) * .7, "Deeper water must keep its darker separation");
+        assertEquals(43.2, NightOceanFogMath.distanceEnd(32,.75,.35), 1e-9);
+    }
+
+    private static double luminance(NightOceanFogMath.Color color) {
+        return .2126 * color.red() + .7152 * color.green() + .0722 * color.blue();
     }
 
     @Test void dawnDuskAndWeatherChangesAreContinuous() {

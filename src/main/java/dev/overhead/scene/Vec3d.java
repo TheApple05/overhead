@@ -11,6 +11,10 @@ public record Vec3d(double x, double y, double z) {
     public double length() { return Math.sqrt(lengthSquared()); }
     public double distanceTo(Vec3d v) { return subtract(v).length(); }
     public Vec3d normalized() { double length = length(); return length < 1e-10 ? ZERO : multiply(1 / length); }
-    public Vec3d lerp(Vec3d target, double fraction) { return add(target.subtract(this).multiply(fraction)); }
+    public Vec3d lerp(Vec3d target, double fraction) {
+        // Keep the original subtract, multiply, add arithmetic without temporary vectors.
+        return new Vec3d(x + (target.x - x) * fraction,
+                y + (target.y - y) * fraction, z + (target.z - z) * fraction);
+    }
     public boolean isFinite() { return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z); }
 }

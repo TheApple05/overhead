@@ -10,6 +10,26 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BioluminescentSwarmTest {
+    @Test void fourDistinctPlanktonMotesRemainInsideTheExistingSourceCellFromEveryView() {
+        Vec3d center = new Vec3d(29_000_000.5, 59.5, -29_000_000.5);
+        for (Vec3d eye : List.of(center.add(10,0,0),center.add(-10,0,0),center.add(0,0,10),
+                center.add(0,0,-10),center.add(5,7,-3),center.add(0,10,0),center.add(0,-10,0))) {
+            for (int time = 0; time < 36000; time += 307) {
+                var column = BioluminescentSwarm.planktonColumnMesh(center,eye,831,.7,time,0x39ffe5,.8);
+                assertEquals(5, column.size(), "One halo and four organisms cost one extra face per existing column");
+                assertEquals(4, column.stream().filter(q -> q.material() == AmbientQuad.Material.PLANKTON).count());
+                assertEquals(4, column.stream().filter(q -> q.material() == AmbientQuad.Material.PLANKTON)
+                        .map(q -> q.a().add(q.c()).multiply(.5)).distinct().count(), "Motes must remain separate organisms");
+                for (var quad : column) for (Vec3d point : List.of(quad.a(),quad.b(),quad.c(),quad.d())) {
+                    assertTrue(point.isFinite());
+                    assertEquals((int)Math.floor(center.x()), (int)Math.floor(point.x()));
+                    assertEquals((int)Math.floor(center.y()), (int)Math.floor(point.y()));
+                    assertEquals((int)Math.floor(center.z()), (int)Math.floor(point.z()));
+                }
+            }
+        }
+    }
+
     @Test void detailSelectionHasADeadBandInsteadOfFlappingAtTwentyTwoBlocks() {
         assertTrue(BioluminescentSwarm.detailedAtDistance(19.9, false));
         assertFalse(BioluminescentSwarm.detailedAtDistance(20, false));

@@ -6,6 +6,43 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CloudDensityTest {
+    @Test void batchedColorConstantsKeepTheOriginalExactPaletteAcrossWeatherAndWorldCoordinates() {
+        Vec3d[] positions = {Vec3d.ZERO, new Vec3d(-71.25, 224.125, 13.75),
+                new Vec3d(29_999_800.125, 326.25, -29_999_800.375)};
+        for (double day : new double[]{-1.75, 0, .01, .125, .25, .49, .5, .65, .75, .9, 1, 2.125,
+                Double.NaN, Double.POSITIVE_INFINITY}) for (double rain : new double[]{-.1, 0, .35, 1, 2, Double.NaN}) {
+            var context = CloudDensity.colorContext(day, rain);
+            for (Vec3d position : positions) for (int direction = -1; direction <= 6; direction++)
+                for (double coverage : new double[]{0, .25, 1}) {
+                    int expected = originalColor(direction, day, rain, position);
+                    assertEquals(expected, CloudDensity.color(direction, coverage, context, position));
+                    assertEquals(expected, CloudDensity.color(direction, coverage, day, rain, position),
+                            "The existing single-face API must preserve its palette too");
+                }
+        }
+    }
+
+    /** Frozen pre-batching palette, retained as an exact appearance reference rather than a new implementation. */
+    private static int originalColor(int direction, double day, double rain, Vec3d point) {
+        double solar = Math.sin(day * Math.PI * 2);
+        double daylight = originalSmooth(-.18, .38, solar);
+        double horizon = 1 - originalSmooth(.04, .30, Math.abs(solar));
+        double warmth = horizon * (solar > -.18 ? 1 : 0);
+        double face = switch (direction) { case 3 -> 1; case 2 -> .80; case 0, 5 -> .94; default -> .88; };
+        double texture = .965 + CloudDensity.noise(point.x() / 23, point.y() / 11, point.z() / 23, 0xC104DL) * .035;
+        double storm = 1 - Math.clamp(rain, 0, 1) * .18;
+        double light = face * texture * storm;
+        double r = (.24 + (.99 - .24) * daylight) * light + warmth * .12;
+        double g = (.31 + (.985 - .31) * daylight) * light - warmth * .09;
+        double b = (.45 + (1 - .45) * daylight) * light - warmth * .24;
+        return 255 << 24 | originalChannel(r) << 16 | originalChannel(g) << 8 | originalChannel(b);
+    }
+    private static double originalSmooth(double lo, double hi, double value) {
+        double t = Math.clamp((value - lo) / (hi - lo), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+    private static int originalChannel(double value) { return (int) Math.round(Math.clamp(value, 0, 1) * 255); }
+
     @Test void smoothUnionIsCommutativeBoundedAndLeavesEmptySkyEmpty() {
         for (double a = 0; a <= 1; a += .05) for (double b = 0; b <= 1; b += .05) {
             double union = CloudDensity.union(a, b);

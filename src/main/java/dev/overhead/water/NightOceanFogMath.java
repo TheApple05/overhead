@@ -22,9 +22,9 @@ public final class NightOceanFogMath {
         // A readable teal water body leaves luminous cyan/violet silhouettes room to contrast.
         // These are final fog values: changing the biome base color alone would be normalized
         // back toward saturated brightness by vanilla's fully adapted underwater vision.
-        double red = (.014 - .005 * deep) * weather;
-        double green = (.145 - .062 * deep) * weather;
-        double blue = (.183 - .063 * deep) * weather;
+        double red = (.017 - .006 * deep) * weather;
+        double green = (.178 - .075 * deep) * weather;
+        double blue = (.224 - .077 * deep) * weather;
         double amount = activity * (.97 + .02 * deep);
         return new Color(mix(original.red, red, amount), mix(original.green, green, amount), mix(original.blue, blue, amount));
     }

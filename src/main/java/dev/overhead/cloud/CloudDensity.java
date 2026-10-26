@@ -124,17 +124,29 @@ public final class CloudDensity {
 
     /** Sky colors are already lit; callers must not apply the general scenery day dimming again. */
     public static int color(int direction, double coverage, double dayFraction, double rain, Vec3d position) {
+        return color(direction, coverage, colorContext(dayFraction, rain), position);
+    }
+
+    /** Immutable lighting constants for one publication; each face retains its own texture and direction. */
+    record ColorContext(double red, double green, double blue, double warmRed, double warmGreen,
+                        double warmBlue, double storm) { }
+
+    static ColorContext colorContext(double dayFraction, double rain) {
         double solar = Math.sin(dayFraction * Math.PI * 2);
         double daylight = smooth(-.18, .38, solar);
         double horizon = 1 - smooth(.04, .30, Math.abs(solar));
         double warmth = horizon * (solar > -.18 ? 1 : 0);
+        return new ColorContext(lerp(.24, .99, daylight), lerp(.31, .985, daylight), lerp(.45, 1, daylight),
+                warmth * .12, warmth * .09, warmth * .24, 1 - Math.clamp(rain, 0, 1) * .18);
+    }
+
+    static int color(int direction, double coverage, ColorContext context, Vec3d position) {
         double face = switch (direction) { case 3 -> 1; case 2 -> .80; case 0, 5 -> .94; default -> .88; };
         double texture = .965 + noise(position.x() / 23, position.y() / 11, position.z() / 23, 0xC104DL) * .035;
-        double storm = 1 - Math.clamp(rain, 0, 1) * .18;
-        double light = face * texture * storm;
-        double r = lerp(.24, .99, daylight) * light + warmth * .12;
-        double g = lerp(.31, .985, daylight) * light - warmth * .09;
-        double b = lerp(.45, 1, daylight) * light - warmth * .24;
+        double light = face * texture * context.storm;
+        double r = context.red * light + context.warmRed;
+        double g = context.green * light - context.warmGreen;
+        double b = context.blue * light - context.warmBlue;
         // Opaque exteriors hide the far-side faces: cloud bodies must never look like stacked glass.
         int alpha = 255;
         return alpha << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);

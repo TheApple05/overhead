@@ -82,9 +82,10 @@ public final class BioluminescentSwarm {
         long emittedAt = -2;
         Animal(School school, int index, boolean jelly, double size) {
             this.school = school; this.id = OceanHabitatLayout.mix(school.id + index);
-            this.anchor = school.preview ? school.anchor : school.anchor.add(0,-(index%3)*2.75,0);
-            this.phase = index * 2.399963229728653;
-            this.offset = (.15 + .35 * Math.sqrt((index % 24 + .5) / 24.0)) * (school.preview ? 3.2 : 2.8);
+            NaturalSchoolFormation.Member formation = school.preview ? null : NaturalSchoolFormation.member(school.id, index);
+            this.anchor = school.preview ? school.anchor : school.anchor.add(0,formation.depth(),0);
+            this.phase = school.preview ? index * 2.399963229728653 : formation.phase();
+            this.offset = school.preview ? (.15 + .35 * Math.sqrt((index % 24 + .5) / 24.0)) * 3.2 : formation.radialOffset();
             this.jelly = jelly; this.size = size;
             this.color = new int[]{0x48f5d5, 0x58d8ff, 0x8eb3ff, 0x79ffae, 0xe6a3ff, 0x4de8ed}[Math.floorMod(index + (int)school.id, 6)];
             this.position = positionAt(anchor, school.phase, phase, offset, 0, jelly, Vec3d.ZERO);
@@ -349,21 +350,9 @@ public final class BioluminescentSwarm {
             for(int band=0;band<columns && reads<ambientReadEnd;band++) {
                 Vec3d center=OceanHabitatLayout.planktonColumn(habitat.cell,band,habitat.surface);
                 if(!water(block(center)))continue;
-                ArrayList<AmbientQuad> bloom=new ArrayList<>();
                 int hue=mix(0x39ffe5,0x6d98ff,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+band))*.65);
-                // Spread the work over water volumes, with fewer readable organisms in
-                // each, instead of packing ten nearly overlapping faces into one clump.
-                bloom.add(billboard(center,observation.camera(),.33,tint(hue,(int)(145*fade)),AmbientQuad.Material.AAA_HALO));
-                for(int mote=0;mote<3;mote++) {
-                    double p=phase+mote*2.3999632297;
-                    double radial=.12+.12*OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+73));
-                    Vec3d point=center.add(Math.cos(p+ticks*.004)*radial,
-                            Math.sin(p*1.7+ticks*.013)*.23,Math.sin(p+ticks*.004)*radial);
-                    double size=.085+.025*(.5+.5*Math.sin(ticks*.06+p));
-                    int rgb=mix(hue,0xc8fff5,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+81))*.65);
-                    int color=tint(rgb,(int)(245*fade*(.72+.28*Math.sin(ticks*.045+p))));
-                    bloom.add(billboard(point,observation.camera(),size,color,AmbientQuad.Material.PLANKTON));
-                }
+                // Four organisms share the existing validated column; no new source cell is queried.
+                List<AmbientQuad> bloom=planktonColumnMesh(center,observation.camera(),hash,phase,ticks,hue,fade);
                 if(emit(out,effects,"plankton",center,.7,bloom))planktonQuads+=bloom.size();
             }
             if(reads>=ambientReadEnd)continue;
@@ -395,8 +384,8 @@ public final class BioluminescentSwarm {
                 // A soft vertical side is tapered at the same shared longitudinal knots.
                 int verticalA=scaleAlpha(a.argb,.28),verticalB=scaleAlpha(b.argb,.28);
                 ribbon.add(new AmbientQuad(a.position.add(0,-.19,0),b.position.add(0,-.19,0),
-                        b.position.add(0,.19,0),a.position.add(0,.19,0),verticalA,true)
-                        .withMaterial(AmbientQuad.Material.GLOW).withVertexColors(verticalA,verticalB,verticalB,verticalA));
+                        b.position.add(0,.19,0),a.position.add(0,.19,0),verticalA,true,false,
+                        AmbientQuad.Material.GLOW,null,new AmbientQuad.VertexColors(verticalB,verticalB,verticalA)));
                 if(emit(out,effects,"current",a.position.lerp(b.position,.5),1.7,ribbon))currentQuads+=ribbon.size();
                 CurrentKnot sa=new CurrentKnot(a.position.add(0,.455,0),a.width,a.argb);
                 CurrentKnot sb=new CurrentKnot(b.position.add(0,.455,0),b.width,b.argb);
@@ -405,11 +394,27 @@ public final class BioluminescentSwarm {
                 int foamA=tint(0xc0fff0,(a.argb>>>24)/5),foamB=tint(0xc0fff0,(b.argb>>>24)/5);
                 Vec3d ac=sa.position.add(0,.002,0),bc=sb.position.add(0,.002,0);
                 crest.add(new AmbientQuad(ac.subtract(across.multiply(sa.width*.24)),bc.subtract(across.multiply(sb.width*.24)),
-                        bc.add(across.multiply(sb.width*.24)),ac.add(across.multiply(sa.width*.24)),foamA,true,true)
-                        .withMaterial(AmbientQuad.Material.FOAM).withVertexColors(foamA,foamB,foamB,foamA));
+                        bc.add(across.multiply(sb.width*.24)),ac.add(across.multiply(sa.width*.24)),foamA,true,true,
+                        AmbientQuad.Material.FOAM,null,new AmbientQuad.VertexColors(foamB,foamB,foamA)));
                 if(emit(out,effects,"surface",sa.position.lerp(sb.position,.5),1.7,crest))surfaceQuads+=crest.size();
             }
         }
+    }
+    /** Caller still verifies every face. All four motes remain inside one sampled source cell. */
+    static List<AmbientQuad> planktonColumnMesh(Vec3d center,Vec3d camera,long hash,double phase,double time,int hue,double fade) {
+        ArrayList<AmbientQuad> bloom=new ArrayList<>(5);
+        bloom.add(billboard(center,camera,.33,tint(hue,(int)(145*fade)),AmbientQuad.Material.AAA_HALO));
+        for(int mote=0;mote<4;mote++) {
+            double p=phase+mote*2.3999632297;
+            double radial=.12+.12*OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+73));
+            Vec3d point=center.add(Math.cos(p+time*.004)*radial,
+                    Math.sin(p*1.7+time*.013)*.23,Math.sin(p+time*.004)*radial);
+            double size=.085+.025*(.5+.5*Math.sin(time*.06+p));
+            int rgb=mix(hue,0xc8fff5,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+81))*.65);
+            int color=tint(rgb,(int)(245*fade*(.72+.28*Math.sin(time*.045+p))));
+            bloom.add(billboard(point,camera,size,color,AmbientQuad.Material.PLANKTON));
+        }
+        return bloom;
     }
     /** A rounded, flow-aligned accent; none of its faces has a hard full-cell texture edge. */
     static List<AmbientQuad> surfaceGlint(Vec3d center,Vec3d direction,double phase,double time,double fade) {
@@ -428,8 +433,7 @@ public final class BioluminescentSwarm {
     private static AmbientQuad flowGlint(Vec3d center,Vec3d flow,Vec3d side,double length,double width,int argb) {
         Vec3d along=flow.multiply(length),across=side.multiply(width);
         return new AmbientQuad(center.subtract(along).subtract(across),center.add(along).subtract(across),
-                center.add(along).add(across),center.subtract(along).add(across),argb,true,true)
-                .withMaterial(AmbientQuad.Material.GLOW);
+                center.add(along).add(across),center.subtract(along).add(across),argb,true,true,AmbientQuad.Material.GLOW);
     }
     /** Entry and exit differ so small camera motions cannot repeatedly switch the two meshes. */
     static boolean detailedAtDistance(double distance,boolean wasDetailed) {
@@ -462,8 +466,8 @@ public final class BioluminescentSwarm {
             Vec3d pd=a.position.add(side.multiply(a.width*widthScale*edge[band+1]));
             int ca=scaleAlpha(a.argb,strength[band]),cb=scaleAlpha(b.argb,strength[band]);
             int cc=scaleAlpha(b.argb,strength[band+1]),cd=scaleAlpha(a.argb,strength[band+1]);
-            bands.add(new AmbientQuad(pa,pb,pc,pd,ca,true,surface).withMaterial(AmbientQuad.Material.BLOOM)
-                    .withVertexColors(ca,cb,cc,cd));
+            bands.add(new AmbientQuad(pa,pb,pc,pd,ca,true,surface,AmbientQuad.Material.BLOOM,
+                    null,new AmbientQuad.VertexColors(cb,cc,cd)));
         }
         return List.copyOf(bands);
     }
@@ -501,10 +505,10 @@ public final class BioluminescentSwarm {
         Vec3d up=new Vec3d(normal.y()*right.z(),normal.z()*right.x()-normal.x()*right.z(),-normal.y()*right.x()).normalized();
         right=right.multiply(radius);up=up.multiply(radius);
         return new AmbientQuad(center.subtract(right).subtract(up),center.add(right).subtract(up),
-                center.add(right).add(up),center.subtract(right).add(up),argb,true).withMaterial(material);
+                center.add(right).add(up),center.subtract(right).add(up),argb,true,false,material);
     }
     private static AmbientQuad horizontal(Vec3d center,double rx,double rz,int argb,AmbientQuad.Material material,boolean afterTerrain) {
-        return new AmbientQuad(center.add(-rx,0,-rz),center.add(rx,0,-rz),center.add(rx,0,rz),center.add(-rx,0,rz),argb,true,afterTerrain).withMaterial(material);
+        return new AmbientQuad(center.add(-rx,0,-rz),center.add(rx,0,-rz),center.add(rx,0,rz),center.add(-rx,0,rz),argb,true,afterTerrain,material);
     }
     private double habitatFade(Habitat habitat,double distance,double night) {
         return Math.clamp((range()-distance)/24,0,1)*Math.clamp((ticks-habitat.born)/40.0,0,1)*night;
@@ -516,7 +520,8 @@ public final class BioluminescentSwarm {
     private boolean verified(List<AmbientQuad> mesh,Vec3d from,Vec3d to) {
         if(!water(block(from)) || !water(block(from.lerp(to,.5))) || !water(block(to)))return false;
         double minX=to.x(),minY=to.y(),minZ=to.z(),maxX=minX,maxY=minY,maxZ=minZ;
-        for(AmbientQuad quad:mesh) for(Vec3d p:new Vec3d[]{quad.a(),quad.b(),quad.c(),quad.d()}) {
+        for(AmbientQuad quad:mesh) for(int corner=0;corner<4;corner++) {
+            Vec3d p=switch(corner){case 0->quad.a();case 1->quad.b();case 2->quad.c();default->quad.d();};
             if(!p.isFinite())return false;
             minX=Math.min(minX,p.x());minY=Math.min(minY,p.y());minZ=Math.min(minZ,p.z());
             maxX=Math.max(maxX,p.x());maxY=Math.max(maxY,p.y());maxZ=Math.max(maxZ,p.z());

@@ -22,6 +22,9 @@ class OceanWildlifeGeometryTest {
                 for (var quad : mesh) {
                     assertTrue(quad.emissive());
                     assertFalse(quad.afterTerrain(), "Submerged animals remain occluded by terrain and water");
+                    assertNull(quad.previous());
+                    assertNull(quad.vertexColors());
+                    assertEquals(0, quad.frame());
                     assertTrue((quad.argb() >>> 24) <= 190);
                     for (Vec3d p : List.of(quad.a(), quad.b(), quad.c(), quad.d())) {
                         assertTrue(p.isFinite());
@@ -33,11 +36,67 @@ class OceanWildlifeGeometryTest {
         }
     }
 
-    @Test void detailedFishBodyAndBellEncloseVolumesWithoutHoles() {
-        for (boolean jelly : new boolean[]{false, true}) for (double phase : new double[]{0, .7, 2.6, 18}) {
-            var body = OceanWildlifeGeometry.mesh(Vec3d.ZERO, .6, 1, phase, jelly, 0x58d8ff, 230).stream()
-                    // Bell is the first 22 quads; later JELLY material belongs to its open tentacle ribbons.
-                    .limit(jelly ? 22 : 14).toList();
+    @Test void cachedYawTransformIsBitwiseIdenticalToTheOriginalPerVertexArithmetic() throws ReflectiveOperationException {
+        var type = Class.forName("dev.overhead.environment.OceanWildlifeGeometry$Frame");
+        var constructor = type.getDeclaredConstructor(Vec3d.class,double.class,double.class,double.class);
+        var point = type.getDeclaredMethod("point",double.class,double.class,double.class);
+        constructor.setAccessible(true); point.setAccessible(true);
+        for (Vec3d center : List.of(Vec3d.ZERO,new Vec3d(29_000_000.5,62.5,-29_000_000.5)))
+            for (double yaw : new double[]{0,-0.0,.7,-2.8,Math.PI,1e12,Double.NaN,Double.POSITIVE_INFINITY})
+                for (double size : new double[]{.5,1.4,-0.0}) {
+                    Object frame = constructor.newInstance(center,yaw,size,2.6);
+                    for (Vec3d local : List.of(new Vec3d(.245,.022,0),new Vec3d(-.345,-.108,.037),
+                            new Vec3d(-0.0,0,-.066),new Vec3d(.164,-.014,.142))) {
+                        Vec3d expected = center.add((Math.cos(yaw)*local.x()-Math.sin(yaw)*local.z())*size,
+                                local.y()*size,(Math.sin(yaw)*local.x()+Math.cos(yaw)*local.z())*size);
+                        assertPointBits(expected,(Vec3d)point.invoke(frame,local.x(),local.y(),local.z()));
+                    }
+                }
+    }
+
+    @Test void allocationFreeBoundsKeepTheOriginalOrderingAndMalformedInputBehavior() {
+        for (boolean jelly : new boolean[]{false,true}) for (boolean detailed : new boolean[]{false,true}) {
+            var mesh = OceanWildlifeGeometry.mesh(new Vec3d(29_000_000.5,62.5,-29_000_000.5),
+                    .6,1.4,2.6,jelly,0x58d8ff,230,detailed);
+            assertBoundsBits(legacyBounds(mesh),OceanWildlifeGeometry.bounds(mesh));
+        }
+        double payload = Double.longBitsToDouble(0x7ff8000000000042L);
+        var malformed = List.of(new AmbientQuad(new Vec3d(-0.0,Double.NEGATIVE_INFINITY,payload),
+                new Vec3d(0,Double.POSITIVE_INFINITY,Double.NaN),Vec3d.ZERO,new Vec3d(-1,2,3),0,true));
+        assertBoundsBits(legacyBounds(malformed),OceanWildlifeGeometry.bounds(malformed));
+        assertNull(OceanWildlifeGeometry.bounds(List.of()));
+        assertThrows(NullPointerException.class,()->OceanWildlifeGeometry.bounds(null));
+        assertThrows(NullPointerException.class,()->OceanWildlifeGeometry.bounds(java.util.Arrays.asList((AmbientQuad)null)));
+        assertThrows(NullPointerException.class,()->OceanWildlifeGeometry.bounds(List.of(
+                new AmbientQuad(Vec3d.ZERO,null,Vec3d.ZERO,Vec3d.ZERO,0,true))));
+    }
+
+    private static OceanWildlifeGeometry.Bounds legacyBounds(List<AmbientQuad> mesh) {
+        double minX=Double.POSITIVE_INFINITY,minY=minX,minZ=minX;
+        double maxX=Double.NEGATIVE_INFINITY,maxY=maxX,maxZ=maxX;
+        for (var quad : mesh) for (Vec3d p : List.of(quad.a(),quad.b(),quad.c(),quad.d())) {
+            minX=Math.min(minX,p.x()); minY=Math.min(minY,p.y()); minZ=Math.min(minZ,p.z());
+            maxX=Math.max(maxX,p.x()); maxY=Math.max(maxY,p.y()); maxZ=Math.max(maxZ,p.z());
+        }
+        return new OceanWildlifeGeometry.Bounds(new Vec3d(minX,minY,minZ),new Vec3d(maxX,maxY,maxZ));
+    }
+
+    private static void assertBoundsBits(OceanWildlifeGeometry.Bounds expected,OceanWildlifeGeometry.Bounds actual) {
+        assertPointBits(expected.min(),actual.min()); assertPointBits(expected.max(),actual.max());
+    }
+
+    private static void assertPointBits(Vec3d expected,Vec3d actual) {
+        assertEquals(Double.doubleToRawLongBits(expected.x()),Double.doubleToRawLongBits(actual.x()));
+        assertEquals(Double.doubleToRawLongBits(expected.y()),Double.doubleToRawLongBits(actual.y()));
+        assertEquals(Double.doubleToRawLongBits(expected.z()),Double.doubleToRawLongBits(actual.z()));
+    }
+
+    @Test void bothFishLodsAndBothBellLodsEncloseVolumesWithoutHoles() {
+        for (boolean jelly : new boolean[]{false, true}) for (boolean detailed : new boolean[]{false, true})
+                for (double phase : new double[]{0, .7, 2.6, 18}) {
+            var body = OceanWildlifeGeometry.mesh(Vec3d.ZERO, .6, 1, phase, jelly, 0x58d8ff, 230, detailed).stream()
+                    // Later JELLY material belongs to open tentacle ribbons, outside the closed bell.
+                    .limit(jelly ? (detailed ? 22 : 6) : (detailed ? 14 : 4)).toList();
             var edges = new HashMap<Set<Vec3d>, Integer>();
             double volume = 0;
             for (var quad : body) for (Vec3d[] triangle : new Vec3d[][]{
@@ -49,6 +108,21 @@ class OceanWildlifeGeometryTest {
             }
             assertTrue(edges.values().stream().allMatch(count -> count == 2), "Every body edge has two incident faces");
             assertTrue(volume > .0008, "Outward-wound solid body encloses a measurable volume");
+        }
+    }
+
+    @Test void reducedFishRetainAForkedTailAndDorsalSilhouetteInsideTheExistingRadius() {
+        for (double phase : new double[]{0, .7, 2.6, 18}) {
+            var mesh = OceanWildlifeGeometry.mesh(Vec3d.ZERO, 0, 1, phase, false, 0x58d8ff, 230, false);
+            assertEquals(12, mesh.size());
+            var fins = mesh.stream().filter(q -> q.material() == AmbientQuad.Material.FIN).toList();
+            assertEquals(5, fins.size());
+            for (int sign : new int[]{-1, 1}) assertTrue(fins.stream().anyMatch(q ->
+                    q.b().x() < -.34 && Math.abs(q.b().y() - sign * .108) < 1e-12
+                            && sign * q.c().y() > 0 && sign * q.d().y() > 0),
+                    "Separate tail lobes keep an open fork instead of a single flat tail sheet");
+            assertTrue(fins.stream().flatMap(q -> List.of(q.a(),q.b(),q.c(),q.d()).stream())
+                    .anyMatch(p -> p.y() >= .14 && p.x() > -.1), "The dorsal fin must rise above the body shoulder");
         }
     }
 

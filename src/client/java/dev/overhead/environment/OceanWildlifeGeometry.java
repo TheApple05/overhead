@@ -5,6 +5,7 @@ import dev.overhead.scene.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Original, articulated aquatic silhouettes. This class only builds world-space meshes:
@@ -18,7 +19,7 @@ public final class OceanWildlifeGeometry {
     /** Conservative vertex radii, including the attached soft glow. */
     public static double radius(boolean jelly, double size) { return (jelly ? .48 : .40) * size; }
     public static int maxQuads(boolean jelly, boolean detailed) {
-        return detailed ? (jelly ? 48 : 28) : (jelly ? 12 : 10);
+        return detailed ? (jelly ? 48 : 28) : 12;
     }
 
     public static List<AmbientQuad> mesh(Vec3d center, double yaw, double size, double phase,
@@ -44,9 +45,15 @@ public final class OceanWildlifeGeometry {
         if (mesh.isEmpty()) return null;
         double minX = Double.POSITIVE_INFINITY, minY = minX, minZ = minX;
         double maxX = Double.NEGATIVE_INFINITY, maxY = maxX, maxZ = maxX;
-        for (AmbientQuad quad : mesh) for (Vec3d p : List.of(quad.a(), quad.b(), quad.c(), quad.d())) {
-            minX = Math.min(minX, p.x()); minY = Math.min(minY, p.y()); minZ = Math.min(minZ, p.z());
-            maxX = Math.max(maxX, p.x()); maxY = Math.max(maxY, p.y()); maxZ = Math.max(maxZ, p.z());
+        for (AmbientQuad quad : mesh) {
+            Vec3d a = Objects.requireNonNull(quad.a()), b = Objects.requireNonNull(quad.b());
+            Vec3d c = Objects.requireNonNull(quad.c()), d = Objects.requireNonNull(quad.d());
+            minX = Math.min(Math.min(Math.min(Math.min(minX, a.x()), b.x()), c.x()), d.x());
+            minY = Math.min(Math.min(Math.min(Math.min(minY, a.y()), b.y()), c.y()), d.y());
+            minZ = Math.min(Math.min(Math.min(Math.min(minZ, a.z()), b.z()), c.z()), d.z());
+            maxX = Math.max(Math.max(Math.max(Math.max(maxX, a.x()), b.x()), c.x()), d.x());
+            maxY = Math.max(Math.max(Math.max(Math.max(maxY, a.y()), b.y()), c.y()), d.y());
+            maxZ = Math.max(Math.max(Math.max(Math.max(maxZ, a.z()), b.z()), c.z()), d.z());
         }
         return new Bounds(new Vec3d(minX, minY, minZ), new Vec3d(maxX, maxY, maxZ));
     }
@@ -59,10 +66,13 @@ public final class OceanWildlifeGeometry {
         }
     }
 
-    private record Frame(Vec3d center, double yaw, double size, double phase) {
+    private record Frame(Vec3d center, double yaw, double size, double phase, double cosine, double sine) {
+        Frame(Vec3d center, double yaw, double size, double phase) {
+            this(center, yaw, size, phase, Math.cos(yaw), Math.sin(yaw));
+        }
         Vec3d point(double along, double up, double side) {
-            return center.add((Math.cos(yaw) * along - Math.sin(yaw) * side) * size,
-                    up * size, (Math.sin(yaw) * along + Math.cos(yaw) * side) * size);
+            return center.add((cosine * along - sine * side) * size,
+                    up * size, (sine * along + cosine * side) * size);
         }
         Vec3d swimming(double along, double up, double side) {
             // A traveling body wave grows toward the tail rather than translating the whole fish.
@@ -138,12 +148,18 @@ public final class OceanWildlifeGeometry {
 
     private static void distantFish(List<AmbientQuad> out, Frame f, int rgb, int alpha) {
         Vec3d nose = f.swimming(.245, 0, 0), back = f.swimming(-.20, 0, 0);
-        Vec3d[] ring = {f.swimming(.015, .083, 0), f.swimming(.015, 0, .066),
-                f.swimming(.015, -.065, 0), f.swimming(.015, 0, -.066)};
+        Vec3d[] ring = {f.swimming(.075, .083, 0), f.swimming(.075, 0, .066),
+                f.swimming(.075, -.065, 0), f.swimming(.075, 0, -.066)};
         for (int side = 0; side < 4; side++) add(out, ring[side], back, ring[(side + 1) % 4], nose,
                 tint(mix(rgb, side < 2 ? 0x173771 : 0xd9ffff, .2), alpha), AmbientQuad.Material.FISH);
-        add(out, back, f.swimming(-.345, .10, 0), f.swimming(-.3, 0, 0), f.swimming(-.345, -.10, 0),
-                tint(mix(rgb, 0x7352ff, .35), alpha * 4 / 5), AmbientQuad.Material.FIN);
+        int fin = tint(mix(rgb, 0x7352ff, .35), alpha * 4 / 5);
+        // Match the near silhouette's fork and dorsal fin instead of a plain diamond with one tail sheet.
+        for (int sign : new int[]{-1, 1}) {
+            add(out, back, f.swimming(-.345, sign * .108, 0),
+                    f.swimming(-.325, sign * .027, 0), f.swimming(-.285, sign * .009, 0), fin, AmbientQuad.Material.FIN);
+        }
+        add(out, f.swimming(.058, .072, 0), f.swimming(-.035, .142, .008 * Math.sin(f.phase)),
+                f.swimming(-.158, .059, 0), f.swimming(-.09, .052, 0), fin, AmbientQuad.Material.FIN);
         for (int sign : new int[]{-1, 1}) {
             add(out, f.swimming(.07, 0, sign * .04), f.swimming(-.015, -.03, sign * .13),
                     f.swimming(-.09, -.025, sign * .11), f.swimming(-.035, 0, sign * .04), tint(rgb, alpha * 4 / 5), AmbientQuad.Material.FIN);
@@ -206,9 +222,11 @@ public final class OceanWildlifeGeometry {
         } else {
             Vec3d top = f.point(0, .147, 0), bottom = f.point(0, -.04, 0);
             for (int i = 0; i < segments; i++) {
-                double a = i * TAU / segments, b = (i + 1) * TAU / segments;
-                add(out, top, f.point(Math.cos(a) * .164 * pulse, -.014, Math.sin(a) * .164 * pulse),
-                        bottom, f.point(Math.cos(b) * .164 * pulse, -.014, Math.sin(b) * .164 * pulse),
+                double a = i * TAU / segments, b = ((i + 1) % segments) * TAU / segments;
+                // The a/c diagonal joins rim corners, making outward upper/lower bell triangles.
+                // Wrap the final angle to zero so its seam vertices match the first facet exactly.
+                add(out, f.point(Math.cos(a) * .164 * pulse, -.014, Math.sin(a) * .164 * pulse), top,
+                        f.point(Math.cos(b) * .164 * pulse, -.014, Math.sin(b) * .164 * pulse), bottom,
                         tint(mix(rgb, (i & 1) == 0 ? 0x7377ff : 0xe3ffff, .22), alpha * 3 / 4), AmbientQuad.Material.JELLY);
             }
             for (int i = -1; i <= 1; i++) strand(out, f, i * .073, 0, i * 1.7, 1, .32, .009, core);
@@ -241,7 +259,7 @@ public final class OceanWildlifeGeometry {
     }
 
     private static void add(List<AmbientQuad> out, Vec3d a, Vec3d b, Vec3d c, Vec3d d, int color, AmbientQuad.Material material) {
-        out.add(new AmbientQuad(a, b, c, d, color, true).withMaterial(material));
+        out.add(new AmbientQuad(a, b, c, d, color, true, false, material));
     }
     private static int tint(int rgb, int alpha) { return (Math.clamp(alpha, 0, 255) << 24) | (rgb & 0xffffff); }
     private static int mix(int a, int b, double amount) {

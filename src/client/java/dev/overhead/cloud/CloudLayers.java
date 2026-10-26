@@ -81,23 +81,31 @@ public final class CloudLayers {
         CloudDensity.Mesh mesh = CloudDensity.shapedMesh(completed.density, completed.width, completed.height,
                 completed.width, completed.origin, completed.voxel, completed.cap);
         List<AmbientQuad> next = new ArrayList<>(mesh.faces().size());
-        for (CloudDensity.Face f : mesh.faces()) {
-            Vec3d center = f.a().add(f.b()).add(f.c()).add(f.d()).multiply(.25);
-            int color = CloudDensity.color(f.direction(), f.coverage(), observation.dayFraction(), observation.rain(), center);
-            var light = f.lighting();
-            // Lit sky blue/silver colors must bypass the general scenery daylight multiplication.
-            next.add(new AmbientQuad(f.a(), f.b(), f.c(), f.d(), color, true)
-                    .withMaterial(AmbientQuad.Material.CLOUD)
-                    .withVertexColors(CloudDensity.shadeByThickness(color, light.a()),
-                            CloudDensity.shadeByThickness(color, light.b()),
-                            CloudDensity.shadeByThickness(color, light.c()),
-                            CloudDensity.shadeByThickness(color, light.d())));
-        }
+        CloudDensity.ColorContext colors = CloudDensity.colorContext(observation.dayFraction(), observation.rain());
+        for (CloudDensity.Face face : mesh.faces()) next.add(litFace(face, colors));
         ownsSky = true;
         snapshot = List.copyOf(next);
         occupied = mesh.occupiedCells(); discarded = mesh.discardedCells();
         meshBuildNanos = System.nanoTime() - started;
         build = null;
+    }
+
+    static Vec3d faceCenter(CloudDensity.Face face) {
+        // Preserve the original successive Vec3d.add additions and final multiplication exactly.
+        return new Vec3d(((face.a().x() + face.b().x()) + face.c().x() + face.d().x()) * .25,
+                ((face.a().y() + face.b().y()) + face.c().y() + face.d().y()) * .25,
+                ((face.a().z() + face.b().z()) + face.c().z() + face.d().z()) * .25);
+    }
+
+    static AmbientQuad litFace(CloudDensity.Face face, CloudDensity.ColorContext colors) {
+        int color = CloudDensity.color(face.direction(), face.coverage(), colors, faceCenter(face));
+        var light = face.lighting();
+        // Construct only the final immutable quad. These prelit sky colors still bypass the
+        // general scenery daylight multiplier, and retain separate per-corner thickness shading.
+        return new AmbientQuad(face.a(), face.b(), face.c(), face.d(), CloudDensity.shadeByThickness(color, light.a()),
+                true, false, AmbientQuad.Material.CLOUD, null,
+                new AmbientQuad.VertexColors(CloudDensity.shadeByThickness(color, light.b()),
+                        CloudDensity.shadeByThickness(color, light.c()), CloudDensity.shadeByThickness(color, light.d())), 0);
     }
     public boolean replacingVanilla() { return ownsSky; }
     public List<AmbientQuad> snapshot() { return snapshot; }
