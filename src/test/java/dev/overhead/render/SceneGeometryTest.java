@@ -16,6 +16,112 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SceneGeometryTest {
+    @Test void exactPackingPreservesStableTiesVertexColorsUvsAndWorldPrecision() {
+        Vec3d origin = new Vec3d(29_999_900, 62, -29_999_900);
+        int ca = 0xff123456, cb = 0xff789abc, cc = 0xffdef012, cd = 0xff345678;
+        AmbientQuad firstFar = quad(origin.add(0, 0, 20), ca)
+                .withVertexColors(ca, cb, cc, cd).withMaterial(AmbientQuad.Material.WATER_SPLASH).withFrame(7);
+        AmbientQuad secondFar = quad(origin.add(0, 0, 20), -1)
+                .withMaterial(AmbientQuad.Material.BOOK_MENDING);
+        AmbientQuad near = quad(origin.add(0, 0, 8), -1).withMaterial(AmbientQuad.Material.FISH);
+        var geometry = extract(SceneSnapshot.empty(0), List.of(near, firstFar, secondFar), camera(origin), .5f);
+        Recorder output = record(geometry.translucent());
+        assertEquals(18, output.vertices.size());
+        // Equal-distance faces must retain input order; each quad remains the same two triangles.
+        int[] colors = {ca, cb, cc, ca, cc, cd};
+        int[][] corners = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
+        for (int face = 0; face < 3; face++) {
+            AmbientQuad source = List.of(firstFar, secondFar, near).get(face);
+            for (int vertex = 0; vertex < 6; vertex++) {
+                int index = face * 6 + vertex;
+                assertEquals(new Vec3d(corners[vertex][0] == 0 ? .125 : .375,
+                        corners[vertex][1] == 0 ? .25 : .75, face < 2 ? 20 : 8), output.vertices.get(index));
+                assertEquals(face == 0 ? colors[vertex] : -1, output.colors.get(index));
+                assertEquals(Float.floatToRawIntBits(MaterialAtlas.u(source.material(), source.frame(), corners[vertex][0])),
+                        Float.floatToRawIntBits(output.uvs.get(index)[0]));
+                assertEquals(Float.floatToRawIntBits(MaterialAtlas.v(source.material(), source.frame(), corners[vertex][1])),
+                        Float.floatToRawIntBits(output.uvs.get(index)[1]));
+            }
+        }
+    }
+
+    @Test void knownFaceCountsPackWholeQuadsAcrossFormerGrowthBoundariesInBothPhases() {
+        for (boolean afterTerrain : new boolean[]{false, true}) for (int faces : new int[]{0, 1, 42, 43, 85, 86, 8192}) {
+            var inputs = new ArrayList<AmbientQuad>(faces);
+            AmbientQuad shape = quad(new Vec3d(0, 0, 8), -1);
+            for (int i = 0; i < faces; i++) inputs.add(new AmbientQuad(shape.a(), shape.b(), shape.c(), shape.d(),
+                    0xff000000 | i, true, afterTerrain, AmbientQuad.Material.WATER_SPLASH).withFrame(i % 9));
+            var geometry = extract(SceneSnapshot.empty(0), inputs, camera(Vec3d.ZERO), 0);
+            var packed = afterTerrain ? geometry.surface() : geometry.translucent();
+            assertEquals(faces * 6, packed.vertexCount());
+            assertEquals(0, (afterTerrain ? geometry.translucent() : geometry.surface()).vertexCount());
+            Recorder output = record(packed);
+            for (int face = 0; face < faces; face++) {
+                assertEquals(new Vec3d(.125, .25, 8), output.vertices.get(face * 6));
+                assertEquals(new Vec3d(.125, .75, 8), output.vertices.get(face * 6 + 5));
+                for (int vertex = 0; vertex < 6; vertex++) assertEquals(0xff000000 | face, output.colors.get(face * 6 + vertex));
+                assertEquals(Float.floatToRawIntBits(MaterialAtlas.u(AmbientQuad.Material.WATER_SPLASH, face % 9, 1)),
+                        Float.floatToRawIntBits(output.uvs.get(face * 6 + 2)[0]));
+            }
+        }
+    }
+
+    @Test void everyMalformedCornerIsRejectedWithoutDereferencingNull() {
+        Vec3d[] valid = {new Vec3d(0, 0, 8), new Vec3d(1, 0, 8), new Vec3d(1, 1, 8), new Vec3d(0, 1, 8)};
+        for (int corner = 0; corner < 4; corner++) for (Vec3d invalid : new Vec3d[]{null,
+                new Vec3d(Double.NaN, 0, 8), new Vec3d(0, Double.POSITIVE_INFINITY, 8), new Vec3d(0, 0, Double.NEGATIVE_INFINITY)}) {
+            Vec3d[] vertices = valid.clone(); vertices[corner] = invalid;
+            AmbientQuad malformed = new AmbientQuad(vertices[0], vertices[1], vertices[2], vertices[3], -1, true);
+            assertEquals(0, extract(SceneSnapshot.empty(0), List.of(malformed), camera(Vec3d.ZERO), 0).translucent().vertexCount());
+        }
+    }
+
+    @Test void handedOffPackedArraysStayIndependentOfLaterExtractions() {
+        AmbientQuad shape = quad(new Vec3d(0, 0, 8), -1);
+        var first = extract(SceneSnapshot.empty(0), List.of(shape), camera(Vec3d.ZERO), 0).translucent();
+        Recorder before = record(first);
+        for (int count : new int[]{43, 0, 8192, 1}) {
+            var next = new ArrayList<AmbientQuad>(count);
+            for (int i = 0; i < count; i++) next.add(quad(new Vec3d(i % 5, 1, 16), 0xff123456));
+            extract(SceneSnapshot.empty(0), next, camera(Vec3d.ZERO), .75f);
+            next.clear();
+        }
+        Recorder after = record(first);
+        assertEquals(before.vertices, after.vertices); assertEquals(before.colors, after.colors);
+        for (int i = 0; i < before.uvs.size(); i++) assertArrayEquals(before.uvs.get(i), after.uvs.get(i));
+    }
+
+    @Test void finishedBuildersCannotMutateArraysRetainedByQueuedRenderState() throws Exception {
+        Class<?> type = Class.forName(SceneGeometry.class.getName() + "$Builder");
+        var constructor = type.getDeclaredConstructor(int.class, int.class); constructor.setAccessible(true);
+        Object builder = constructor.newInstance(6, 3);
+        var triangle = type.getDeclaredMethod("triangle", Vec3d.class, Vec3d.class, Vec3d.class, int.class, Vec3d.class);
+        triangle.setAccessible(true);
+        triangle.invoke(builder, new Vec3d(0, 0, 8), new Vec3d(1, 0, 8), new Vec3d(0, 1, 8), -1, Vec3d.ZERO);
+        var finish = type.getDeclaredMethod("finish"); finish.setAccessible(true);
+        var packed = (SceneGeometry.Packed) finish.invoke(builder);
+        Recorder before = record(packed);
+        var write = assertThrows(java.lang.reflect.InvocationTargetException.class, () ->
+                triangle.invoke(builder, new Vec3d(3, 3, 8), new Vec3d(4, 3, 8), new Vec3d(3, 4, 8), 0xff123456, Vec3d.ZERO));
+        assertInstanceOf(IllegalStateException.class, write.getCause());
+        var repeatedFinish = assertThrows(java.lang.reflect.InvocationTargetException.class, () -> finish.invoke(builder));
+        assertInstanceOf(IllegalStateException.class, repeatedFinish.getCause());
+        assertEquals(before.vertices, record(packed).vertices); assertEquals(before.colors, record(packed).colors);
+    }
+
+    @Test void surfaceBudgetUsesTheExactRemainderWithoutHalfQuads() {
+        var auroras = new ArrayList<SceneSnapshot.Aurora>();
+        for (int i = 0; i < 21; i++) auroras.add(new SceneSnapshot.Aurora(new Vec3d(100, 50, i), 100, 0, .4f, i));
+        var sky = new SceneSnapshot(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), auroras);
+        AmbientQuad shape = quad(new Vec3d(0, 0, 8), -1);
+        var surfaces = new ArrayList<AmbientQuad>();
+        for (int i = 0; i < 500; i++) surfaces.add(new AmbientQuad(shape.a(), shape.b(), shape.c(), shape.d(), -1, true, true));
+        var geometry = extract(sky, surfaces, camera(Vec3d.ZERO), 0);
+        assertTrue(geometry.translucent().vertexCount() > 0); assertTrue(geometry.surface().vertexCount() > 0);
+        assertEquals(65_520, geometry.translucent().vertexCount() + geometry.surface().vertexCount());
+        assertEquals(0, geometry.translucent().vertexCount() % 6); assertEquals(0, geometry.surface().vertexCount() % 6);
+    }
+
     @Test void animationFrameUvsReachNativeIrisAndLodVertexPaths() {
         var face = quad(new Vec3d(0, 0, 8), -1).withMaterial(AmbientQuad.Material.WATER_SPLASH).withFrame(7);
         var packed = extract(SceneSnapshot.empty(0), List.of(face), camera(Vec3d.ZERO), 0).translucent();
@@ -267,10 +373,11 @@ class SceneGeometryTest {
     private static final class Recorder implements VertexConsumer {
         final List<Vec3d> vertices = new ArrayList<>();
         final List<Integer> colors = new ArrayList<>();
+        final List<float[]> uvs = new ArrayList<>();
         @Override public VertexConsumer addVertex(float x, float y, float z) { vertices.add(new Vec3d(x, y, z)); return this; }
         @Override public VertexConsumer setColor(int color) { colors.add(color); return this; }
         @Override public VertexConsumer setColor(int r, int g, int b, int a) { return setColor(a << 24 | r << 16 | g << 8 | b); }
-        @Override public VertexConsumer setUv(float u, float v) { assertTrue(Float.isFinite(u) && Float.isFinite(v)); return this; }
+        @Override public VertexConsumer setUv(float u, float v) { assertTrue(Float.isFinite(u) && Float.isFinite(v)); uvs.add(new float[]{u, v}); return this; }
         @Override public VertexConsumer setUv1(int u, int v) { throw new AssertionError("Unexpected overlay attribute"); }
         @Override public VertexConsumer setUv2(int u, int v) { throw new AssertionError("Unexpected lightmap attribute"); }
         @Override public VertexConsumer setUv3(float u, float v) { throw new AssertionError("Unexpected UV3 attribute"); }

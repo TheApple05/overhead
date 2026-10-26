@@ -55,11 +55,13 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         // Whole segments are sorted, not entire trails; crossed trails remain consistently ordered.
         transparent.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
         surfaces.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
-        Builder translucent = new Builder(MAX_TRANSLUCENT_VERTICES);
+        // Accepted faces already determine the exact vertex count. Their arrays belong to this
+        // extraction and can be handed off without growing or copying submitted storage.
+        Builder translucent = new Builder(MAX_TRANSLUCENT_VERTICES, transparent.size() * 6);
         for (Quad quad : transparent) {
             translucent.quad(quad, camera);
         }
-        Builder surface = new Builder(MAX_TRANSLUCENT_VERTICES - transparent.size() * 6);
+        Builder surface = new Builder(MAX_TRANSLUCENT_VERTICES - transparent.size() * 6, surfaces.size() * 6);
         for (Quad quad : surfaces) {
             surface.quad(quad, camera);
         }
@@ -333,9 +335,12 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 multiplyAlpha(cc, fade), multiplyAlpha(cd, fade), distanceSquared, material, frame));
     }
 
-    private static boolean finite(Vec3d... points) {
-        for (Vec3d p : points) if (p == null || !p.isFinite()) return false;
-        return true;
+    private static boolean finite(Vec3d a, Vec3d b, Vec3d c) {
+        return a != null && a.isFinite() && b != null && b.isFinite() && c != null && c.isFinite();
+    }
+
+    private static boolean finite(Vec3d a, Vec3d b, Vec3d c, Vec3d d) {
+        return finite(a, b, c) && d != null && d.isFinite();
     }
 
     private static Vec3d cross(Vec3d a, Vec3d b) {
@@ -471,12 +476,17 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
 
     private static final class Builder {
         final int maximum;
-        float[] positions = new float[768];
-        float[] uv = new float[512];
-        int[] colors = new int[256];
+        float[] positions;
+        float[] uv;
+        int[] colors;
         AmbientQuad.Material material = AmbientQuad.Material.PLAIN;
         int size;
-        Builder(int maximum) { this.maximum = maximum; }
+        Builder(int maximum) { this(maximum, 256); }
+        Builder(int maximum, int initialVertices) {
+            this.maximum = maximum;
+            int capacity = Math.min(maximum, initialVertices);
+            positions = new float[capacity * 3]; uv = new float[capacity * 2]; colors = new int[capacity];
+        }
         void triangle(Vec3d a, Vec3d b, Vec3d c, int color, Vec3d camera) {
             triangle(a, b, c, color, color, color, camera);
         }
@@ -489,6 +499,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         }
         void triangle(Vec3d a, Vec3d b, Vec3d c, int ca, int cb, int cc, Vec3d camera,
                       AmbientQuad.Material material, int frame, float au, float av, float bu, float bv, float cu, float cv) {
+            if (colors == null) throw new IllegalStateException("Geometry builder has already been finished");
             if (size + 3 > maximum || !finite(a, b, c)) return;
             ensure(size + 3);
             vertex(a, ca, camera, material, frame, au, av); vertex(b, cb, camera, material, frame, bu, bv); vertex(c, cc, camera, material, frame, cu, cv);
@@ -506,6 +517,14 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             uv[size * 2] = MaterialAtlas.u(material, frame, u); uv[size * 2 + 1] = MaterialAtlas.v(material, frame, v);
             colors[size++] = color;
         }
-        Packed finish() { return new Packed(Arrays.copyOf(positions, size * 3), Arrays.copyOf(colors, size), Arrays.copyOf(uv, size * 2)); }
+        Packed finish() {
+            if (colors == null) throw new IllegalStateException("Geometry builder has already been finished");
+            Packed packed = size == colors.length ? new Packed(positions, colors, uv)
+                    : new Packed(Arrays.copyOf(positions, size * 3), Arrays.copyOf(colors, size), Arrays.copyOf(uv, size * 2));
+            // Queued render state can outlive this extraction. Transfer ownership once; no pool
+            // or retained mutable builder may write any array now owned by Packed.
+            positions = null; colors = null; uv = null;
+            return packed;
+        }
     }
 }
