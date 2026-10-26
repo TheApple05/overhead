@@ -63,7 +63,9 @@ public final class ConfigStore {
                     bool(env, "bubblePop", d.bubblePop()), bool(env, "lightShafts", d.lightShafts()),
                     bool(env, "depthWaterTint", d.depthWaterTint()), number(env, "depthWaterStrength", d.depthWaterStrength()),
                     bool(env, "bioluminescence", d.bioluminescence()),
-                    bool(env, "layeredClouds", d.layeredClouds()));
+                    bool(env, "layeredClouds", d.layeredClouds()),
+                    bool(env, "bookGlyphs", bool(env, "biomeMotes", d.biomeMotes())),
+                    AtmosphereOwner.parse(string(env, "atmosphereOwner", "AUTO")));
             settings = loaded;
             expanded = loadedExpanded;
         } catch (IOException | RuntimeException ex) {

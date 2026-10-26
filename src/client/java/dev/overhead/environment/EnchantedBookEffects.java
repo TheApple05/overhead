@@ -82,7 +82,7 @@ public final class EnchantedBookEffects {
     }
 
     private boolean prepare(Minecraft client, SceneSettings base, ExpandedSettings options) {
-        if (client.level == null || client.player == null || base.activity() <= 0 || !options.biomeMotes()) {
+        if (client.level == null || client.player == null || base.activity() <= 0 || !options.bookGlyphs()) {
             clear(); return false;
         }
         Vec3d camera = from(client.gameRenderer.mainCamera().position());

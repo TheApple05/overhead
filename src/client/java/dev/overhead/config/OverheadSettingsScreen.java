@@ -1,6 +1,8 @@
 package dev.overhead.config;
 
 import dev.overhead.scene.SceneSettings;
+import dev.overhead.cloud.CloudControl;
+import dev.overhead.render.OverheadRenderer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -102,6 +104,12 @@ public final class OverheadSettingsScreen extends Screen {
         List<Control> result = new ArrayList<>();
         switch (category) {
             case SKY -> {
+                result.add((x, y, w) -> Button.builder(Component.literal(atmosphereLabel()), button -> {
+                    var owners = AtmosphereOwner.values();
+                    environment = environment.withAtmosphereOwner(owners[(environment.atmosphereOwner().ordinal() + 1) % owners.length]);
+                    rebuildWidgets();
+                }).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal(
+                        "Auto lets active shaders own clouds, water color and fog. Recognized cloud companions and Bathymetry retain their effects. Shader keeps the external/vanilla atmosphere. Overhead keeps its atmosphere; disable overlapping shader clouds yourself. Saved effect toggles are preserved."))).build());
                 result.add((x, y, w) -> Button.builder(Component.literal("Preset: " + presetLabel()), ignored -> {
                     boolean everyday = !(draft.contrails() || draft.aircraft());
                     draft = new SceneSettings(true, everyday, everyday, true, draft.activity(), draft.birdDensity(),
@@ -126,7 +134,11 @@ public final class OverheadSettingsScreen extends Screen {
                 result.add(effect("Rainbows", ExpandedSettings.Effect.RAINBOWS, "Soft rainbow arcs after rain clears in daylight."));
                 result.add(effect("Meteor showers", ExpandedSettings.Effect.METEOR_SHOWERS, "Rare clusters of shooting stars. Respects the shooting stars toggle."));
                 result.add(effect("Auroras", ExpandedSettings.Effect.AURORAS, "Slow ribbons of color over cold biomes on clear nights."));
-                result.add(effect("Layered clouds", ExpandedSettings.Effect.LAYERED_CLOUDS, "Drifting cloud layers blend into shared shapes and replace vanilla clouds. Shader packs may control their own clouds."));
+                boolean externalClouds = CloudControl.externalClouds()
+                        || environment.atmosphereOwner().usesExternalAtmosphere(OverheadRenderer.shaderPackInUse());
+                result.add(effect(externalClouds ? "Clouds / External" : "Layered clouds", ExpandedSettings.Effect.LAYERED_CLOUDS,
+                        externalClouds ? "Another atmosphere renderer currently owns clouds. This switch preserves your saved Overhead preference."
+                        : "Drifting cloud layers blend into shared shapes and replace vanilla clouds."));
             }
             case ENVIRONMENT -> {
                 result.add((x, y, w) -> Button.builder(Component.literal("Resource packs..."), ignored ->
@@ -139,20 +151,23 @@ public final class OverheadSettingsScreen extends Screen {
                 result.add(effect("Fireflies", ExpandedSettings.Effect.FIREFLIES, "Tiny lights near foliage on calm evenings."));
                 result.add(effect("Butterflies", ExpandedSettings.Effect.BUTTERFLIES, "Small fluttering visitors near flowers and grass."));
                 result.add(effect("Falling leaves", ExpandedSettings.Effect.FALLING_LEAVES, "Leaves drift beneath nearby trees."));
-                result.add(effect("Ambient motes", ExpandedSettings.Effect.BIOME_MOTES, "Dust, pollen, spores and matching glyphs around Mending, Feather Falling and Frost Walker books."));
+                result.add(effect("Ambient motes", ExpandedSettings.Effect.BIOME_MOTES, "Restrained floating dust, pollen and spores."));
+                result.add(effect("Book glyphs", ExpandedSettings.Effect.BOOK_GLYPHS, "Matching cosmetic glyphs around Mending, Feather Falling and Frost Walker books. Independent from ambient motes."));
                 result.add(effect("Weather detail", ExpandedSettings.Effect.WEATHER, "Local precipitation and wind-driven weather particles."));
                 result.add(effect("Wind smoke", ExpandedSettings.Effect.WIND_SMOKE, "Campfire smoke moves with the same wind as the sky."));
                 result.add(effect("Light shafts", ExpandedSettings.Effect.LIGHT_SHAFTS, "Decorative sunbeams near foliage. Off by default; not shader-based volumetric lighting."));
             }
             case WATER -> {
                 boolean bathymetry = FabricLoader.getInstance().isModLoaded("bathymetry");
+                boolean external = environment.atmosphereOwner().usesExternalAtmosphere(OverheadRenderer.shaderPackInUse());
                 String depthDescription = bathymetry
                         ? "Bathymetry is installed, so Overhead automatically disables its own depth tint. Saved preferences are retained."
+                        : external ? "The external atmosphere currently owns water color and fog. This switch keeps your saved Overhead preference for use when Overhead owns the atmosphere."
                         : "Deeper water becomes darker while preserving its biome color. With Living ocean, nighttime ocean fog blends to deep teal. Only your client view changes.";
                 result.add((x, y, w) -> {
-                    Button button = Button.builder(Component.literal(bathymetry ? "Depth tint: Bathymetry" : "Depth tint: " + (environment.depthWaterTint() ? "On" : "Off")), pressed -> {
+                    Button button = Button.builder(Component.literal(bathymetry ? "Depth tint: Bathymetry" : "Depth tint: " + (environment.depthWaterTint() ? "On" : "Off") + (external ? " / External" : "")), pressed -> {
                         environment = environment.with(ExpandedSettings.Effect.DEPTH_WATER_TINT, !environment.depthWaterTint());
-                        pressed.setMessage(Component.literal("Depth tint: " + (environment.depthWaterTint() ? "On" : "Off")));
+                        pressed.setMessage(Component.literal("Depth tint: " + (environment.depthWaterTint() ? "On" : "Off") + (external ? " / External" : "")));
                     }).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal(depthDescription))).build();
                     button.active = !bathymetry;
                     return button;
@@ -179,6 +194,14 @@ public final class OverheadSettingsScreen extends Screen {
     private Control effect(String name, ExpandedSettings.Effect effect, String description) {
         return toggle(name, () -> environment.enabled(effect),
                 () -> environment = environment.with(effect, !environment.enabled(effect)), description);
+    }
+
+    private String atmosphereLabel() {
+        String selected = titleCase(environment.atmosphereOwner().name());
+        boolean external = environment.atmosphereOwner().usesExternalAtmosphere(OverheadRenderer.shaderPackInUse());
+        boolean companion = CloudControl.externalClouds() || FabricLoader.getInstance().isModLoaded("bathymetry");
+        return "Atmosphere: " + selected + (environment.atmosphereOwner() == AtmosphereOwner.AUTO
+                ? external ? " / Shader" : companion ? " / Companions" : " / Overhead" : "");
     }
 
     private Control toggle(String label, BooleanSupplier enabled, Runnable change, String description) {

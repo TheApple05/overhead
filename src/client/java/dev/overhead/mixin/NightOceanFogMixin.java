@@ -1,6 +1,7 @@
 package dev.overhead.mixin;
 
 import dev.overhead.OverheadClient;
+import dev.overhead.render.OverheadRenderer;
 import dev.overhead.water.DepthWaterTint;
 import dev.overhead.water.NightOceanFogMath;
 import net.minecraft.client.Camera;
@@ -28,7 +29,8 @@ public abstract class NightOceanFogMixin {
         if (config == null || config.get().activity() <= 0 || DepthWaterTint.externalBathymetryPresent()
                 || level == null || !level.dimension().equals(Level.OVERWORLD)) return;
         var options = config.expanded();
-        if (!options.bioluminescence() || !options.depthWaterTint() || options.depthWaterStrength() <= 0) return;
+        if (!options.bioluminescence() || !options.depthWaterTint() || options.depthWaterStrength() <= 0
+                || options.atmosphereOwner().usesExternalAtmosphere(OverheadRenderer.shaderPackInUse())) return;
         if (camera.getFluidInCamera() != FogType.WATER || !level.hasChunkAt(camera.blockPosition())
                 || !level.getBiome(camera.blockPosition()).is(BiomeTags.IS_OCEAN)) return;
         if (camera.entity() instanceof LivingEntity entity && (entity.hasEffect(MobEffects.BLINDNESS)

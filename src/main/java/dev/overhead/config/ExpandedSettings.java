@@ -6,10 +6,22 @@ public record ExpandedSettings(
         boolean fallingLeaves, boolean biomeMotes, boolean weather, boolean windSmoke,
         boolean waterRipples, boolean shoreFoam, boolean puddles, boolean footprints,
         boolean bubblePop, boolean lightShafts, boolean depthWaterTint, double depthWaterStrength,
-        boolean bioluminescence, boolean layeredClouds) {
+        boolean bioluminescence, boolean layeredClouds, boolean bookGlyphs, AtmosphereOwner atmosphereOwner) {
 
     public ExpandedSettings {
         depthWaterStrength = Double.isFinite(depthWaterStrength) ? Math.clamp(depthWaterStrength, 0, 1) : .35;
+        if (atmosphereOwner == null) atmosphereOwner = AtmosphereOwner.AUTO;
+    }
+
+    /** Binary/source compatibility: legacy book glyphs followed the ambient-motes selection. */
+    public ExpandedSettings(boolean rainbows, boolean meteorShowers, boolean auroras, boolean fireflies, boolean butterflies,
+                            boolean fallingLeaves, boolean biomeMotes, boolean weather, boolean windSmoke,
+                            boolean waterRipples, boolean shoreFoam, boolean puddles, boolean footprints,
+                            boolean bubblePop, boolean lightShafts, boolean depthWaterTint, double depthWaterStrength,
+                            boolean bioluminescence, boolean layeredClouds) {
+        this(rainbows, meteorShowers, auroras, fireflies, butterflies, fallingLeaves, biomeMotes, weather,
+                windSmoke, waterRipples, shoreFoam, puddles, footprints, bubblePop, lightShafts,
+                depthWaterTint, depthWaterStrength, bioluminescence, layeredClouds, biomeMotes, AtmosphereOwner.AUTO);
     }
 
     /** Older explicitly constructed settings keep new effects off, including isolated QA fixtures. */
@@ -36,7 +48,7 @@ public record ExpandedSettings(
     public enum Effect {
         RAINBOWS, METEOR_SHOWERS, AURORAS, FIREFLIES, BUTTERFLIES, FALLING_LEAVES, BIOME_MOTES,
         WEATHER, WIND_SMOKE, WATER_RIPPLES, SHORE_FOAM, PUDDLES, FOOTPRINTS, BUBBLE_POP, LIGHT_SHAFTS, DEPTH_WATER_TINT,
-        BIOLUMINESCENCE, LAYERED_CLOUDS
+        BIOLUMINESCENCE, LAYERED_CLOUDS, BOOK_GLYPHS
     }
 
     public static ExpandedSettings defaults() {
@@ -64,6 +76,7 @@ public record ExpandedSettings(
             case DEPTH_WATER_TINT -> depthWaterTint;
             case BIOLUMINESCENCE -> bioluminescence;
             case LAYERED_CLOUDS -> layeredClouds;
+            case BOOK_GLYPHS -> bookGlyphs;
         };
     }
 
@@ -87,12 +100,21 @@ public record ExpandedSettings(
                 effect == Effect.DEPTH_WATER_TINT ? value : depthWaterTint,
                 depthWaterStrength,
                 effect == Effect.BIOLUMINESCENCE ? value : bioluminescence,
-                effect == Effect.LAYERED_CLOUDS ? value : layeredClouds);
+                effect == Effect.LAYERED_CLOUDS ? value : layeredClouds,
+                effect == Effect.BOOK_GLYPHS ? value : bookGlyphs, atmosphereOwner);
     }
 
     public ExpandedSettings withDepthWaterStrength(double strength) {
         return new ExpandedSettings(rainbows, meteorShowers, auroras, fireflies, butterflies,
                 fallingLeaves, biomeMotes, weather, windSmoke, waterRipples, shoreFoam,
-                puddles, footprints, bubblePop, lightShafts, depthWaterTint, strength, bioluminescence, layeredClouds);
+                puddles, footprints, bubblePop, lightShafts, depthWaterTint, strength, bioluminescence, layeredClouds,
+                bookGlyphs, atmosphereOwner);
+    }
+
+    public ExpandedSettings withAtmosphereOwner(AtmosphereOwner owner) {
+        return new ExpandedSettings(rainbows, meteorShowers, auroras, fireflies, butterflies,
+                fallingLeaves, biomeMotes, weather, windSmoke, waterRipples, shoreFoam,
+                puddles, footprints, bubblePop, lightShafts, depthWaterTint, depthWaterStrength,
+                bioluminescence, layeredClouds, bookGlyphs, owner);
     }
 }

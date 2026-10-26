@@ -236,7 +236,7 @@ public final class ParticularVisualFixture {
                               AtomicReference<List<AmbientQuad>> visible, Path output,
                               List<Map<String, Object>> captures, Map<String, Object> report) throws Exception {
         EnchantedBookEffects books = new EnchantedBookEffects();
-        ExpandedSettings enabled = only(ExpandedSettings.Effect.BIOME_MOTES);
+        ExpandedSettings enabled = only(ExpandedSettings.Effect.BOOK_GLYPHS);
         world.getServer().runCommand("tp @p 400 80 12 180 10");
         context.runOnClient(client -> { if (client.gui.hud.isHidden()) client.gui.hud.toggle(); });
         world.getServer().runOnServer(server -> {
@@ -355,7 +355,7 @@ public final class ParticularVisualFixture {
         context.runOnClient(client -> {
             require(books.scannedEntities() <= 64 && books.snapshot().size() <= 12, "Book effect exceeded Balanced caps");
             books.tick(client, BASE, only());
-            require(books.snapshot().isEmpty() && books.trackedSources() == 0, "Disabling ambient motes retained book glyphs");
+            require(books.snapshot().isEmpty() && books.trackedSources() == 0, "Disabling book glyphs retained geometry");
             books.tick(client, new SceneSettings(false, false, false, false, 0, 0, 0, 0, 0,
                     SceneSettings.Performance.BALANCED), enabled);
             require(books.snapshot().isEmpty(), "Activity zero retained book glyphs");
@@ -367,7 +367,7 @@ public final class ParticularVisualFixture {
         settle(context, world);
         report.put("enchantedBooks", Map.of("heldThreeMatchingGlyphs", "passed", "unrelatedAndOrdinaryBooks", "zero glyphs",
                 "droppedMatchingBooks", 3, "hiddenHeldHand", "zero glyphs", "frozenAnimation", "stable across 24 refreshes",
-                "ambientMotesOffAndActivityZero", "zero glyphs", "lifecycleCleanup", "passed",
+                "bookGlyphsOffAndActivityZero", "zero glyphs", "lifecycleCleanup", "passed",
                 "scope", "Only this disposable test world's held/dropped items were constructed; production effect only reads stacks"));
     }
 

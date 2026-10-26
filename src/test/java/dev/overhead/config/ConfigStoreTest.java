@@ -179,6 +179,49 @@ class ConfigStoreTest {
         assertTrue(Files.readString(file).contains("\"layeredClouds\": false"));
     }
 
+    @Test void olderBookSelectionsMigrateWithoutRewritingTheFile() throws IOException {
+        Path file = directory.resolve("overhead.json");
+        for (boolean oldMotes : new boolean[]{false, true}) {
+            String original = "{\"environment\":{\"biomeMotes\":" + oldMotes + ",\"puddles\":false}}";
+            Files.writeString(file, original);
+            ConfigStore store = new ConfigStore(file); store.load();
+            assertEquals(oldMotes, store.expanded().bookGlyphs());
+            assertEquals(AtmosphereOwner.AUTO, store.expanded().atmosphereOwner());
+            assertFalse(store.expanded().puddles());
+            assertEquals(original, Files.readString(file));
+        }
+    }
+
+    @Test void independentBookPreferenceAndAtmosphereRoundTripWithoutResettingOtherEffects() throws IOException {
+        Path file = directory.resolve("overhead.json");
+        for (AtmosphereOwner owner : AtmosphereOwner.values()) {
+            var environment = ExpandedSettings.defaults().with(ExpandedSettings.Effect.BIOME_MOTES, false)
+                    .with(ExpandedSettings.Effect.BOOK_GLYPHS, true).withAtmosphereOwner(owner).withDepthWaterStrength(.64);
+            ConfigStore store = new ConfigStore(file); store.save(SceneSettings.defaults(), environment);
+            ConfigStore reload = new ConfigStore(file); reload.load();
+            assertEquals(environment, reload.expanded());
+            assertTrue(reload.expanded().bookGlyphs()); assertFalse(reload.expanded().biomeMotes());
+            for (var effect : ExpandedSettings.Effect.values())
+                assertEquals(owner, environment.with(effect, !environment.enabled(effect)).atmosphereOwner());
+            assertEquals(owner, environment.withDepthWaterStrength(.18).atmosphereOwner());
+        }
+    }
+
+    @Test void atmosphereModesHaveExplicitExternalFallbackAndInvalidValuesUseAuto() throws IOException {
+        assertFalse(AtmosphereOwner.AUTO.usesExternalAtmosphere(false));
+        assertTrue(AtmosphereOwner.AUTO.usesExternalAtmosphere(true));
+        assertTrue(AtmosphereOwner.SHADER.usesExternalAtmosphere(false));
+        assertTrue(AtmosphereOwner.SHADER.usesExternalAtmosphere(true));
+        assertFalse(AtmosphereOwner.OVERHEAD.usesExternalAtmosphere(false));
+        assertFalse(AtmosphereOwner.OVERHEAD.usesExternalAtmosphere(true));
+        Path file = directory.resolve("overhead.json");
+        Files.writeString(file, "{\"environment\":{\"atmosphereOwner\":\"unknown\",\"biomeMotes\":false,\"bookGlyphs\":true}}");
+        ConfigStore store = new ConfigStore(file); store.load();
+        assertEquals(AtmosphereOwner.AUTO, store.expanded().atmosphereOwner()); assertTrue(store.expanded().bookGlyphs());
+        assertEquals(AtmosphereOwner.OVERHEAD, AtmosphereOwner.parse(" overhead "));
+        assertEquals(AtmosphereOwner.AUTO, AtmosphereOwner.parse(null));
+    }
+
     @Test void bothLegacyExplicitConstructorsKeepCloudsOffAndCopiesPreserveTheSelection() {
         ExpandedSettings older = new ExpandedSettings(false, false, false, false, false, false, false,
                 false, false, false, true, false, false, false, false, false, .35);

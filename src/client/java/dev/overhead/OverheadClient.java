@@ -64,7 +64,7 @@ public final class OverheadClient implements ClientModInitializer {
         instance = this;
         config = new ConfigStore(FabricLoader.getInstance().getConfigDir().resolve("overhead.json"));
         config.load();
-        DepthWaterTint.configure(config.expanded().depthWaterTint(), config.expanded().depthWaterStrength());
+        DepthWaterTint.configure(config.expanded().depthWaterTint() && !externalAtmosphere(config.expanded()), config.expanded().depthWaterStrength());
         if (config.lastError() != null) LOGGER.warn(config.lastError());
         KappaParticleCompat.initialize();
         ArrowVisuals.initialize();
@@ -79,7 +79,7 @@ public final class OverheadClient implements ClientModInitializer {
 
     private void tick(Minecraft mc) {
         var waterOptions = config.expanded();
-        if (DepthWaterTint.configure(waterOptions.depthWaterTint(), waterOptions.depthWaterStrength()) && mc.level != null) {
+        if (DepthWaterTint.configure(waterOptions.depthWaterTint() && !externalAtmosphere(waterOptions), waterOptions.depthWaterStrength()) && mc.level != null) {
             mc.levelExtractor.allChanged();
         }
         if (openSettings) {
@@ -107,7 +107,8 @@ public final class OverheadClient implements ClientModInitializer {
         var expanded = config.expanded();
         scene.setAtmosphere(expanded.rainbows(), expanded.meteorShowers(), expanded.auroras());
         scene.tick(observation, config.get());
-        boolean cloudEnabled = expanded.layeredClouds() && config.get().activity() > 0 && !CloudControl.externalClouds();
+        boolean cloudEnabled = expanded.layeredClouds() && config.get().activity() > 0
+                && !CloudControl.externalClouds() && !externalAtmosphere(expanded);
         if (!scene.isFrozen()) {
             environment.tick(mc, observation, config.get(), expanded, scene.sharedWind());
             clouds.tick(observation, config.get(), cloudEnabled, scene.sharedWind());
@@ -138,6 +139,11 @@ public final class OverheadClient implements ClientModInitializer {
         next.addAll(environment.snapshot()); next.addAll(clouds.snapshot()); next.addAll(books.snapshot());
         scenery = List.copyOf(next);
         CloudControl.setReplacingVanilla(clouds.replacingVanilla());
+    }
+
+    /** Effective ownership is derived without changing the user's saved effect selections. */
+    private static boolean externalAtmosphere(dev.overhead.config.ExpandedSettings options) {
+        return options.atmosphereOwner().usesExternalAtmosphere(OverheadRenderer.shaderPackInUse());
     }
 
     private void clearScenery() {
