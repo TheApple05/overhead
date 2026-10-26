@@ -1,5 +1,4 @@
 """Meaningful guards for matched benchmark evidence; standard-library unittest only."""
-import copy
 import importlib.util
 from pathlib import Path
 import unittest
@@ -7,6 +6,11 @@ import unittest
 spec = importlib.util.spec_from_file_location('ocean_compare', Path(__file__).resolve().parents[1] / 'compare_ocean_performance.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+
+
+def origin(hash_='c'):
+    return {'kind': 'PATH', 'archiveSha256': [hash_ * 64], 'directorySha256': [],
+            'inaccessibleOrigins': 0, 'readFailureTypes': [], 'coverage': 'hashed'}
 
 
 def report(candidate=False):
@@ -18,13 +22,23 @@ def report(candidate=False):
                            'simulationCpu': {'p95Ms': .8 if candidate else 1.2},
                            'nativeWorldTiming': {
                                'overheadGeometryCpu': {'meanMs': .2 if candidate else .3, 'p95Ms': .3 if candidate else .4},
+                               'allWorldFrameGeometry': {'cpu': {'meanMs': .2 if candidate else .3, 'p95Ms': .3 if candidate else .4},
+                                                         'allocatedBytes': {'mean': 400 if candidate else 1000}},
                                'gpuWorldRender': {'meanMs': (.7 if candidate else .8) if active else .3,
                                                   'p95Ms': .9 if active else .4},
                                'worldFrameInterval': {'p95Ms': 7 if candidate else 8},
                                'overheadGeometryAllocation': {'available': True, 'bytesPerAcceptedWorldFrame': {'mean': 400 if candidate else 1000}}}})
     return {'routeSha256': 'route-one', 'uncappedRequested': True, 'settings': {'activity': 1},
             'expandedSettings': {'bioluminescence': True},
-            'runtimeIdentity': {'versions': {'minecraft': '26.3', 'overhead': 'candidate' if candidate else 'baseline'},
+            'runtimeIdentity': {'identitySchemaVersion': 2,
+                                'versions': {'minecraft': '26.3', 'overhead': 'candidate' if candidate else 'baseline',
+                                             'overhead-qa': 'candidate-qa' if candidate else 'baseline-qa'},
+                                'modOrigins': {'minecraft': origin(), 'overhead': origin('b' if candidate else 'a'),
+                                               'overhead-qa': origin('e' if candidate else 'd')},
+                                'qaHarness': {'scope': 'executed-early-route', 'sourceSha256': 'f' * 64,
+                                              'classSha256': 'a' * 64,
+                                              'sourceFiles': {'java/dev/overhead/qa/Driver.java': 'f' * 64},
+                                              'classFiles': {'dev/overhead/qa/Driver.class': 'a' * 64}},
                                 'device': 'reference-device', 'evidenceJarSha256': ('b' if candidate else 'a') * 64},
             'timingPasses': phases, 'coverageAcceptance': {'effects': True}}
 
@@ -51,6 +65,53 @@ class OceanComparisonTests(unittest.TestCase):
             lambda value: value['timingPasses'][0].update(performanceValid=False),
             lambda value: value['timingPasses'][0]['nativeWorldTiming']['overheadGeometryAllocation'].update(available=False),
             lambda value: value.update(timingPasses=[phase for phase in value['timingPasses'] if phase['effectsEnabled']]),
+        )
+        for mutate in mutations:
+            candidate = report(True); mutate(candidate)
+            with self.assertRaises(ValueError): module.compare(report(), candidate)
+
+    def test_reported_dependency_set_must_match_in_both_directions(self):
+        for companion_in_before, companion_in_after in ((False, True), (True, False)):
+            with self.subTest(companion_in_before=companion_in_before, companion_in_after=companion_in_after):
+                baseline, candidate = report(), report(True)
+                if companion_in_before:
+                    baseline['runtimeIdentity']['versions']['additional-water-mod'] = '1.0'
+                if companion_in_after:
+                    candidate['runtimeIdentity']['versions']['additional-water-mod'] = '1.0'
+                with self.assertRaisesRegex(ValueError, 'dependency set or version differs'):
+                    module.compare(baseline, candidate)
+        baseline, candidate = report(), report(True)
+        for value in (baseline, candidate):
+            value['runtimeIdentity']['versions']['additional-water-mod'] = '1.0'
+            value['runtimeIdentity']['modOrigins']['additional-water-mod'] = origin()
+        self.assertIn('underwater', module.compare(baseline, candidate)['views'])
+
+    def test_same_version_dependency_content_and_executed_harness_must_match(self):
+        mutations = (
+            lambda value: value['runtimeIdentity']['modOrigins']['minecraft'].update(archiveSha256=['e' * 64]),
+            lambda value: value['runtimeIdentity']['modOrigins']['minecraft'].update(directorySha256=['e' * 64]),
+            lambda value: value['runtimeIdentity']['qaHarness'].update(sourceSha256='e' * 64),
+            lambda value: value['runtimeIdentity']['qaHarness'].update(classSha256='e' * 64),
+            lambda value: value['runtimeIdentity']['qaHarness']['classFiles'].update({'dev/overhead/qa/Driver.class': 'e' * 64}),
+        )
+        for mutate in mutations:
+            candidate = report(True); mutate(candidate)
+            with self.assertRaisesRegex(ValueError, 'content identity differs|harness source or compiled classes differ'):
+                module.compare(report(), candidate)
+
+    def test_origin_machine_paths_are_neither_compared_nor_returned(self):
+        baseline, candidate = report(), report(True)
+        baseline['runtimeIdentity']['modOrigins']['minecraft']['absolutePath'] = 'C:/private-before/minecraft.jar'
+        candidate['runtimeIdentity']['modOrigins']['minecraft']['absolutePath'] = 'D:/private-after/minecraft.jar'
+        result = module.compare(baseline, candidate)
+        self.assertNotIn('absolutePath', result['dependencyOrigins']['minecraft'])
+        self.assertNotIn('private-before', str(result))
+
+    def test_legacy_missing_harness_or_unreadable_archive_cannot_compare(self):
+        mutations = (
+            lambda value: value['runtimeIdentity'].pop('identitySchemaVersion'),
+            lambda value: value['runtimeIdentity']['qaHarness'].pop('classFiles'),
+            lambda value: value['runtimeIdentity']['modOrigins']['minecraft'].update(inaccessibleOrigins=1),
         )
         for mutate in mutations:
             candidate = report(True); mutate(candidate)

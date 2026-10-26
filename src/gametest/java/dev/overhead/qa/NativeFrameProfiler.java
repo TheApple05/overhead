@@ -23,6 +23,10 @@ public final class NativeFrameProfiler {
     private static final List<Long> cpu = new ArrayList<>(), gpu = new ArrayList<>(), geometry = new ArrayList<>(), frameIntervals = new ArrayList<>();
     private static final List<Long> geometryBytes = new ArrayList<>(), geometryCalls = new ArrayList<>();
     private static boolean allocationObserved;
+    private static long observedWorldFrames, deferredGpuWorldFrames, submittedTimestampPairs, resolvedTimestampPairs;
+    private static int allFrameWarmup;
+    private static final AtomicLong allExtraction = new AtomicLong(), allExtractionBytes = new AtomicLong(), allExtractionCalls = new AtomicLong();
+    private static final List<Long> allGeometry = new ArrayList<>(), allGeometryBytes = new ArrayList<>(), allGeometryCalls = new ArrayList<>();
 
     private NativeFrameProfiler() { }
 
@@ -31,21 +35,28 @@ public final class NativeFrameProfiler {
         pool = RenderSystem.getDevice().createTimestampQueryPool(2);
         cpu.clear(); gpu.clear(); geometry.clear(); frameIntervals.clear(); geometryBytes.clear(); geometryCalls.clear();
         extraction.set(0); extractionBytes.set(0); extractionCalls.set(0); allocationObserved = false;
+        allExtraction.set(0); allExtractionBytes.set(0); allExtractionCalls.set(0);
+        allGeometry.clear(); allGeometryBytes.clear(); allGeometryCalls.clear(); allFrameWarmup = 120;
+        observedWorldFrames = 0; deferredGpuWorldFrames = 0; submittedTimestampPairs = 0; resolvedTimestampPairs = 0;
         lastWorldStart = 0; lastWorldFrameInterval = 0;
         warmup = 120; target = samples; active = true;
     }
 
     public static boolean done() { return cpu.size() >= target; }
     public static boolean isActive() { return active; }
-    public static void addExtraction(long nanos) { if (active) extraction.addAndGet(nanos); }
+    public static void addExtraction(long nanos) { addExtraction(nanos, -1); }
     public static void addExtraction(long nanos, long allocatedBytes) {
         if (!active) return;
         extraction.addAndGet(nanos); extractionCalls.incrementAndGet();
-        if (allocatedBytes >= 0) { extractionBytes.addAndGet(allocatedBytes); allocationObserved = true; }
+        allExtraction.addAndGet(nanos); allExtractionCalls.incrementAndGet();
+        if (allocatedBytes >= 0) {
+            extractionBytes.addAndGet(allocatedBytes); allExtractionBytes.addAndGet(allocatedBytes); allocationObserved = true;
+        }
     }
 
     public static void beforeWorldRender() {
         if (!active) return;
+        observedWorldFrames++;
         long worldStart = System.nanoTime();
         long frameInterval = lastWorldStart == 0 ? 0 : worldStart - lastWorldStart;
         lastWorldStart = worldStart;
@@ -53,8 +64,10 @@ public final class NativeFrameProfiler {
         if (pending) {
             var values = pool.getValues(0, 2);
             if (values[0].isEmpty() || values[1].isEmpty()) {
+                deferredGpuWorldFrames++;
                 extraction.set(0); extractionBytes.set(0); extractionCalls.set(0); return;
             }
+            resolvedTimestampPairs++;
             long duration = (long) ((values[1].getAsLong() - values[0].getAsLong())
                     * RenderSystem.getDevice().getDeviceInfo().timestampPeriod());
             if (warmup > 0) warmup--;
@@ -72,11 +85,19 @@ public final class NativeFrameProfiler {
         pendingFrameInterval = frameInterval;
         encoder = RenderSystem.getDevice().createCommandEncoder();
         encoder.writeTimestamp(pool, 0);
+        submittedTimestampPairs++;
         cpuStart = System.nanoTime();
         recording = true;
     }
 
     public static void afterWorldRender() {
+        // Geometry CPU/allocation attribution samples every world frame, even
+        // when a preceding asynchronous GPU timestamp pair is not ready yet.
+        if (active) {
+            long nanos = allExtraction.getAndSet(0), bytes = allExtractionBytes.getAndSet(0), calls = allExtractionCalls.getAndSet(0);
+            if (allFrameWarmup > 0) allFrameWarmup--;
+            else { allGeometry.add(nanos); allGeometryBytes.add(bytes); allGeometryCalls.add(calls); }
+        }
         if (!recording) return;
         pendingCpu = System.nanoTime() - cpuStart;
         encoder.writeTimestamp(pool, 1);
@@ -87,6 +108,13 @@ public final class NativeFrameProfiler {
         return Map.of("samples", cpu.size(), "warmupSamples", 120,
                 "renderCpu", stats(cpu), "gpuWorldRender", stats(gpu), "overheadGeometryCpu", stats(geometry),
                 "worldFrameInterval", stats(frameIntervals),
+                "gpuQueryCoverage", Map.of("observedWorldFrames", observedWorldFrames,
+                        "submittedTimestampPairs", submittedTimestampPairs, "deferredWorldFrames", deferredGpuWorldFrames,
+                        "resolvedTimestampPairs", resolvedTimestampPairs, "acceptedSamples", cpu.size(),
+                        "bracketedFraction", observedWorldFrames == 0 ? 0. : submittedTimestampPairs / (double) observedWorldFrames,
+                        "scope", "GPU timings cover resolved timestamp samples, not every rendered frame; deferred counts disclose asynchronous query sampling"),
+                "allWorldFrameGeometry", Map.of("samples", allGeometry.size(), "warmupWorldFrames", 120,
+                        "cpu", stats(allGeometry), "allocatedBytes", counts(allGeometryBytes), "extractionCalls", counts(allGeometryCalls)),
                 "overheadGeometryAllocation", Map.of("available", allocationObserved, "bytesPerAcceptedWorldFrame", counts(geometryBytes),
                         "extractionsPerAcceptedWorldFrame", counts(geometryCalls),
                         "scope", "ThreadMXBean allocated-byte deltas around actual SceneGeometry.extract calls; test-only instrumentation, not whole-process allocation"));

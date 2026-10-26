@@ -39,7 +39,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipFile;
-import net.fabricmc.loader.api.FabricLoader;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 /** Real-time exploration of generated ocean; never calls preview or changes terrain. QA mod only. */
@@ -444,10 +443,7 @@ public final class LivingOceanVisualFixture {
 
     private static Map<String, Object> evidenceIdentity(ClientGameTestContext context) throws Exception {
         var identity = new LinkedHashMap<String, Object>();
-        var versions = new LinkedHashMap<String, String>();
-        for (String id : List.of("minecraft", "fabricloader", "fabric-api", "overhead", "sodium", "iris", "voxy", "distanthorizons"))
-            versions.put(id, FabricLoader.getInstance().getModContainer(id).map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("absent"));
-        identity.put("versions", versions);
+        identity.putAll(EarlyOceanEvidenceIdentity.capture());
         identity.put("device", context.computeOnClient(client -> RenderSystem.getDevice().getDeviceInfo().toString()));
         String selected = System.getProperty("overhead.qa.evidenceJar", "");
         require(!selected.isBlank(), "Early release evidence requires an explicit overhead.qa.evidenceJar");

@@ -32,6 +32,37 @@ def reduced_by(metric, percent):
     return metric['changePercent'] is not None and metric['changePercent'] <= -percent
 
 
+COMPARISON_MOD_EXCLUSIONS = {'overhead', 'overhead-qa'}
+ORIGIN_IDENTITY_FIELDS = ('kind', 'archiveSha256', 'directorySha256', 'inaccessibleOrigins',
+                          'readFailureTypes', 'coverage')
+HARNESS_IDENTITY_FIELDS = ('scope', 'sourceSha256', 'classSha256', 'sourceFiles', 'classFiles')
+
+
+def complete_identity(report):
+    identity = report['runtimeIdentity']
+    if identity.get('identitySchemaVersion') != 2:
+        raise ValueError('Complete loaded-mod/archive and early QA harness identity is required')
+    versions = {id_: version for id_, version in identity['versions'].items()
+                if id_ not in COMPARISON_MOD_EXCLUSIONS}
+    reported_origins = identity.get('modOrigins', {})
+    if set(reported_origins) != set(identity['versions']):
+        raise ValueError('Every loaded mod must have reported origin coverage')
+    origins = {}
+    for id_ in versions:
+        origin = reported_origins[id_]
+        if any(field not in origin for field in ORIGIN_IDENTITY_FIELDS):
+            raise ValueError(f'Incomplete dependency origin identity: {id_}')
+        # Only portable content identity participates. Debug paths must never be
+        # compared or copied into a result intended for sanitized publication.
+        origins[id_] = {field: origin[field] for field in ORIGIN_IDENTITY_FIELDS}
+        if origin['inaccessibleOrigins'] or origin['readFailureTypes']:
+            raise ValueError(f'Cannot compare an unreadable dependency origin: {id_}')
+    harness = identity.get('qaHarness', {})
+    if any(not harness.get(field) for field in HARNESS_IDENTITY_FIELDS):
+        raise ValueError('Both source and compiled-class identity of the executed early QA harness are required')
+    return versions, origins, {field: harness[field] for field in HARNESS_IDENTITY_FIELDS}
+
+
 def compare(before, after):
     if before['routeSha256'] != after['routeSha256']:
         raise ValueError('Route identity differs; these are not matching before/after traversals')
@@ -43,27 +74,39 @@ def compare(before, after):
     for key, value in before.get('expandedSettings', {}).items():
         if value != after.get('expandedSettings', {}).get(key):
             raise ValueError(f'Existing expanded production setting differs: {key}')
-    for id_, version in before['runtimeIdentity']['versions'].items():
-        if id_ != 'overhead' and version != after['runtimeIdentity']['versions'].get(id_):
-            raise ValueError(f'Runtime dependency differs: {id_}')
+    before_dependencies = {id_: version for id_, version in before['runtimeIdentity']['versions'].items()
+                           if id_ not in COMPARISON_MOD_EXCLUSIONS}
+    after_dependencies = {id_: version for id_, version in after['runtimeIdentity']['versions'].items()
+                          if id_ not in COMPARISON_MOD_EXCLUSIONS}
+    if before_dependencies != after_dependencies:
+        raise ValueError('Runtime dependency set or version differs; only Overhead may change')
+    dependencies, before_origins, before_harness = complete_identity(before)
+    _, after_origins, after_harness = complete_identity(after)
+    if before_origins != after_origins:
+        raise ValueError('Runtime dependency archive or directory content identity differs')
+    if before_harness != after_harness:
+        raise ValueError('Executed early QA harness source or compiled classes differ')
     if before['runtimeIdentity']['device'] != after['runtimeIdentity']['device']:
         raise ValueError('Native graphics device/driver/backend identity differs')
     if before['runtimeIdentity']['evidenceJarSha256'] == after['runtimeIdentity']['evidenceJarSha256']:
         raise ValueError('Before and after identify the same release; this is not a candidate comparison')
     metrics = {
         'fullSimulationP95Ms': ('simulationCpu', 'p95Ms'),
-        'geometryExtractionMeanMs': ('nativeWorldTiming', 'overheadGeometryCpu', 'meanMs'),
-        'geometryExtractionP95Ms': ('nativeWorldTiming', 'overheadGeometryCpu', 'p95Ms'),
+        'geometryExtractionMeanMs': ('nativeWorldTiming', 'allWorldFrameGeometry', 'cpu', 'meanMs'),
+        'geometryExtractionP95Ms': ('nativeWorldTiming', 'allWorldFrameGeometry', 'cpu', 'p95Ms'),
         'worldGpuMeanMs': ('nativeWorldTiming', 'gpuWorldRender', 'meanMs'),
         'worldGpuP95Ms': ('nativeWorldTiming', 'gpuWorldRender', 'p95Ms'),
         'worldFrameIntervalP95Ms': ('nativeWorldTiming', 'worldFrameInterval', 'p95Ms'),
-        'geometryAllocatedMeanBytesPerWorldFrame': ('nativeWorldTiming', 'overheadGeometryAllocation', 'bytesPerAcceptedWorldFrame', 'mean'),
+        'geometryAllocatedMeanBytesPerWorldFrame': ('nativeWorldTiming', 'allWorldFrameGeometry', 'allocatedBytes', 'mean'),
     }
     result = {
         'status': 'early_comparison_requires_visual_review_and_final_interleaved_benchmarks',
         'routeSha256': before['routeSha256'],
         'baselineJarSha256': before['runtimeIdentity']['evidenceJarSha256'],
         'candidateJarSha256': after['runtimeIdentity']['evidenceJarSha256'],
+        'dependencyVersions': dependencies,
+        'dependencyOrigins': before_origins,
+        'qaHarness': {key: before_harness[key] for key in ('scope', 'sourceSha256', 'classSha256')},
         'scope': 'Median repeated-pass summaries on the same route and runtime. Candidate minus effects-off controls estimates incremental GPU cost; percentile subtraction is not a measured distribution of per-frame incremental GPU cost. This early milestone does not certify the full compatibility/performance release gates.',
         'views': {},
         'coverageBefore': before['coverageAcceptance'],
