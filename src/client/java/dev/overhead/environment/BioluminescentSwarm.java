@@ -62,6 +62,7 @@ public final class BioluminescentSwarm {
         final long born, id;
         final int lifetime;
         final boolean preview;
+        Vec3d motionOffset = Vec3d.ZERO;
         School(Vec3d anchor, double phase, long born, int lifetime, boolean preview, long id) {
             this.anchor = anchor; this.phase = phase; this.born = born; this.id = id;
             this.lifetime = lifetime; this.preview = preview;
@@ -76,6 +77,7 @@ public final class BioluminescentSwarm {
         final int color;
         Vec3d position;
         double yaw;
+        boolean detailPreferred;
         List<AmbientQuad> previousMesh = List.of();
         long emittedAt = -2;
         Animal(School school, int index, boolean jelly, double size) {
@@ -263,13 +265,19 @@ public final class BioluminescentSwarm {
         LinkedHashMap<Long,List<Animal>> grouped=new LinkedHashMap<>();
         animals.stream().sorted(Comparator.comparingDouble(a->a.position.distanceTo(observation.camera())))
                 .forEach(a->grouped.computeIfAbsent(a.school.id,key->new ArrayList<>()).add(a));
+        if (advance) for (List<Animal> group : grouped.values()) {
+            School school = group.getFirst().school;
+            if (!school.preview) school.motionOffset = OceanFlowField.schoolOffset(school.anchor, school.id,
+                    ticks - school.born, ticks, wind);
+        }
         ArrayList<Animal> admission=new ArrayList<>();
         int largest=grouped.values().stream().mapToInt(List::size).max().orElse(0);
         for(int member=0;member<largest;member++)for(List<Animal> group:grouped.values())if(member<group.size())admission.add(group.get(member));
         int animalGeometryLimit=MAX_QUADS,detailedCount=0;
         for(Animal animal:admission) {
             int age=(int)Math.min(Integer.MAX_VALUE,ticks-animal.school.born);
-            Vec3d candidate=advance?positionAt(animal.anchor,animal.school.phase,animal.phase,animal.offset,age,animal.jelly,wind):animal.position;
+            Vec3d candidate=advance?positionAt(animal.anchor,animal.school.phase,animal.phase,animal.offset,age,animal.jelly,wind)
+                    .add(animal.school.motionOffset):animal.position;
             Vec3d delta=candidate.subtract(animal.position);
             if(delta.lengthSquared()>.0025)candidate=animal.position.add(delta.normalized().multiply(.05));
             Vec3d movement=candidate.subtract(animal.position);
@@ -280,7 +288,8 @@ public final class BioluminescentSwarm {
             fade*=animal.school.preview?.8:nightVisibility(observation.dayFraction());
             int alpha=(int)Math.round(230*fade*(.88+.12*Math.sin(age*.035+animal.phase)));
             if(alpha<=0)continue;
-            boolean detailed=distance<22 && detailedCount<6 && extracted.size()<MAX_QUADS-128;
+            animal.detailPreferred = detailedAtDistance(distance, animal.detailPreferred);
+            boolean detailed=animal.detailPreferred && detailedCount<6 && extracted.size()<MAX_QUADS-128;
             List<AmbientQuad> mesh=OceanWildlifeGeometry.mesh(candidate,yaw,animal.size,age*.15+animal.phase,animal.jelly,animal.color,alpha,detailed);
             if(extracted.size()+mesh.size()>animalGeometryLimit)continue;
             if(!verified(mesh,animal.position,candidate)) {
@@ -359,11 +368,7 @@ public final class BioluminescentSwarm {
             }
             if(reads>=ambientReadEnd)continue;
             Vec3d surface=new Vec3d(Math.floor(habitat.anchor.x())+.5,habitat.surface-.025,Math.floor(habitat.anchor.z())+.5);
-            double pulse=.72+.28*Math.sin(ticks*.035+phase);
-            ArrayList<AmbientQuad> patch=new ArrayList<>();
-            patch.add(horizontal(surface,.475,.475,tint(0x37fbd5,(int)(150*fade*pulse)),AmbientQuad.Material.GLOW,true));
-            patch.add(horizontal(surface.add(0,.002,0),.44,.43,tint(0x78ffe6,(int)(230*fade*pulse)),AmbientQuad.Material.CURRENT,true));
-            patch.add(horizontal(surface.add(0,.004,0),.32,.39,tint(0xc1fff2,(int)(155*fade*pulse)),AmbientQuad.Material.FOAM,true));
+            List<AmbientQuad> patch=surfaceGlint(surface,OceanFlowField.sample(surface,ticks,wind).direction(),phase,ticks,fade);
             if(emit(out,effects,"surface",surface,.7,patch))surfaceQuads+=patch.size();
         }
         // Twelve-block moving wave fronts now have irregular broad light and foam, rather
@@ -375,12 +380,10 @@ public final class BioluminescentSwarm {
             double fade=habitatFade(habitat,distance,night);if(fade<=0)continue;
             double baseX=Math.floor(habitat.anchor.x())+.5,baseZ=Math.floor(habitat.anchor.z())+.5;
             double phase=habitat.cell.phase();
-            double windAngle=Math.atan2(wind.z(),wind.x());
-            if(wind.x()*wind.x()+wind.z()*wind.z()<1e-8)windAngle=.3;
-            double angle=windAngle+Math.sin(phase)*.12;
-            Vec3d flow=new Vec3d(Math.cos(angle),0,Math.sin(angle));
+            OceanFlowField.Flow current=OceanFlowField.sample(habitat.anchor,ticks,wind);
+            Vec3d flow=current.direction();
             Vec3d across=new Vec3d(-flow.z(),0,flow.x());
-            double speed=.022+.018*Math.min(1,Math.hypot(wind.x(),wind.z()));
+            double speed=current.speed();
             CurrentKnot[] knots=new CurrentKnot[5];
             Vec3d basePoint=new Vec3d(baseX,habitat.surface-.48,baseZ);
             for(int knot=0;knot<knots.length;knot++)knots[knot]=currentKnot(basePoint,flow,knot,phase,ticks,speed,0x65ffe3,(int)(150*fade));
@@ -407,6 +410,30 @@ public final class BioluminescentSwarm {
                 if(emit(out,effects,"surface",sa.position.lerp(sb.position,.5),1.7,crest))surfaceQuads+=crest.size();
             }
         }
+    }
+    /** A rounded, flow-aligned accent; none of its faces has a hard full-cell texture edge. */
+    static List<AmbientQuad> surfaceGlint(Vec3d center,Vec3d direction,double phase,double time,double fade) {
+        Vec3d flow=new Vec3d(direction.x(),0,direction.z()).normalized();
+        if(flow.lengthSquared()<1e-10)flow=new Vec3d(1,0,0);
+        Vec3d side=new Vec3d(-flow.z(),0,flow.x());
+        double pulse=.72+.28*Math.sin(time*.035+phase);
+        double sway=Math.sin(time*.012+phase)*.035;
+        return List.of(
+                flowGlint(center,flow,side,.39,.23,tint(0x37fbd5,(int)(130*fade*pulse))),
+                flowGlint(center.add(flow.multiply(.10)).add(side.multiply(sway)).add(0,.002,0),
+                        flow,side,.26,.105,tint(0x78ffe6,(int)(195*fade*pulse))),
+                flowGlint(center.subtract(flow.multiply(.12)).subtract(side.multiply(sway)).add(0,.004,0),
+                        flow,side,.22,.10,tint(0xc1fff2,(int)(130*fade*pulse))));
+    }
+    private static AmbientQuad flowGlint(Vec3d center,Vec3d flow,Vec3d side,double length,double width,int argb) {
+        Vec3d along=flow.multiply(length),across=side.multiply(width);
+        return new AmbientQuad(center.subtract(along).subtract(across),center.add(along).subtract(across),
+                center.add(along).add(across),center.subtract(along).add(across),argb,true,true)
+                .withMaterial(AmbientQuad.Material.GLOW);
+    }
+    /** Entry and exit differ so small camera motions cannot repeatedly switch the two meshes. */
+    static boolean detailedAtDistance(double distance,boolean wasDetailed) {
+        return Double.isFinite(distance) && distance>=0 && distance<(wasDetailed?26:20);
     }
     record CurrentKnot(Vec3d position,double width,int argb) { }
     static CurrentKnot currentKnot(Vec3d base,Vec3d direction,int knot,double phase,double time,

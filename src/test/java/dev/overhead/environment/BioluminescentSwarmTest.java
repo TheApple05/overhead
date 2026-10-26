@@ -10,6 +10,40 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BioluminescentSwarmTest {
+    @Test void detailSelectionHasADeadBandInsteadOfFlappingAtTwentyTwoBlocks() {
+        assertTrue(BioluminescentSwarm.detailedAtDistance(19.9, false));
+        assertFalse(BioluminescentSwarm.detailedAtDistance(20, false));
+        assertTrue(BioluminescentSwarm.detailedAtDistance(25.9, true));
+        assertFalse(BioluminescentSwarm.detailedAtDistance(26, true));
+        for (double distance : new double[]{20, 21.8, 22.2, 24, 25.9}) {
+            assertTrue(BioluminescentSwarm.detailedAtDistance(distance, true));
+            assertFalse(BioluminescentSwarm.detailedAtDistance(distance, false));
+        }
+        assertFalse(BioluminescentSwarm.detailedAtDistance(Double.NaN, true));
+        assertFalse(BioluminescentSwarm.detailedAtDistance(Double.POSITIVE_INFINITY, true));
+    }
+
+    @Test void roundedSurfaceGlintsKeepTheirEntireFootprintInsideTheVerifiedSourceCell() {
+        Vec3d center = new Vec3d(29_000_000.5, 63.975, -29_000_000.5);
+        for (int tick = 0; tick < 2400; tick += 41) for (double angle : new double[]{0, .3, .8, 1.5, 2.7, 4.9}) {
+            Vec3d flow = new Vec3d(Math.cos(angle), 0, Math.sin(angle));
+            var glints = BioluminescentSwarm.surfaceGlint(center, flow, .7, tick, .8);
+            assertEquals(3, glints.size(), "The early visual change preserves the existing per-habitat quad allocation");
+            for (var quad : glints) {
+                assertEquals(AmbientQuad.Material.GLOW, quad.material(), "Finite highlights require rounded alpha edges, not tiled foam/current sheets");
+                assertTrue(quad.afterTerrain());
+                assertTrue(quad.emissive());
+                assertTrue((quad.argb() >>> 24) <= 195);
+                for (Vec3d point : List.of(quad.a(), quad.b(), quad.c(), quad.d())) {
+                    assertTrue(point.isFinite());
+                    assertEquals((int) Math.floor(center.x()), (int) Math.floor(point.x()));
+                    assertEquals((int) Math.floor(center.y()), (int) Math.floor(point.y()));
+                    assertEquals((int) Math.floor(center.z()), (int) Math.floor(point.z()));
+                }
+            }
+        }
+    }
+
     @Test void exactCapsBoundTheEntireMeshBudget() {
         assertEquals(24, BioluminescentSwarm.animalLimit(SceneSettings.Performance.LOW));
         assertEquals(56, BioluminescentSwarm.animalLimit(SceneSettings.Performance.BALANCED));
