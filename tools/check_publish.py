@@ -20,7 +20,7 @@ def main():
         root = args.root.resolve()
         policy = load_policy(root)
         if args.archive:
-            errors, count = scan_archive(args.archive, policy)
+            errors, count = scan_archive(args.archive, policy, set(collect(root, policy)))
         elif args.git_history:
             errors, count = scan_history(root, policy)
         elif args.staged:

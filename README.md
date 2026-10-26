@@ -39,7 +39,7 @@ The checked-in wrapper pins Gradle 9.6.0 and its distribution checksum. Set
 ```
 
 On another platform, use `bash ./gradlew build`. The normal build uses committed
-art resources and does not require Python. Python 3 is needed for publication
+art resources and does not require Python. Python 3.10+ is needed for publication
 checks and optional art/QA tooling:
 
 ```text

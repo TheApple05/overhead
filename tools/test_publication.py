@@ -121,6 +121,38 @@ class PublicationTests(unittest.TestCase):
             errors, _ = scan_archive(archive, policy())
             self.assertTrue(any('symlink' in error for error in errors))
 
+    def test_archive_requires_explicit_hidden_nested_and_reviewed_binary_files(self):
+        p = policy()
+        p['files'] += ['.gitignore', '.gitattributes', '.github/workflows/verify.yml', 'docs/data/provenance.json']
+        p['extensionlessTextFiles'] += ['.gitignore', '.gitattributes']
+        p['textExtensions'] += ['.yml']
+        p['binaryFiles']['src/art.png'] = sha256(b'reviewed image')
+        payload = {'README.md': b'public', '.gitignore': b'build/', '.gitattributes': b'*.java text eol=lf',
+                   '.github/workflows/verify.yml': b'name: check', 'docs/data/provenance.json': b'{}',
+                   'src/art.png': b'reviewed image'}
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / 'source.zip'
+            for missing in payload:
+                with self.subTest(missing=missing):
+                    with zipfile.ZipFile(archive, 'w') as z:
+                        for relative, data in payload.items():
+                            if relative != missing: z.writestr(relative, data)
+                    errors, _ = scan_archive(archive, p)
+                    self.assertIn(f'{missing}: required publication file is missing from archive', errors)
+
+    def test_current_export_archive_must_match_the_full_collected_member_set(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / 'source.zip'
+            expected = {'README.md', 'src/Required.java'}
+            with zipfile.ZipFile(archive, 'w') as z:
+                z.writestr('README.md', 'public'); z.writestr('src/Extra.java', 'class Extra {}')
+            errors, _ = scan_archive(archive, policy(), expected)
+            self.assertIn('src/Required.java: required publication file is missing from archive', errors)
+            self.assertIn('src/Extra.java: unexpected archive member for current publication tree', errors)
+            with zipfile.ZipFile(archive, 'w') as z:
+                z.writestr('README.md', 'public'); z.writestr('src/Required.java', 'class Required {}')
+            self.assertEqual(([], 2), scan_archive(archive, policy(), expected))
+
 
 if __name__ == '__main__':
     unittest.main()

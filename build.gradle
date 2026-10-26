@@ -155,17 +155,48 @@ tasks.register('sourceDistribution', Zip) {
         approvedPublicationFiles.clear()
         approvedPublicationFiles.putAll(new groovy.json.JsonSlurper().parse(file('build/publication-files.json')).files)
     }
+    def verifySource = { String relative, File source ->
+        def expected = approvedPublicationFiles[relative]
+        if (expected == null) throw new GradleException("Unverified publication source: ${relative}")
+        def actual = java.security.MessageDigest.getInstance('SHA-256').digest(source.bytes).encodeHex().toString()
+        if (actual != expected) throw new GradleException("Publication source changed after verification: ${relative}")
+    }
+    // A scanned directory uses Ant's default excludes, including .gitignore/.gitattributes.
+    // Explicit file inputs bypass that scan while retaining their repository-relative paths.
+    publicationSpec.files.each { String relative ->
+        from(file(relative)) {
+            def separator = relative.lastIndexOf('/')
+            if (separator >= 0) into relative.substring(0, separator)
+            eachFile { detail -> verifySource(relative, detail.file) }
+        }
+    }
     from(projectDir) {
-        include publicationSpec.files
         include publicationSpec.trees.collect { "${it}/**" }
+        exclude publicationSpec.files
         exclude publicationSpec.exclude
         eachFile { detail ->
             def expected = approvedPublicationFiles[detail.path]
             if (expected == null) {
                 detail.exclude()
             } else {
-                def actual = java.security.MessageDigest.getInstance('SHA-256').digest(detail.file.bytes).encodeHex().toString()
-                if (actual != expected) throw new GradleException("Publication source changed after verification: ${detail.path}")
+                verifySource(detail.path, detail.file)
+            }
+        }
+    }
+    doLast {
+        new java.util.zip.ZipFile(archiveFile.get().asFile).withCloseable { zip ->
+            def entries = zip.entries().findAll { !it.directory }
+            def names = entries.collect { it.name }
+            if (names.size() != names.toSet().size()) throw new GradleException('Publication archive contains duplicate files')
+            def missing = approvedPublicationFiles.keySet() - names.toSet()
+            def unexpected = names.toSet() - approvedPublicationFiles.keySet()
+            if (!missing.empty || !unexpected.empty) throw new GradleException(
+                    "Publication archive member mismatch; missing: ${missing.sort()}, unexpected: ${unexpected.sort()}")
+            entries.each { entry ->
+                def actual = zip.getInputStream(entry).withCloseable { stream ->
+                    java.security.MessageDigest.getInstance('SHA-256').digest(stream.bytes).encodeHex().toString()
+                }
+                if (actual != approvedPublicationFiles[entry.name]) throw new GradleException("Publication archive hash mismatch: ${entry.name}")
             }
         }
     }

@@ -221,7 +221,7 @@ def scan_history(root: Path, policy: dict) -> tuple[list[str], int]:
     return errors, count
 
 
-def scan_archive(path: Path, policy: dict) -> tuple[list[str], int]:
+def scan_archive(path: Path, policy: dict, expected_files: set[str] | None = None) -> tuple[list[str], int]:
     errors, count, total = [], 0, 0
     with zipfile.ZipFile(path) as archive:
         seen = set()
@@ -243,6 +243,15 @@ def scan_archive(path: Path, policy: dict) -> tuple[list[str], int]:
                 errors.append(f'{relative}: archive exceeds publication size limits')
                 continue
             errors.extend(scan(relative, archive.read(entry), policy))
+    # Every standalone archive must retain required build files, licenses and reviewed assets.
+    # A current-source export additionally has to match the full collected member set exactly.
+    required = set(policy['files']) | set(policy['binaryFiles'])
+    expected = required if expected_files is None else required | set(expected_files)
+    for relative in sorted(expected - seen):
+        errors.append(f'{relative}: required publication file is missing from archive')
+    if expected_files is not None:
+        for relative in sorted(seen - expected):
+            errors.append(f'{relative}: unexpected archive member for current publication tree')
     if not count:
         errors.append('Archive contains no files')
     return errors, count
