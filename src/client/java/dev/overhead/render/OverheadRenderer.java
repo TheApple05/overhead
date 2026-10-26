@@ -1,0 +1,270 @@
+package dev.overhead.render;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.UniformType;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import dev.overhead.scene.SceneSnapshot;
+import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.SubmitNodeCollection;
+import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.oit.OitPipelineSet;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import org.joml.Matrix4f;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * Backend-neutral 26.3 rendering. Extraction freezes all geometry on the level's render state;
+ * drawing never reads the client world or simulation. Minecraft's staged buffers own GPU lifetime.
+ */
+public final class OverheadRenderer implements AutoCloseable {
+    private static final Identifier MATERIALS = Identifier.fromNamespaceAndPath("overhead", "textures/misc/materials.png");
+    private static final VertexFormat MATERIAL_VERTEX = VertexFormat.builder(0)
+            .addAttribute("Position", GpuFormat.RGB32_FLOAT).addAttribute("Color", GpuFormat.RGBA8_UNORM)
+            .addAttribute("UV0", GpuFormat.RG32_FLOAT).build();
+    private static final IrisCompat IRIS = IrisCompat.discover();
+    private final RenderStateDataKey<SceneGeometry> frame = RenderStateDataKey.create(() -> "overhead:frame");
+    private static final RenderType BIRDS = RenderType.create("overhead_birds",
+            RenderSetup.builder(RenderPipelines.register(pipeline("birds", true).build()))
+                    .withTexture("Sampler0", MATERIALS).createRenderSetup());
+    private static final RenderType ATMOSPHERE = RenderType.create("overhead_atmosphere",
+            RenderSetup.builder(RenderPipelines.register(pipeline("atmosphere", false).build()))
+                    .withTexture("Sampler0", MATERIALS)
+                    // OIT owns the attachment formats and blend functions for its three phases.
+                    // Unlike most builder properties, snippet color targets fill only empty slots.
+                    .setOitPipelines(RenderPipelines.register(OitPipelineSet.builder("overhead_atmosphere",
+                                    pipeline("atmosphere", false).withUnusedColorTargetState(0))
+                            .withDepthBoundsModifier(b -> b.withLocation(id("pipeline/atmosphere_depth_bounds")))
+                            .withTransmittanceModifier(b -> b.withLocation(id("pipeline/atmosphere_transmittance")))
+                            .withAccumulateModifier(b -> b.withLocation(id("pipeline/atmosphere_accumulate")))
+                            .build()))
+                    .createRenderSetup());
+    private final Supplier<SceneSnapshot> sceneSupplier;
+    private Supplier<List<AmbientQuad>> environmentSupplier = List::of;
+    private volatile boolean closed;
+    private boolean registered;
+
+    public OverheadRenderer(Supplier<SceneSnapshot> sceneSupplier) { this.sceneSupplier = sceneSupplier; }
+
+    public void setEnvironmentSupplier(Supplier<List<AmbientQuad>> supplier) {
+        environmentSupplier = supplier == null ? List::of : supplier;
+    }
+
+    private static RenderPipeline.Builder pipeline(String name, boolean depthWrite) {
+        return pipeline(name, depthWrite, true);
+    }
+    private static RenderPipeline.Builder pipeline(String name, boolean depthWrite, boolean textured) {
+        var builder = RenderPipeline.builder()
+                .withLocation(id("pipeline/" + name))
+                .withVertexShader(id("core/ambient"))
+                .withFragmentShader(id("core/ambient"))
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                .withBindGroupLayout(BindGroupLayouts.FOG)
+                .withVertexBinding(0, textured ? MATERIAL_VERTEX : DefaultVertexFormat.POSITION_COLOR)
+                .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+                .withCull(false)
+                // 26.3 uses reverse Z, unlike the old Blaze3D renderer.
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, depthWrite))
+                .withColorTargetState(depthWrite ? ColorTargetState.DEFAULT
+                        : new ColorTargetState(BlendFunction.TRANSLUCENT));
+        if (textured) builder.withBindGroupLayout(BindGroupLayouts.SAMPLER0);
+        if (depthWrite) builder.withShaderDefine("DITHER_FADE");
+        return builder;
+    }
+
+    private static Identifier id(String path) { return Identifier.fromNamespaceAndPath("overhead", path); }
+
+    /** Optional LOD variants are absent from a normal installation's pipeline registry. */
+    private static final class LodRenderTypes {
+        private static final VertexFormat DEPTH_VERTEX = VertexFormat.builder(0)
+                .addAttribute("Position", GpuFormat.RGB32_FLOAT).addAttribute("Color", GpuFormat.RGBA8_UNORM)
+                .addAttribute("UV0", GpuFormat.RG32_FLOAT).addAttribute("UV3", GpuFormat.RG32_FLOAT).build();
+        private static final BindGroupLayout DEPTH_LAYOUT = BindGroupLayout.builder()
+                .withUniform("OverheadLodDepth", UniformType.COMBINED_IMAGE_SAMPLER).build();
+        private static final RenderType[] BIRDS = new RenderType[5];
+        private static final RenderType[] ATMOSPHERE = new RenderType[5];
+        static {
+            for (int index = 0; index < 5; index++) {
+                BIRDS[index] = create(index, true);
+                ATMOSPHERE[index] = create(index, false);
+            }
+        }
+        private static RenderPipeline.Builder builder(String name, int variant, boolean depthWrite) {
+            var builder = pipeline(name, depthWrite).withShaderDefine("LOD_SKY");
+            if (variant > 0) {
+                builder.withShaderDefine("DH_LOD_DEPTH").withVertexBinding(0, DEPTH_VERTEX)
+                        .withBindGroupLayout(DEPTH_LAYOUT);
+                if (((variant - 1) & 1) != 0) builder.withShaderDefine("DH_REVERSE_Z");
+                if (((variant - 1) & 2) != 0) builder.withShaderDefine("DH_ZERO_TO_ONE");
+            }
+            return builder;
+        }
+        private static RenderType create(int variant, boolean depthWrite) {
+            String name = "lod/" + (depthWrite ? "birds_" : "atmosphere_") + variant;
+            var setup = RenderSetup.builder(RenderPipelines.register(builder(name, variant, depthWrite).build()))
+                    .withTexture("Sampler0", MATERIALS);
+            if (variant > 0) setup.withTexture("OverheadLodDepth", LodCompat.DEPTH_TEXTURE);
+            if (!depthWrite) setup.setOitPipelines(RenderPipelines.register(
+                    OitPipelineSet.builder("overhead_" + name, builder(name, variant, false).withUnusedColorTargetState(0))
+                            .withDepthBoundsModifier(b -> b.withLocation(id("pipeline/" + name + "_depth_bounds")))
+                            .withTransmittanceModifier(b -> b.withLocation(id("pipeline/" + name + "_transmittance")))
+                            .withAccumulateModifier(b -> b.withLocation(id("pipeline/" + name + "_accumulate")))
+                            .build()));
+            return RenderType.create("overhead_" + name, setup.createRenderSetup());
+        }
+        private static void initialize() { }
+        private static int variant(LodCompat.Status status) {
+            return status.depthPath().equals("dh-blaze-depth")
+                    ? 1 + (status.reverseZ() ? 1 : 0) + (status.zeroToOne() ? 2 : 0) : 0;
+        }
+    }
+
+    /** Registered before the first resource compilation, but loaded only when Iris is installed. */
+    private static final class IrisRenderTypes {
+        private static final RenderType BIRDS_REVERSE = create("birds_reverse", true, true);
+        private static final RenderType BIRDS_FORWARD = create("birds_forward", true, false);
+        private static final RenderType ATMOSPHERE_REVERSE = create("atmosphere_reverse", false, true);
+        private static final RenderType ATMOSPHERE_FORWARD = create("atmosphere_forward", false, false);
+        private static final RenderType KAPPA_BIRDS_REVERSE = create("kappa53_birds_reverse", true, true, true);
+        private static final RenderType KAPPA_BIRDS_FORWARD = create("kappa53_birds_forward", true, false, true);
+        private static final RenderType KAPPA_ATMOSPHERE_REVERSE = create("kappa53_atmosphere_reverse", false, true, true);
+        private static final RenderType KAPPA_ATMOSPHERE_FORWARD = create("kappa53_atmosphere_forward", false, false, true);
+
+        private static RenderType create(String name, boolean depthWrite, boolean reverseZ) {
+            return create(name, depthWrite, reverseZ, false);
+        }
+        private static RenderType create(String name, boolean depthWrite, boolean reverseZ, boolean particles) {
+            RenderPipeline renderPipeline = RenderPipelines.register(pipeline("iris/" + name, depthWrite, false)
+                    .withVertexShader(Identifier.withDefaultNamespace(particles ? "core/particle" : "core/entity"))
+                    .withFragmentShader(Identifier.withDefaultNamespace(particles ? "core/particle" : "core/entity"))
+                    .withShaderDefine("NO_CARDINAL_LIGHTING")
+                    .withBindGroupLayout(particles ? BindGroupLayouts.SAMPLER0_SAMPLER2 : BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2)
+                    .withVertexBinding(0, particles ? DefaultVertexFormat.PARTICLE : DefaultVertexFormat.ENTITY)
+                    .withDepthStencilState(new DepthStencilState(reverseZ
+                            ? CompareOp.GREATER_THAN_OR_EQUAL : CompareOp.LESS_THAN_OR_EQUAL, depthWrite))
+                    // The shader pack receives a complete forward translucent-entity vertex layout.
+                    // Alpha blending preserves arrival fades when our dither shader is replaced.
+                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).build());
+            IRIS.assign(renderPipeline, particles);
+            var setup = RenderSetup.builder(renderPipeline).useLightmap()
+                    .withTexture("Sampler0", MATERIALS);
+            if (!particles) setup.useOverlay();
+            return RenderType.create("overhead_iris_" + name, setup.createRenderSetup());
+        }
+
+        private static void initialize() {
+            // TextureManager is not initialized during Fabric client entrypoints. RenderSetup's
+            // texture lookup loads this shared resource on first use and owns reload/cleanup.
+        }
+    }
+
+    public void register() {
+        if (registered) return;
+        registered = true;
+        if (IRIS != null) IrisRenderTypes.initialize();
+        if (LodCompat.installed()) LodRenderTypes.initialize();
+        LevelExtractionEvents.END_EXTRACTION.register(context -> {
+            if (closed) return;
+            var camera = context.levelState().cameraRenderState;
+            if (camera == null || !camera.initialized) return;
+            SceneSnapshot snapshot = sceneSupplier.get();
+            if (snapshot == null) return;
+            // All geometry is camera-relative only after subtracting double-precision world positions.
+            var geometry = SceneGeometry.extract(snapshot, List.copyOf(environmentSupplier.get()),
+                    camera, context.levelState().worldPartialTicks,
+                    context.levelState().skyRenderState.starBrightness);
+            ((FabricRenderState) context.levelState()).setData(frame, geometry);
+        });
+        LevelRenderEvents.COLLECT_SUBMITS.register(this::submit);
+    }
+
+    /** Used by native validation reports; does not change the selected shader pack. */
+    public static String activeRenderPath() {
+        IrisCompat.State state = IRIS == null ? null : IRIS.state();
+        return state == null || !state.active() ? "vanilla-native" : state.particles()
+                ? "iris-kappa53-particles-translucent" : "iris-entities-translucent";
+    }
+
+    public static LodCompat.Status lodStatus() { return LodCompat.status(); }
+
+    private void submit(LevelRenderContext context) {
+        if (closed) return;
+        IrisCompat.State iris = IRIS == null ? null : IRIS.state();
+        // Scenery is camera-relative at this stage and must never enter a shadow camera's pass.
+        if (iris != null && iris.active() && iris.shadowPass()) return;
+        boolean shaderPack = iris != null && iris.active();
+        LodCompat.Status lod = LodCompat.inspect(shaderPack);
+        Matrix4f lodTransform = !shaderPack && lod.depthPath().equals("dh-blaze-depth")
+                ? LodCompat.depthTransform(context.levelState().cameraRenderState.viewRotationMatrix) : null;
+        boolean extendedSky = !shaderPack && lod.nativeExtendedSky()
+                && (!lod.depthPath().equals("dh-blaze-depth") || lodTransform != null);
+        int lodVariant = extendedSky ? LodRenderTypes.variant(lod) : 0;
+        RenderType birds = shaderPack
+                ? (iris.particles()
+                    ? (iris.reverseZ() ? IrisRenderTypes.KAPPA_BIRDS_REVERSE : IrisRenderTypes.KAPPA_BIRDS_FORWARD)
+                    : (iris.reverseZ() ? IrisRenderTypes.BIRDS_REVERSE : IrisRenderTypes.BIRDS_FORWARD))
+                : extendedSky ? LodRenderTypes.BIRDS[lodVariant] : BIRDS;
+        RenderType atmosphere = shaderPack
+                ? (iris.particles()
+                    ? (iris.reverseZ() ? IrisRenderTypes.KAPPA_ATMOSPHERE_REVERSE : IrisRenderTypes.KAPPA_ATMOSPHERE_FORWARD)
+                    : (iris.reverseZ() ? IrisRenderTypes.ATMOSPHERE_REVERSE : IrisRenderTypes.ATMOSPHERE_FORWARD))
+                : extendedSky ? LodRenderTypes.ATMOSPHERE[lodVariant] : ATMOSPHERE;
+        SceneGeometry geometry = ((FabricRenderState) context.levelState()).getData(frame);
+        if (geometry == null) return;
+        if (geometry.solid().vertexCount() > 0) {
+            context.submitNodeCollector().submitCustomGeometry(context.poseStack(), birds,
+                    (pose, vertices) -> {
+                        if (shaderPack && iris.particles()) geometry.solid().emitIrisParticle(vertices);
+                        else if (shaderPack) geometry.solid().emitIrisEntity(vertices);
+                        else if (lodTransform != null) geometry.solid().emitLod(vertices, lodTransform);
+                        else geometry.solid().emit(vertices);
+                    });
+        }
+        if (geometry.translucent().vertexCount() > 0) {
+            // Custom geometry participates in classic translucent rendering before clouds, and all
+            // three native OIT phases when improved transparency is enabled. No framebuffer hacks.
+            context.submitNodeCollector().submitCustomGeometry(context.poseStack(), atmosphere,
+                    (pose, vertices) -> {
+                        if (shaderPack && iris.particles()) geometry.translucent().emitIrisParticle(vertices);
+                        else if (shaderPack) geometry.translucent().emitIrisEntity(vertices);
+                        else if (lodTransform != null) geometry.translucent().emitLod(vertices, lodTransform);
+                        else geometry.translucent().emit(vertices);
+                    });
+        }
+        if (geometry.surface().vertexCount() > 0) {
+            // Surface foam must composite after translucent water. The native phase also
+            // participates in all OIT stages; its depth test still hides solid obstructions.
+            net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer draw = (pose, vertices) -> {
+                if (shaderPack && iris.particles()) geometry.surface().emitIrisParticle(vertices);
+                else if (shaderPack) geometry.surface().emitIrisEntity(vertices);
+                else if (lodTransform != null) geometry.surface().emitLod(vertices, lodTransform);
+                else geometry.surface().emit(vertices);
+            };
+            var collector = context.submitNodeCollector().order(0);
+            if (collector instanceof SubmitNodeCollection collection) {
+                collection.afterTerrain.submit(new CustomFeatureRenderer.Submit(context.poseStack().last().copy(), atmosphere, draw));
+            } else context.submitNodeCollector().submitCustomGeometry(context.poseStack(), atmosphere, draw);
+        }
+    }
+
+    /** Event registrations are global; closed instances deliberately become no-ops. */
+    @Override public void close() { closed = true; environmentSupplier = List::of; }
+}

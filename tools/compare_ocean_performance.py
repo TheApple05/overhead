@@ -1,0 +1,149 @@
+"""Compare early full-production ocean reports without confusing them with release certification.
+
+Usage: python tools/compare_ocean_performance.py BEFORE AFTER --output build/reports/ocean-comparison.json
+Inputs are early-ocean-report.json files from separate exact-release processes. No image/video edits.
+"""
+import argparse
+import json
+import statistics
+from pathlib import Path
+
+
+def read(path):
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def nested(value, keys):
+    for key in keys:
+        value = value[key]
+    return float(value)
+
+
+def median_metric(phases, path):
+    return statistics.median(nested(phase, path) for phase in phases)
+
+
+def change(before, after):
+    return {'before': before, 'after': after, 'delta': after - before,
+            'changePercent': None if before == 0 else (after - before) / before * 100}
+
+
+def reduced_by(metric, percent):
+    return metric['changePercent'] is not None and metric['changePercent'] <= -percent
+
+
+def compare(before, after):
+    if before['routeSha256'] != after['routeSha256']:
+        raise ValueError('Route identity differs; these are not matching before/after traversals')
+    if not before.get('uncappedRequested') or not after.get('uncappedRequested'):
+        raise ValueError('Both reports must request uncapped timing with VSync disabled')
+    for key in ('settings',):
+        if before[key] != after[key]:
+            raise ValueError(f'Production default settings differ: {key}')
+    for key, value in before.get('expandedSettings', {}).items():
+        if value != after.get('expandedSettings', {}).get(key):
+            raise ValueError(f'Existing expanded production setting differs: {key}')
+    for id_, version in before['runtimeIdentity']['versions'].items():
+        if id_ != 'overhead' and version != after['runtimeIdentity']['versions'].get(id_):
+            raise ValueError(f'Runtime dependency differs: {id_}')
+    if before['runtimeIdentity']['device'] != after['runtimeIdentity']['device']:
+        raise ValueError('Native graphics device/driver/backend identity differs')
+    if before['runtimeIdentity']['evidenceJarSha256'] == after['runtimeIdentity']['evidenceJarSha256']:
+        raise ValueError('Before and after identify the same release; this is not a candidate comparison')
+    metrics = {
+        'fullSimulationP95Ms': ('simulationCpu', 'p95Ms'),
+        'geometryExtractionMeanMs': ('nativeWorldTiming', 'overheadGeometryCpu', 'meanMs'),
+        'geometryExtractionP95Ms': ('nativeWorldTiming', 'overheadGeometryCpu', 'p95Ms'),
+        'worldGpuMeanMs': ('nativeWorldTiming', 'gpuWorldRender', 'meanMs'),
+        'worldGpuP95Ms': ('nativeWorldTiming', 'gpuWorldRender', 'p95Ms'),
+        'worldFrameIntervalP95Ms': ('nativeWorldTiming', 'worldFrameInterval', 'p95Ms'),
+        'geometryAllocatedMeanBytesPerWorldFrame': ('nativeWorldTiming', 'overheadGeometryAllocation', 'bytesPerAcceptedWorldFrame', 'mean'),
+    }
+    result = {
+        'status': 'early_comparison_requires_visual_review_and_final_interleaved_benchmarks',
+        'routeSha256': before['routeSha256'],
+        'baselineJarSha256': before['runtimeIdentity']['evidenceJarSha256'],
+        'candidateJarSha256': after['runtimeIdentity']['evidenceJarSha256'],
+        'scope': 'Median repeated-pass summaries on the same route and runtime. Candidate minus effects-off controls estimates incremental GPU cost; percentile subtraction is not a measured distribution of per-frame incremental GPU cost. This early milestone does not certify the full compatibility/performance release gates.',
+        'views': {},
+        'coverageBefore': before['coverageAcceptance'],
+        'coverageAfter': after['coverageAcceptance'],
+        'newPopulationCapsAllowedWithinMeasuredBudget': True,
+        'finalFiveInterleavedReleaseGate': 'not established by separate early baseline/candidate reports',
+        'nativeVideos': {'before': before.get('nativeGameplayVideos', []), 'after': after.get('nativeGameplayVideos', [])},
+        'recognizableAnimalReview': {'status': 'required', 'minimumIdentifiableUnderwaterFraction': .8,
+                                    'method': 'Review the same 16 predetermined midpoint frames from each unedited underwater route; count identifiable fish bodies or jelly bell/tentacle structure, not halo-only pixels'},
+    }
+    for view in ('surface', 'underwater'):
+        groups = {}
+        for label, report in (('before', before), ('after', after)):
+            selected = [phase for phase in report['timingPasses'] if phase['view'] == view]
+            if not selected or any(not phase.get('performanceValid') for phase in selected):
+                raise ValueError(f'Missing or invalid native timing windows: {label} {view}')
+            if any(not phase['nativeWorldTiming']['overheadGeometryAllocation']['available'] for phase in selected):
+                raise ValueError(f'Allocation attribution unavailable: {label} {view}')
+            controls = [phase for phase in selected if not phase['effectsEnabled']]
+            active = [phase for phase in selected if phase['effectsEnabled']]
+            if not controls or not active:
+                raise ValueError(f'Missing effects-off control or active timing passes: {label} {view}')
+            groups[label] = (controls, active)
+        compared = {name: change(median_metric(groups['before'][1], keys), median_metric(groups['after'][1], keys))
+                    for name, keys in metrics.items()}
+        incremental = {}
+        for label, (controls, active) in groups.items():
+            incremental[label] = {
+                'gpuMeanDifferenceMs': median_metric(active, metrics['worldGpuMeanMs']) - median_metric(controls, metrics['worldGpuMeanMs']),
+                'gpuP95DifferenceEstimateMs': median_metric(active, metrics['worldGpuP95Ms']) - median_metric(controls, metrics['worldGpuP95Ms']),
+                'geometryMeanDifferenceMs': median_metric(active, metrics['geometryExtractionMeanMs']) - median_metric(controls, metrics['geometryExtractionMeanMs']),
+            }
+        candidate = groups['after'][1]
+        compared['earlyBudgetObservations'] = {
+            'fullSimulationP95AtMost1Ms': compared['fullSimulationP95Ms']['after'] <= 1,
+            'geometryExtractionP95AtMostHalfMs': compared['geometryExtractionP95Ms']['after'] <= .5,
+            'incrementalGpuMeanAtMostHalfMs': incremental['after']['gpuMeanDifferenceMs'] <= .5,
+            'geometryAllocationMeanReducedAtLeast50Percent': reduced_by(compared['geometryAllocatedMeanBytesPerWorldFrame'], 50),
+            'geometryExtractionMeanReducedAtLeast25Percent': reduced_by(compared['geometryExtractionMeanMs'], 25),
+            'worldFrameP95NoMoreThan5PercentHigher': compared['worldFrameIntervalP95Ms']['after'] <= compared['worldFrameIntervalP95Ms']['before'] * 1.05,
+            'allOceanQuadsRetained': all(phase.get('allOceanQuadsRetainedInEnvironment') for phase in candidate),
+        }
+        compared['incrementalEstimates'] = incremental
+        compared['activePasses'] = {label: len(active) for label, (_, active) in groups.items()}
+        result['views'][view] = compared
+    return result
+
+
+def review_frames(report):
+    frames = []
+    for video in report.get('nativeGameplayVideos', []):
+        if 'underwater' not in str(video.get('video', '')):
+            continue
+        timestamps = Path(video['timestamps'])
+        data = read(timestamps)
+        sequence = data['frames']
+        if not sequence:
+            raise ValueError('Empty underwater recording timestamp ledger')
+        for index in range(16):
+            frame = sequence[min(len(sequence) - 1, int((index + .5) * len(sequence) / 16))]
+            frames.append({'sample': index, 'clientTick': frame['clientTick'], 'routeDistance': frame['routeDistance'],
+                           'frame': str(timestamps.parent / frame['file'])})
+    return frames
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('before')
+    parser.add_argument('after')
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    before, after = read(args.before), read(args.after)
+    result = compare(before, after)
+    result['recognizableAnimalReview']['beforeFrames'] = review_frames(before)
+    result['recognizableAnimalReview']['afterFrames'] = review_frames(after)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+    print(json.dumps({'report': str(args.output), 'status': result['status'],
+                      'baselineJarSha256': result['baselineJarSha256'], 'candidateJarSha256': result['candidateJarSha256']}, indent=2))
+
+
+if __name__ == '__main__':
+    main()

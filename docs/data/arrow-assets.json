@@ -1,0 +1,701 @@
+{
+  "sources": {
+    "brays": {
+      "url": "https://github.com/brays-packs/better-bow-and-arrows",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "license": "MIT"
+    },
+    "real-arrow-tip": {
+      "url": "https://tangled.org/tobinio.dev/real-arrow-tip",
+      "revision": "e2033a0d81e91a218bb0fce13f2aefc45abe3f6b",
+      "license": "MIT"
+    }
+  },
+  "method": "Transitive item-model and texture closure; custom property/tint IDs rewritten; no shader imports.",
+  "files": [
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/items/arrow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/items/arrow.json",
+      "sourceSha256": "2cf2bf6384e95cada2d3f8b29eb0cb4dfa143cb1c2d4b914bcb5df2707a09af0",
+      "targetSha256": "2cf2bf6384e95cada2d3f8b29eb0cb4dfa143cb1c2d4b914bcb5df2707a09af0",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/real_arrow_tip/items/bow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/items/bow.json",
+      "sourceSha256": "aa1d7718614014a9586916a69b59792df525f4c4268f37b5dfb6012b8560ed6d",
+      "targetSha256": "e9fc58b066d7ed45e71cd08e612d1a20db741d7cc186b957eb0bb1366b5b0544",
+      "modified": true
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/real_arrow_tip/items/crossbow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/items/crossbow.json",
+      "sourceSha256": "0d0ca6e281e62490f859628e719cab3bc8217ee21f18c6f8bffdc844ea6ee767",
+      "targetSha256": "8f82ac3e9c090d782251cafd7f148168b454c948391f319b842455e13fabc776",
+      "modified": true
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/items/spectral_arrow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/items/spectral_arrow.json",
+      "sourceSha256": "737a3496cf21480b5b87b7ae061ada64a98400493ccd516085217093d815928a",
+      "targetSha256": "737a3496cf21480b5b87b7ae061ada64a98400493ccd516085217093d815928a",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/items/tipped_arrow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/items/tipped_arrow.json",
+      "sourceSha256": "f6c2a6809298930713b1bcea1d21a06052611b3c9d0ba654b92b53d978f7dc27",
+      "targetSha256": "f6c2a6809298930713b1bcea1d21a06052611b3c9d0ba654b92b53d978f7dc27",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow.json",
+      "sourceSha256": "42f9032ef4e5a60e236531eb782a25010bc3dd3b198003f0620230720f947364",
+      "targetSha256": "42f9032ef4e5a60e236531eb782a25010bc3dd3b198003f0620230720f947364",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_flame_pulling_2_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_flame_pulling_2_left.json",
+      "sourceSha256": "c2a9385d5986ac16aa812a846c7d525a3ceeb147419305e9ea44d6f9b668e23b",
+      "targetSha256": "c2a9385d5986ac16aa812a846c7d525a3ceeb147419305e9ea44d6f9b668e23b",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_flame_pulling_2_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_flame_pulling_2_right.json",
+      "sourceSha256": "b52fad3f6614021af5d4dbf526d3eca6536d2af984d3045778b697c022786296",
+      "targetSha256": "b52fad3f6614021af5d4dbf526d3eca6536d2af984d3045778b697c022786296",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_pulling_0_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_pulling_0_left.json",
+      "sourceSha256": "3a90bc11b7874c32f1328b1381fecd84cb0c757f82c892bce76691c2ce2549b1",
+      "targetSha256": "3a90bc11b7874c32f1328b1381fecd84cb0c757f82c892bce76691c2ce2549b1",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_pulling_0_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_pulling_0_right.json",
+      "sourceSha256": "c41eb4413a3ee4b7a4de3f9cc07fdfecdce1bfbeb249e9240e18d1c5c205d357",
+      "targetSha256": "c41eb4413a3ee4b7a4de3f9cc07fdfecdce1bfbeb249e9240e18d1c5c205d357",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_pulling_1_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_pulling_1_left.json",
+      "sourceSha256": "8f6c822231a528b02bf9308c848e3e7114ba69538873e501889ac1bc365be634",
+      "targetSha256": "8f6c822231a528b02bf9308c848e3e7114ba69538873e501889ac1bc365be634",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_pulling_1_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_pulling_1_right.json",
+      "sourceSha256": "150c39d0fbb2018eb1ae6a84ac7b2e03e39fbc1bbf0ac8b28e3c2ffc5f6817d6",
+      "targetSha256": "150c39d0fbb2018eb1ae6a84ac7b2e03e39fbc1bbf0ac8b28e3c2ffc5f6817d6",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_pulling_2_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_pulling_2_left.json",
+      "sourceSha256": "8894e379abf1fd0d072fc717786a9d385d29b2e161842b0b79925130cc84e757",
+      "targetSha256": "8894e379abf1fd0d072fc717786a9d385d29b2e161842b0b79925130cc84e757",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_pulling_2_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_pulling_2_right.json",
+      "sourceSha256": "41e693e0286f17c75af71f0c7bab0073eb3cac5305343a4921d1662ad2efb396",
+      "targetSha256": "41e693e0286f17c75af71f0c7bab0073eb3cac5305343a4921d1662ad2efb396",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_spectral.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_spectral.json",
+      "sourceSha256": "9ae9adcf995f1170aaa959dfe708ec8834c3c192ad03a82edd9ad47a8ed13dae",
+      "targetSha256": "9ae9adcf995f1170aaa959dfe708ec8834c3c192ad03a82edd9ad47a8ed13dae",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_spectral_flame_pulling_2_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_spectral_flame_pulling_2_left.json",
+      "sourceSha256": "ae15444bdf74fea8a9346a678073df543ade8d5518c93ba4b6cf1ccbafd7278f",
+      "targetSha256": "ae15444bdf74fea8a9346a678073df543ade8d5518c93ba4b6cf1ccbafd7278f",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_spectral_flame_pulling_2_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_spectral_flame_pulling_2_right.json",
+      "sourceSha256": "ab653bb55540901cb3b6fdf448680ee4ae00081265e366a359f2edbbe622a231",
+      "targetSha256": "ab653bb55540901cb3b6fdf448680ee4ae00081265e366a359f2edbbe622a231",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_spectral_pulling_0_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_spectral_pulling_0_left.json",
+      "sourceSha256": "24f4dafeb658057327b796e52c2ca233483ff7a398a05ac36c57e454cf942b99",
+      "targetSha256": "24f4dafeb658057327b796e52c2ca233483ff7a398a05ac36c57e454cf942b99",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_spectral_pulling_0_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_spectral_pulling_0_right.json",
+      "sourceSha256": "756c4c919f5aa7478a32e9c117ce1edbf29742afde8c789fa03776f50cc3f809",
+      "targetSha256": "756c4c919f5aa7478a32e9c117ce1edbf29742afde8c789fa03776f50cc3f809",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_spectral_pulling_1_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_spectral_pulling_1_left.json",
+      "sourceSha256": "87d788aad71d28adb82f4f4853ad85b443809e460caeda507bff25fe4834bb5d",
+      "targetSha256": "87d788aad71d28adb82f4f4853ad85b443809e460caeda507bff25fe4834bb5d",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_spectral_pulling_1_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_spectral_pulling_1_right.json",
+      "sourceSha256": "cc63b12244bc5dc6726f1b8fc41c3b59e08d904ec8509f9a39771a3bec123259",
+      "targetSha256": "cc63b12244bc5dc6726f1b8fc41c3b59e08d904ec8509f9a39771a3bec123259",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_spectral_pulling_2_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_spectral_pulling_2_left.json",
+      "sourceSha256": "e0db86bedb1eef67b5dd24d928f068aeb0747263d0ad80fc816b9e5f19d1d34f",
+      "targetSha256": "e0db86bedb1eef67b5dd24d928f068aeb0747263d0ad80fc816b9e5f19d1d34f",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_spectral_pulling_2_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_spectral_pulling_2_right.json",
+      "sourceSha256": "ecd3b14654d8db1c9d92c8dc8eeb10bfb1be9661d1888ff1302e95f99a0a89ad",
+      "targetSha256": "ecd3b14654d8db1c9d92c8dc8eeb10bfb1be9661d1888ff1302e95f99a0a89ad",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_tipped.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_tipped.json",
+      "sourceSha256": "d0172cf81bbc16ab037dd1c399f1333b8852626e33df306f6d3c25b27cabdcb1",
+      "targetSha256": "d0172cf81bbc16ab037dd1c399f1333b8852626e33df306f6d3c25b27cabdcb1",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_tipped_flame_pulling_2_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_tipped_flame_pulling_2_left.json",
+      "sourceSha256": "cddbaed53a9225370a46081958dc1688b8f27ea7f230ad34dad93e0f118eeeab",
+      "targetSha256": "cddbaed53a9225370a46081958dc1688b8f27ea7f230ad34dad93e0f118eeeab",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_tipped_flame_pulling_2_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_tipped_flame_pulling_2_right.json",
+      "sourceSha256": "c98682d07aa3c7c2778fe306ae57fae08793dbdd794fd340c3dc31e00e7f567a",
+      "targetSha256": "c98682d07aa3c7c2778fe306ae57fae08793dbdd794fd340c3dc31e00e7f567a",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_tipped_pulling_0_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_tipped_pulling_0_left.json",
+      "sourceSha256": "bc36be3c3cc8ef4a38614a468b3a5078d20ad8ea21b32f3a5f4421c3aba25dde",
+      "targetSha256": "bc36be3c3cc8ef4a38614a468b3a5078d20ad8ea21b32f3a5f4421c3aba25dde",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_tipped_pulling_0_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_tipped_pulling_0_right.json",
+      "sourceSha256": "281e52a1cdbce46b5c41d2ec6879ef35ef64762036b315e1998dbcbc6d909447",
+      "targetSha256": "281e52a1cdbce46b5c41d2ec6879ef35ef64762036b315e1998dbcbc6d909447",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_tipped_pulling_1_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_tipped_pulling_1_left.json",
+      "sourceSha256": "220edb6b632854fbb6b46d0bb51abf918d14590339a4d7c1d5ade2c46dee0a9b",
+      "targetSha256": "220edb6b632854fbb6b46d0bb51abf918d14590339a4d7c1d5ade2c46dee0a9b",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_tipped_pulling_1_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_tipped_pulling_1_right.json",
+      "sourceSha256": "9c26a6e12d011e5357456b0db95574da8fb4180e915a8cf24cd49dd80045ebdc",
+      "targetSha256": "9c26a6e12d011e5357456b0db95574da8fb4180e915a8cf24cd49dd80045ebdc",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_tipped_pulling_2_left.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_tipped_pulling_2_left.json",
+      "sourceSha256": "9d057c5d036da7fd597f961566eb854410cbafa1608e66d9cee97d1a31cb3a7c",
+      "targetSha256": "9d057c5d036da7fd597f961566eb854410cbafa1608e66d9cee97d1a31cb3a7c",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/arrow_tipped_pulling_2_right.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/arrow_tipped_pulling_2_right.json",
+      "sourceSha256": "5d7b442c8b7f61db02c060b7759d02cac44a07347694745d506cc4ed2f611c37",
+      "targetSha256": "5d7b442c8b7f61db02c060b7759d02cac44a07347694745d506cc4ed2f611c37",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/bow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/bow.json",
+      "sourceSha256": "5a34b9d54db4e0e286d2605b343b51212926c8c6f909580dcc8bf3b510717b2c",
+      "targetSha256": "5a34b9d54db4e0e286d2605b343b51212926c8c6f909580dcc8bf3b510717b2c",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/bow_flame.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/bow_flame.json",
+      "sourceSha256": "f7c4a558aae2489d996c0cd9fbfdbe8de521f348374fbf14821f24c4f15717de",
+      "targetSha256": "f7c4a558aae2489d996c0cd9fbfdbe8de521f348374fbf14821f24c4f15717de",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/bow_pulling_0.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/bow_pulling_0.json",
+      "sourceSha256": "25c99766e9da2ee7d060750b204a12352b19f05e11b2eba00878c8b76b7b6334",
+      "targetSha256": "25c99766e9da2ee7d060750b204a12352b19f05e11b2eba00878c8b76b7b6334",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/bow_pulling_1.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/bow_pulling_1.json",
+      "sourceSha256": "05032c5ec57fb5caad8ab723ef646f239c85cea0bbde2dc6ee2e38b2e6403744",
+      "targetSha256": "05032c5ec57fb5caad8ab723ef646f239c85cea0bbde2dc6ee2e38b2e6403744",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/bow_pulling_2.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/bow_pulling_2.json",
+      "sourceSha256": "94a87aa25bcc903cd436a60d2f8815001fa099f7fd464475ae1ccb558a05e609",
+      "targetSha256": "94a87aa25bcc903cd436a60d2f8815001fa099f7fd464475ae1ccb558a05e609",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow.json",
+      "sourceSha256": "35dec55e7b5526c62563f1b6e5559e593178202dd6cbe6e7e00322a3f78fc34b",
+      "targetSha256": "35dec55e7b5526c62563f1b6e5559e593178202dd6cbe6e7e00322a3f78fc34b",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_arrow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_arrow.json",
+      "sourceSha256": "a676ac6160284f38200944745088a18cc0ca4e8f9cedfad548fe2aa0e0eb9312",
+      "targetSha256": "a676ac6160284f38200944745088a18cc0ca4e8f9cedfad548fe2aa0e0eb9312",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_arrow_multishot.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_arrow_multishot.json",
+      "sourceSha256": "b8909f061e6f4a89c14d7361d85e13e6ef7be34c0020e40ccab1d7d26ba67cb9",
+      "targetSha256": "b8909f061e6f4a89c14d7361d85e13e6ef7be34c0020e40ccab1d7d26ba67cb9",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_firework.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_firework.json",
+      "sourceSha256": "aa9ef94a58c5f5ca897f06465fa1dd79aeeb239435222cb20758d507dbfcac0a",
+      "targetSha256": "aa9ef94a58c5f5ca897f06465fa1dd79aeeb239435222cb20758d507dbfcac0a",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_firework_multishot.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_firework_multishot.json",
+      "sourceSha256": "ef2d597beac1d55990bd33990ff77d0a0c7f4353dc15f327b7970ec90960d335",
+      "targetSha256": "ef2d597beac1d55990bd33990ff77d0a0c7f4353dc15f327b7970ec90960d335",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_pulling_0.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_pulling_0.json",
+      "sourceSha256": "1542306bee53d3642d2591fa9b6685b3893f5f55d9e8174f7eb6b57ddb66f982",
+      "targetSha256": "1542306bee53d3642d2591fa9b6685b3893f5f55d9e8174f7eb6b57ddb66f982",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_pulling_1.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_pulling_1.json",
+      "sourceSha256": "b7efcfe619c85b42202d46c9913e678a63f82cc54e1f5629252a858ec1ec8896",
+      "targetSha256": "b7efcfe619c85b42202d46c9913e678a63f82cc54e1f5629252a858ec1ec8896",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_pulling_2.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_pulling_2.json",
+      "sourceSha256": "dd30a38e21b0190041b5c2a096cbf5c0096681a911c7c0db40ba0ef4013d32fa",
+      "targetSha256": "dd30a38e21b0190041b5c2a096cbf5c0096681a911c7c0db40ba0ef4013d32fa",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_spectral.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_spectral.json",
+      "sourceSha256": "63041b8346441102092698026ea759a189585f61778b2083d9519fd4d1181271",
+      "targetSha256": "63041b8346441102092698026ea759a189585f61778b2083d9519fd4d1181271",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_spectral_multishot.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_spectral_multishot.json",
+      "sourceSha256": "828fb987f0d254d5cb21b44c2ecf0f9da9c8afe5809fc9f18bdbf121ea3a4933",
+      "targetSha256": "828fb987f0d254d5cb21b44c2ecf0f9da9c8afe5809fc9f18bdbf121ea3a4933",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_tipped.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_tipped.json",
+      "sourceSha256": "35a8dd9c86c3bcbf07ba4cf96a09ad5a46e6ad07d07ce7c58b9f411817efe2f0",
+      "targetSha256": "35a8dd9c86c3bcbf07ba4cf96a09ad5a46e6ad07d07ce7c58b9f411817efe2f0",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bow/crossbow_tipped_multishot.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bow/crossbow_tipped_multishot.json",
+      "sourceSha256": "b44d2d560ca0f1b7acb37c1b914e0ec2819b8528c804fd26e0e1ed20cd86f696",
+      "targetSha256": "b44d2d560ca0f1b7acb37c1b914e0ec2819b8528c804fd26e0e1ed20cd86f696",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/bray_generated.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/bray_generated.json",
+      "sourceSha256": "b8587097f118cf186b39e9bc9e119bbf8dc8954468c68c0bf7014305d8ca84a2",
+      "targetSha256": "b8587097f118cf186b39e9bc9e119bbf8dc8954468c68c0bf7014305d8ca84a2",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/models/item/crossbow.json",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/models/item/crossbow.json",
+      "sourceSha256": "35dec55e7b5526c62563f1b6e5559e593178202dd6cbe6e7e00322a3f78fc34b",
+      "targetSha256": "35dec55e7b5526c62563f1b6e5559e593178202dd6cbe6e7e00322a3f78fc34b",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/entity/projectiles/spectral_arrow.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/entity/projectiles/spectral_arrow.png",
+      "sourceSha256": "b899f8ae0e21cde3f11bd8011d2c836e2afac185a3005466616511b878e2e3f2",
+      "targetSha256": "b899f8ae0e21cde3f11bd8011d2c836e2afac185a3005466616511b878e2e3f2",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/arrow.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/arrow.png",
+      "sourceSha256": "80d1f8596c633a9a3f72678f0183598770c8b8a05d66d90addde6383c3688313",
+      "targetSha256": "80d1f8596c633a9a3f72678f0183598770c8b8a05d66d90addde6383c3688313",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/arrow_multishot.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/arrow_multishot.png",
+      "sourceSha256": "e845dc60b5fa0f8c687d210efb4145e83fd5fc847fad74c4ec48daa20d5ac771",
+      "targetSha256": "e845dc60b5fa0f8c687d210efb4145e83fd5fc847fad74c4ec48daa20d5ac771",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/arrow_spectral.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/arrow_spectral.png",
+      "sourceSha256": "7e65ab4f3b0e344ab9d705c3ce55a7141eec7eafe26be5b5c5780b5645597cec",
+      "targetSha256": "7e65ab4f3b0e344ab9d705c3ce55a7141eec7eafe26be5b5c5780b5645597cec",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/arrow_tipped_base.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/arrow_tipped_base.png",
+      "sourceSha256": "7a4912fff5902c09f7962df1b1684f4239c14644eb6ca0c0e910646d4ef1d968",
+      "targetSha256": "7a4912fff5902c09f7962df1b1684f4239c14644eb6ca0c0e910646d4ef1d968",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/arrow_tipped_head.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/arrow_tipped_head.png",
+      "sourceSha256": "6ec48cea4d645edd8432900e9fa84d8fec9ff094fe604ca4bfd1e91cbf7e80be",
+      "targetSha256": "6ec48cea4d645edd8432900e9fa84d8fec9ff094fe604ca4bfd1e91cbf7e80be",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/bow.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/bow.png",
+      "sourceSha256": "2317a934800fd1322422b5159ecee88cc24f021935fb6040ff2dcd3a83d30cd4",
+      "targetSha256": "2317a934800fd1322422b5159ecee88cc24f021935fb6040ff2dcd3a83d30cd4",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/bow_pulling_0.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/bow_pulling_0.png",
+      "sourceSha256": "85c0f8a38d2aeb9428a69e53e0fe4f738b3cb566f394b7b1de34e3a0543de386",
+      "targetSha256": "85c0f8a38d2aeb9428a69e53e0fe4f738b3cb566f394b7b1de34e3a0543de386",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/bow_pulling_1.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/bow_pulling_1.png",
+      "sourceSha256": "dc7cc419a84c094f6dc255e6882af08f64de0cb6452674a4d647c875a846f7b7",
+      "targetSha256": "dc7cc419a84c094f6dc255e6882af08f64de0cb6452674a4d647c875a846f7b7",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/bow_pulling_2.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/bow_pulling_2.png",
+      "sourceSha256": "38d0c7ace769291a4f58020913d157c38224f61372338be3cd6af43ee969b397",
+      "targetSha256": "38d0c7ace769291a4f58020913d157c38224f61372338be3cd6af43ee969b397",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/crossbow.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/crossbow.png",
+      "sourceSha256": "5aae5193d2a1a700c2dced8ddb9af90ce3df656b0ccb2f87d00816862bea5f16",
+      "targetSha256": "5aae5193d2a1a700c2dced8ddb9af90ce3df656b0ccb2f87d00816862bea5f16",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/crossbow_pulling_0.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/crossbow_pulling_0.png",
+      "sourceSha256": "369f433aa58b57250e463effee72b5d790067135b452f5c0c93429cf8b9c462d",
+      "targetSha256": "369f433aa58b57250e463effee72b5d790067135b452f5c0c93429cf8b9c462d",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/crossbow_pulling_1.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/crossbow_pulling_1.png",
+      "sourceSha256": "bb6bb0208b2372123670405b568641da403f6a21ac02744992a6ce2c1ff83282",
+      "targetSha256": "bb6bb0208b2372123670405b568641da403f6a21ac02744992a6ce2c1ff83282",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/crossbow_pulling_2.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/crossbow_pulling_2.png",
+      "sourceSha256": "d55dd3a12d2dc2bdc19498385727bed28663d485bf84aecb68222552e638dce3",
+      "targetSha256": "d55dd3a12d2dc2bdc19498385727bed28663d485bf84aecb68222552e638dce3",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/firework.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/firework.png",
+      "sourceSha256": "dcf2c57f1871b57bb37d9f4adb1627ea57060448efc2bebbe0367a23083c514d",
+      "targetSha256": "dcf2c57f1871b57bb37d9f4adb1627ea57060448efc2bebbe0367a23083c514d",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/firework_multishot.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/firework_multishot.png",
+      "sourceSha256": "81831c813d4877f834527b2c1a04b81aec6924b7b2fabfd9e76e9c7383081f9a",
+      "targetSha256": "81831c813d4877f834527b2c1a04b81aec6924b7b2fabfd9e76e9c7383081f9a",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/flame_fire.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/flame_fire.png",
+      "sourceSha256": "493af803ba6432af013838a872aaa12031e237eef8a04aad787e7401b92e3096",
+      "targetSha256": "493af803ba6432af013838a872aaa12031e237eef8a04aad787e7401b92e3096",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/flame_fire.png.mcmeta",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/flame_fire.png.mcmeta",
+      "sourceSha256": "384a7e403495e3399334aa6d38afc51b9b6a527aa31e830c8361e7bcb3789a47",
+      "targetSha256": "384a7e403495e3399334aa6d38afc51b9b6a527aa31e830c8361e7bcb3789a47",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/spectral_arrow_multishot.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/spectral_arrow_multishot.png",
+      "sourceSha256": "9eea848ccd9539f44a14fc71fe9955766852a8b3112dd23f34914ed7a1d2b7aa",
+      "targetSha256": "9eea848ccd9539f44a14fc71fe9955766852a8b3112dd23f34914ed7a1d2b7aa",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/tipped_arrow_base_multishot.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/tipped_arrow_base_multishot.png",
+      "sourceSha256": "3e0b8b8ad7ff1e30dca3ea9e8f6e15df3ff0f5e3dcd304ec024000368bbc8b95",
+      "targetSha256": "3e0b8b8ad7ff1e30dca3ea9e8f6e15df3ff0f5e3dcd304ec024000368bbc8b95",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "assets/minecraft/textures/item/bow/tipped_arrow_head_multishot.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/minecraft/textures/item/bow/tipped_arrow_head_multishot.png",
+      "sourceSha256": "c7cb1c5317d6887323cdd1d680177391a52291783f3063411e518351ac65b9ea",
+      "targetSha256": "c7cb1c5317d6887323cdd1d680177391a52291783f3063411e518351ac65b9ea",
+      "modified": false
+    },
+    {
+      "source": "real-arrow-tip",
+      "revision": "e2033a0d81e91a218bb0fce13f2aefc45abe3f6b",
+      "upstream": "src/main/resources/assets/real_arrow_tip/textures/entity/projectiles/tipped_arrow.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/overhead/textures/entity/projectiles/tipped_arrow.png",
+      "sourceSha256": "eebccaab6f4a639cce408988e8b43398f4f932cc60f0f365214d08673cfa49ee",
+      "targetSha256": "eebccaab6f4a639cce408988e8b43398f4f932cc60f0f365214d08673cfa49ee",
+      "modified": false
+    },
+    {
+      "source": "real-arrow-tip",
+      "revision": "e2033a0d81e91a218bb0fce13f2aefc45abe3f6b",
+      "upstream": "src/main/resources/assets/real_arrow_tip/textures/entity/projectiles/tipped_arrow_head.png",
+      "target": "src/client/resources/resourcepacks/arrow_art/assets/overhead/textures/entity/projectiles/tipped_arrow_head.png",
+      "sourceSha256": "15559c3f91d74d4dabc4c6e6e55abb0d5437ee42356bf1d3173c504561faecf1",
+      "targetSha256": "15559c3f91d74d4dabc4c6e6e55abb0d5437ee42356bf1d3173c504561faecf1",
+      "modified": false
+    },
+    {
+      "source": "brays",
+      "revision": "3f3a99cb1afb2b99c3a8edbfc6810613196933d0",
+      "upstream": "LICENSE",
+      "target": "src/client/resources/resourcepacks/arrow_art/licenses/brays-better-bow-and-arrows.txt",
+      "sourceSha256": "ca38ef7b43f1dfb184145aba203f455705c9e97056d8bea0d525f94f1cf42fc2",
+      "targetSha256": "ca38ef7b43f1dfb184145aba203f455705c9e97056d8bea0d525f94f1cf42fc2",
+      "modified": false
+    },
+    {
+      "source": "real-arrow-tip",
+      "revision": "e2033a0d81e91a218bb0fce13f2aefc45abe3f6b",
+      "upstream": "LICENSE",
+      "target": "src/client/resources/resourcepacks/arrow_art/licenses/real-arrow-tip.txt",
+      "sourceSha256": "78adb196f340e8493878792f69cc2966714f2b664d7bb52d2e4982f6f0bf48d4",
+      "targetSha256": "78adb196f340e8493878792f69cc2966714f2b664d7bb52d2e4982f6f0bf48d4",
+      "modified": false
+    }
+  ]
+}

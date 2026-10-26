@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "overhead-qa",
+  "version": "1.0.0",
+  "name": "Overhead native visual integration tests",
+  "environment": "client",
+  "mixins": ["overhead.qa.mixins.json"],
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.overhead.qa.OverheadVisualGameTest"]
+  },
+  "depends": {"overhead": "*", "fabric-client-gametest-api-v1": "*"}
+}

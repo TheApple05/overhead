@@ -1,0 +1,122 @@
+package dev.overhead.qa;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.GpuQueryPool;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
+
+/** Test-only native GPU timestamp brackets; never loaded or packaged in the release mod. */
+public final class NativeFrameProfiler {
+    private static GpuQueryPool pool;
+    private static CommandEncoder encoder;
+    private static boolean active, pending, recording;
+    private static long cpuStart, pendingCpu, pendingExtraction, pendingExtractionBytes, pendingExtractionCalls,
+            lastWorldStart, pendingFrameInterval, lastWorldFrameInterval;
+    private static int warmup, target;
+    private static final AtomicLong extraction = new AtomicLong();
+    private static final AtomicLong extractionBytes = new AtomicLong(), extractionCalls = new AtomicLong();
+    private static final List<Long> cpu = new ArrayList<>(), gpu = new ArrayList<>(), geometry = new ArrayList<>(), frameIntervals = new ArrayList<>();
+    private static final List<Long> geometryBytes = new ArrayList<>(), geometryCalls = new ArrayList<>();
+    private static boolean allocationObserved;
+
+    private NativeFrameProfiler() { }
+
+    public static void begin(int samples) {
+        close();
+        pool = RenderSystem.getDevice().createTimestampQueryPool(2);
+        cpu.clear(); gpu.clear(); geometry.clear(); frameIntervals.clear(); geometryBytes.clear(); geometryCalls.clear();
+        extraction.set(0); extractionBytes.set(0); extractionCalls.set(0); allocationObserved = false;
+        lastWorldStart = 0; lastWorldFrameInterval = 0;
+        warmup = 120; target = samples; active = true;
+    }
+
+    public static boolean done() { return cpu.size() >= target; }
+    public static boolean isActive() { return active; }
+    public static void addExtraction(long nanos) { if (active) extraction.addAndGet(nanos); }
+    public static void addExtraction(long nanos, long allocatedBytes) {
+        if (!active) return;
+        extraction.addAndGet(nanos); extractionCalls.incrementAndGet();
+        if (allocatedBytes >= 0) { extractionBytes.addAndGet(allocatedBytes); allocationObserved = true; }
+    }
+
+    public static void beforeWorldRender() {
+        if (!active) return;
+        long worldStart = System.nanoTime();
+        long frameInterval = lastWorldStart == 0 ? 0 : worldStart - lastWorldStart;
+        lastWorldStart = worldStart;
+        lastWorldFrameInterval = frameInterval;
+        if (pending) {
+            var values = pool.getValues(0, 2);
+            if (values[0].isEmpty() || values[1].isEmpty()) {
+                extraction.set(0); extractionBytes.set(0); extractionCalls.set(0); return;
+            }
+            long duration = (long) ((values[1].getAsLong() - values[0].getAsLong())
+                    * RenderSystem.getDevice().getDeviceInfo().timestampPeriod());
+            if (warmup > 0) warmup--;
+            else {
+                cpu.add(pendingCpu); gpu.add(duration); geometry.add(pendingExtraction);
+                geometryBytes.add(pendingExtractionBytes); geometryCalls.add(pendingExtractionCalls);
+                frameIntervals.add(pendingFrameInterval);
+            }
+            pending = false;
+        }
+        if (done()) { active = false; return; }
+        pendingExtraction = extraction.getAndSet(0);
+        pendingExtractionBytes = extractionBytes.getAndSet(0);
+        pendingExtractionCalls = extractionCalls.getAndSet(0);
+        pendingFrameInterval = frameInterval;
+        encoder = RenderSystem.getDevice().createCommandEncoder();
+        encoder.writeTimestamp(pool, 0);
+        cpuStart = System.nanoTime();
+        recording = true;
+    }
+
+    public static void afterWorldRender() {
+        if (!recording) return;
+        pendingCpu = System.nanoTime() - cpuStart;
+        encoder.writeTimestamp(pool, 1);
+        encoder = null; recording = false; pending = true;
+    }
+
+    public static Map<String, Object> result() {
+        return Map.of("samples", cpu.size(), "warmupSamples", 120,
+                "renderCpu", stats(cpu), "gpuWorldRender", stats(gpu), "overheadGeometryCpu", stats(geometry),
+                "worldFrameInterval", stats(frameIntervals),
+                "overheadGeometryAllocation", Map.of("available", allocationObserved, "bytesPerAcceptedWorldFrame", counts(geometryBytes),
+                        "extractionsPerAcceptedWorldFrame", counts(geometryCalls),
+                        "scope", "ThreadMXBean allocated-byte deltas around actual SceneGeometry.extract calls; test-only instrumentation, not whole-process allocation"));
+    }
+
+    public static Map<String, Object> framePacing() {
+        return Map.of("lastWorldStartNanos", lastWorldStart, "lastWorldIntervalNanos", lastWorldFrameInterval,
+                "lastWorldIntervalMs", lastWorldFrameInterval / 1e6, "acceptedSamples", cpu.size(),
+                "pendingGpuTimestamp", pending, "active", active);
+    }
+
+    private static Map<String, Double> stats(List<Long> samples) {
+        long[] sorted = samples.stream().mapToLong(Long::longValue).toArray();
+        if (sorted.length == 0) throw new IllegalStateException("No native timing samples");
+        Arrays.sort(sorted);
+        return Map.of("meanMs", Arrays.stream(sorted).average().orElseThrow() / 1e6,
+                "p50Ms", sorted[sorted.length / 2] / 1e6,
+                "p95Ms", sorted[(int) (sorted.length * .95)] / 1e6);
+    }
+
+    private static Map<String, Double> counts(List<Long> samples) {
+        long[] sorted = samples.stream().mapToLong(Long::longValue).toArray();
+        if (sorted.length == 0) return Map.of("mean", 0., "p50", 0., "p95", 0., "maximum", 0.);
+        Arrays.sort(sorted);
+        return Map.of("mean", Arrays.stream(sorted).average().orElse(0), "p50", (double) sorted[sorted.length / 2],
+                "p95", (double) sorted[Math.min(sorted.length - 1, (int) (sorted.length * .95))], "maximum", (double) sorted[sorted.length - 1]);
+    }
+
+    public static void close() {
+        active = false; recording = false; pending = false; encoder = null;
+        if (pool != null) { pool.close(); pool = null; }
+    }
+}

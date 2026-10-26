@@ -1,0 +1,1039 @@
+{
+  "repository": "https://github.com/Leclowndu93150/Particular",
+  "commit": "1956ec508e0e4829c02703d6ba3cd65a3f7549e1",
+  "copyright": "Copyright (c) 2025 Leclowndu93150",
+  "credits": [
+    "Leclowndu93150",
+    "Chai the goat (original Particular mod)"
+  ],
+  "license": {
+    "spdx": "LGPL-3.0-or-later",
+    "sourcePath": "LICENSE.txt",
+    "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/LICENSE.txt",
+    "sha256": "f649c6badd06d22c8f61952c775d55cc1763f6a8d12724bf337314e674bb3dbb",
+    "packagedPath": "META-INF/licenses/particular.txt"
+  },
+  "sourceFilesModified": false,
+  "atlasAdaptation": "Nearest-neighbor integer scaling, centered in transparent 64x64 tiles; no recoloring or painting. The imported portions retain LGPL-3.0-or-later.",
+  "atlas": {
+    "size": 1024,
+    "tileSize": 64,
+    "columns": 16,
+    "minimumTransparentPadding": 1,
+    "originalMaterialSlots": 15
+  },
+  "files": [
+    {
+      "material": "WATER_RIPPLE",
+      "frame": 0,
+      "slot": 15,
+      "filename": "water_ripple_1.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_1.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_1.png",
+      "sha256": "cfd95a1aa82e3f6856f3ecc771834b1d92101a246af1377d1ee03143ba06a95c",
+      "sourceSize": [
+        16,
+        16
+      ],
+      "atlasTile": [
+        15,
+        0
+      ],
+      "integerScale": 3,
+      "tileOffset": [
+        8,
+        8
+      ]
+    },
+    {
+      "material": "WATER_RIPPLE",
+      "frame": 1,
+      "slot": 16,
+      "filename": "water_ripple_2.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_2.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_2.png",
+      "sha256": "586a809da296a69a34c584b9f6f4685ad79cfc03299f9dd88abe344d52cbc215",
+      "sourceSize": [
+        16,
+        16
+      ],
+      "atlasTile": [
+        0,
+        1
+      ],
+      "integerScale": 3,
+      "tileOffset": [
+        8,
+        8
+      ]
+    },
+    {
+      "material": "WATER_RIPPLE",
+      "frame": 2,
+      "slot": 17,
+      "filename": "water_ripple_3.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_3.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_3.png",
+      "sha256": "544fd3956b49300c13110e04b9186d1cebfc43c186c2fd1c7c92278c66bc1ac5",
+      "sourceSize": [
+        16,
+        16
+      ],
+      "atlasTile": [
+        1,
+        1
+      ],
+      "integerScale": 3,
+      "tileOffset": [
+        8,
+        8
+      ]
+    },
+    {
+      "material": "WATER_RIPPLE",
+      "frame": 3,
+      "slot": 18,
+      "filename": "water_ripple_4.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_4.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_4.png",
+      "sha256": "e1404e3b46b75a92859d5dd5e0631f05f99a975c340ba12e60c3feb6699e5b2d",
+      "sourceSize": [
+        16,
+        16
+      ],
+      "atlasTile": [
+        2,
+        1
+      ],
+      "integerScale": 3,
+      "tileOffset": [
+        8,
+        8
+      ]
+    },
+    {
+      "material": "WATER_RIPPLE",
+      "frame": 4,
+      "slot": 19,
+      "filename": "water_ripple_5.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_5.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_5.png",
+      "sha256": "ce2dd1ff0d5b4d6660f7923ed7595b6a5588ab7e8f48108c872e0158acaebdab",
+      "sourceSize": [
+        16,
+        16
+      ],
+      "atlasTile": [
+        3,
+        1
+      ],
+      "integerScale": 3,
+      "tileOffset": [
+        8,
+        8
+      ]
+    },
+    {
+      "material": "WATER_RIPPLE",
+      "frame": 5,
+      "slot": 20,
+      "filename": "water_ripple_6.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_6.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_6.png",
+      "sha256": "4189d30d41a3448f4a601ccae130e6c0a6042105ebba7d9c4d9bb02c8dbfa8ea",
+      "sourceSize": [
+        16,
+        16
+      ],
+      "atlasTile": [
+        4,
+        1
+      ],
+      "integerScale": 3,
+      "tileOffset": [
+        8,
+        8
+      ]
+    },
+    {
+      "material": "WATER_RIPPLE",
+      "frame": 6,
+      "slot": 21,
+      "filename": "water_ripple_7.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_7.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_ripple_7.png",
+      "sha256": "8411b4d4ebace26188afc04cc6b3ca143e8134b2b1d1c4013b3ddac2df35b175",
+      "sourceSize": [
+        16,
+        16
+      ],
+      "atlasTile": [
+        5,
+        1
+      ],
+      "integerScale": 3,
+      "tileOffset": [
+        8,
+        8
+      ]
+    },
+    {
+      "material": "WATER_SPLASH",
+      "frame": 0,
+      "slot": 22,
+      "filename": "water_splash_1.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_1.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_1.png",
+      "sha256": "768d58d484fb7d3ae4635c9caf76a7906f84f67fd1e2c1ae78f340a6353b62d0",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        6,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "WATER_SPLASH",
+      "frame": 1,
+      "slot": 23,
+      "filename": "water_splash_2.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_2.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_2.png",
+      "sha256": "ea5657988968dbf770b99a50a42291d6efc092bf7757cbf9b9720eeb79449878",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        7,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "WATER_SPLASH",
+      "frame": 2,
+      "slot": 24,
+      "filename": "water_splash_3.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_3.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_3.png",
+      "sha256": "da645d40e7a670019744386bf5b75c62d50d49077d2c85ad3cc0e31c8cb5c863",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        8,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "WATER_SPLASH",
+      "frame": 3,
+      "slot": 25,
+      "filename": "water_splash_4.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_4.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_4.png",
+      "sha256": "4aaeb42546d3e655f747737dcf14bc3c5e487c65db52d6c98675a581af41c204",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        9,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "WATER_SPLASH",
+      "frame": 4,
+      "slot": 26,
+      "filename": "water_splash_5.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_5.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_5.png",
+      "sha256": "c32277f43414c4f88e6b3165895661d8f29568663cd150000945919c72b5f6f8",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        10,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "WATER_SPLASH",
+      "frame": 5,
+      "slot": 27,
+      "filename": "water_splash_6.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_6.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_6.png",
+      "sha256": "86585280a0ce21b38cdf312f6b45de242ec3e3715fafc92204de274a752b0457",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        11,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "WATER_SPLASH",
+      "frame": 6,
+      "slot": 28,
+      "filename": "water_splash_7.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_7.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_7.png",
+      "sha256": "814df98eb838a565b4816dd01748e6889a2be6f2fb4c0eefce72e2d5cc40f823",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        12,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "WATER_SPLASH",
+      "frame": 7,
+      "slot": 29,
+      "filename": "water_splash_8.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_8.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_8.png",
+      "sha256": "19cbe10c077456a5db697f44e092fd6f348029d302efde54fb240b120ba7b939",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        13,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "WATER_SPLASH",
+      "frame": 8,
+      "slot": 30,
+      "filename": "water_splash_9.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_9.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_9.png",
+      "sha256": "4e5e80d2e0e5b9450471681996cafb39d407bec4e4939ada61d0bb697f5fda81",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        14,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "SPLASH_FOAM",
+      "frame": 0,
+      "slot": 31,
+      "filename": "water_splash_foam_1.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_1.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_1.png",
+      "sha256": "78dac6c4b5fa3352b4714c4994e6d7d7efed52e9afec14ed5a24334c1d3b6956",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        15,
+        1
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "SPLASH_FOAM",
+      "frame": 1,
+      "slot": 32,
+      "filename": "water_splash_foam_2.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_2.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_2.png",
+      "sha256": "b8f1e7c01d98f48fefa5847c247ff21a8d3e08f74b5630c5d3451a72319fa618",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        0,
+        2
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "SPLASH_FOAM",
+      "frame": 2,
+      "slot": 33,
+      "filename": "water_splash_foam_3.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_3.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_3.png",
+      "sha256": "93023d3a337fe6f7f19e917cf7444dc0ad86a3e33cd8190badd847814a7346e8",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        1,
+        2
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "SPLASH_FOAM",
+      "frame": 3,
+      "slot": 34,
+      "filename": "water_splash_foam_4.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_4.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_4.png",
+      "sha256": "b5da56516b99afb030ea0e000912831ce5db2504adca0416841fb3f8fd5bea99",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        2,
+        2
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "SPLASH_FOAM",
+      "frame": 4,
+      "slot": 35,
+      "filename": "water_splash_foam_5.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_5.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_5.png",
+      "sha256": "be1d9db87ad5df644ea83257cc6555f8ca6905e16f8b068b2172cf8b5f4c717c",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        3,
+        2
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "SPLASH_FOAM",
+      "frame": 5,
+      "slot": 36,
+      "filename": "water_splash_foam_6.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_6.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_6.png",
+      "sha256": "c8ca528734f02d4601ba4163870417dc651f6ee2e592fa91767ded5dc8f6c337",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        4,
+        2
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "SPLASH_FOAM",
+      "frame": 6,
+      "slot": 37,
+      "filename": "water_splash_foam_7.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_7.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_7.png",
+      "sha256": "1c55c08bf9420059745f443c8e9607b22bd371665b985b2c2af431faa98aa832",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        5,
+        2
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "SPLASH_FOAM",
+      "frame": 7,
+      "slot": 38,
+      "filename": "water_splash_foam_8.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_8.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_8.png",
+      "sha256": "407e6a85511082d034023826bfd988a0566a590becb923e50ed13830b844b41d",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        6,
+        2
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "SPLASH_FOAM",
+      "frame": 8,
+      "slot": 39,
+      "filename": "water_splash_foam_9.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_9.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/water_splash_foam_9.png",
+      "sha256": "d1e91e73d11e044469ccfe31535ee9327b861425d24e7cead68cb16cfb227a27",
+      "sourceSize": [
+        16,
+        32
+      ],
+      "atlasTile": [
+        7,
+        2
+      ],
+      "integerScale": 1,
+      "tileOffset": [
+        24,
+        16
+      ]
+    },
+    {
+      "material": "FIREFLY",
+      "frame": 0,
+      "slot": 40,
+      "filename": "firefly.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/firefly.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/firefly.png",
+      "sha256": "b99d45dcad4e21462698bb82827def61162bf7fe9901e4140edbf8f80e6fad25",
+      "sourceSize": [
+        16,
+        16
+      ],
+      "atlasTile": [
+        8,
+        2
+      ],
+      "integerScale": 3,
+      "tileOffset": [
+        8,
+        8
+      ]
+    },
+    {
+      "material": "OAK_LEAF",
+      "frame": 0,
+      "slot": 41,
+      "filename": "oak_leaf_1.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_1.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_1.png",
+      "sha256": "f71abae50e17729498791d89cd269d0898643b00692e0fea14d8a31c12fe0737",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        9,
+        2
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "OAK_LEAF",
+      "frame": 1,
+      "slot": 42,
+      "filename": "oak_leaf_2.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_2.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_2.png",
+      "sha256": "e15983a66e1c9fce1eb229fe248eed533b50ad98755631ab0f7c1ddc618977d2",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        10,
+        2
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "OAK_LEAF",
+      "frame": 2,
+      "slot": 43,
+      "filename": "oak_leaf_3.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_3.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_3.png",
+      "sha256": "fb5e32c64ee5b94caa0ed7fd985105f72fb6aa6fa946186ec50c0a62521ed2c3",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        11,
+        2
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "OAK_LEAF",
+      "frame": 3,
+      "slot": 44,
+      "filename": "oak_leaf_4.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_4.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_4.png",
+      "sha256": "c729ae8af05fd361f2e00e53e750dda783b50ca247f7e7892d80c927a0f9465b",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        12,
+        2
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "OAK_LEAF",
+      "frame": 4,
+      "slot": 45,
+      "filename": "oak_leaf_5.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_5.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_5.png",
+      "sha256": "3ac10756b6c3f17904d7e340e5fd782a94a884f88326bd3177af573658adfc6f",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        13,
+        2
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "OAK_LEAF",
+      "frame": 5,
+      "slot": 46,
+      "filename": "oak_leaf_6.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_6.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/oak_leaf_6.png",
+      "sha256": "63cdc1baded3eed4ad85fa7820377a5657c9426659e7d5cd1f3a682176625451",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        14,
+        2
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "BIRCH_LEAF",
+      "frame": 0,
+      "slot": 47,
+      "filename": "birch_leaf_1.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_1.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_1.png",
+      "sha256": "3838024e55b3f5eddcc47fe57269738a734da4f617e1b2b8b67479f28060c621",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        15,
+        2
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "BIRCH_LEAF",
+      "frame": 1,
+      "slot": 48,
+      "filename": "birch_leaf_2.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_2.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_2.png",
+      "sha256": "26ccb6462e238a70193a75f5692be7c1b37417d0eb4c383ac097164853831986",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        0,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "BIRCH_LEAF",
+      "frame": 2,
+      "slot": 49,
+      "filename": "birch_leaf_3.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_3.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_3.png",
+      "sha256": "6b91a2d85cca1c824e43b28b12c803436a72477788b54a14972b855563045356",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        1,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "BIRCH_LEAF",
+      "frame": 3,
+      "slot": 50,
+      "filename": "birch_leaf_4.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_4.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_4.png",
+      "sha256": "ba44944ea525168f62c082dac91d45ba8d857a3d523ed6a25ae00d28606b02e7",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        2,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "BIRCH_LEAF",
+      "frame": 4,
+      "slot": 51,
+      "filename": "birch_leaf_5.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_5.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_5.png",
+      "sha256": "924463f1f7063ff3c6611a1f5e429d9157c7d8226279f3b9a0f431ee3433a976",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        3,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "BIRCH_LEAF",
+      "frame": 5,
+      "slot": 52,
+      "filename": "birch_leaf_6.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_6.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/birch_leaf_6.png",
+      "sha256": "1077118c467c67051e48787954462f2b5bd10881db203ad63a253e43b62e7abc",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        4,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "SPRUCE_LEAF",
+      "frame": 0,
+      "slot": 53,
+      "filename": "spruce_leaf_1.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/spruce_leaf_1.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/spruce_leaf_1.png",
+      "sha256": "f6a288f128f2ac1114aecfa3febc6be19151b8ef72ff536083bb373af58f8363",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        5,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "SPRUCE_LEAF",
+      "frame": 1,
+      "slot": 54,
+      "filename": "spruce_leaf_2.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/spruce_leaf_2.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/spruce_leaf_2.png",
+      "sha256": "1a419cb222ffab17a3fb543220885577ce96632387db2cfd8334694a1af68962",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        6,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "MANGROVE_LEAF",
+      "frame": 0,
+      "slot": 55,
+      "filename": "mangrove_leaf_1.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_1.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_1.png",
+      "sha256": "00b30f16bdd313cdf3b6172fc82d0165749ffa18ea1538243668ee086c7f3e79",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        7,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "MANGROVE_LEAF",
+      "frame": 1,
+      "slot": 56,
+      "filename": "mangrove_leaf_2.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_2.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_2.png",
+      "sha256": "c0d6c16e33b7a36a5d05b9b342efd79832cc23e82cd06aab44460086430b1aab",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        8,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "MANGROVE_LEAF",
+      "frame": 2,
+      "slot": 57,
+      "filename": "mangrove_leaf_3.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_3.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_3.png",
+      "sha256": "2b399cc446821cd86ca40fc9e7562de2b6d35c9421a07b8f2a44485a751f493c",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        9,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "MANGROVE_LEAF",
+      "frame": 3,
+      "slot": 58,
+      "filename": "mangrove_leaf_4.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_4.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_4.png",
+      "sha256": "980e0a959a83cd1b5800aee6420ce57706d6f0034d88ee3e4949120dabd20b51",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        10,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "MANGROVE_LEAF",
+      "frame": 4,
+      "slot": 59,
+      "filename": "mangrove_leaf_5.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_5.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_5.png",
+      "sha256": "2615a83fb41b9b4939cf41b75dafe4ff545cf3a8cb8b37eb7d1f43a8f0e5be24",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        11,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    },
+    {
+      "material": "MANGROVE_LEAF",
+      "frame": 5,
+      "slot": 60,
+      "filename": "mangrove_leaf_6.png",
+      "sourcePath": "versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_6.png",
+      "sourceUrl": "https://raw.githubusercontent.com/Leclowndu93150/Particular/1956ec508e0e4829c02703d6ba3cd65a3f7549e1/versions/26.3/common/src/main/resources/assets/particular/textures/particle/mangrove_leaf_6.png",
+      "sha256": "57eb353408fb501acbabc07374edcc5f4043c3be0f1c345e6dbc5ff0b74f3728",
+      "sourceSize": [
+        7,
+        7
+      ],
+      "atlasTile": [
+        12,
+        3
+      ],
+      "integerScale": 8,
+      "tileOffset": [
+        4,
+        4
+      ]
+    }
+  ]
+}

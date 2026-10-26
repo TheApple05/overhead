@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "package": "dev.overhead.mixin",
+  "plugin": "dev.overhead.mixin.LodMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["DhRenderParamMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

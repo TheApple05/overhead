@@ -1,0 +1,511 @@
+package dev.overhead.render;
+
+import dev.overhead.scene.BirdType;
+import dev.overhead.scene.SceneSnapshot;
+import dev.overhead.scene.Vec3d;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.phys.AABB;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
+/** Original articulated meshes and bounded, sorted atmospheric geometry. */
+record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucent, SceneGeometry.Packed surface) {
+    private static final int MAX_SOLID_VERTICES = 12_288;
+    private static final int MAX_TRANSLUCENT_VERTICES = 65_520;
+    private static final int MAX_QUADS = MAX_TRANSLUCENT_VERTICES / 6;
+    // Shared local-space low-poly body: forward is +X, wings extend along Z.
+    private static final double[][] BODY = {{.65,0,0},{-.5,0,0},{-.1,.13,0},{-.1,-.1,0},
+            {-.05,0,.13},{-.05,0,-.13}};
+    private static final int[][] BODY_FACES = {{0,2,4},{0,4,3},{0,3,5},{0,5,2},
+            {1,4,2},{1,3,4},{1,5,3},{1,2,5}};
+
+    static SceneGeometry extract(SceneSnapshot scene, List<AmbientQuad> ambient,
+                                 CameraRenderState cameraState, float partialTicks, float starBrightness) {
+        Vec3d camera = new Vec3d(cameraState.pos.x(), cameraState.pos.y(), cameraState.pos.z());
+        Context context = new Context(camera, cameraState.cullFrustum,
+                Math.max(64, cameraState.depthFar * .96), Math.clamp(partialTicks, 0, 1),
+                Math.max(.22f, 1 - starBrightness * 1.3f));
+        Builder opaque = new Builder(MAX_SOLID_VERTICES);
+        ArrayList<Quad> transparent = new ArrayList<>();
+        ArrayList<Quad> surfaces = new ArrayList<>();
+        for (var bird : scene.birds()) bird(opaque, bird, context);
+        for (var aircraft : scene.aircraft()) aircraft(opaque, aircraft, context);
+        for (var trail : scene.trails()) trail(transparent, trail, context);
+        for (var meteor : scene.meteors()) meteor(transparent, meteor, context);
+        for (var rainbow : scene.rainbows()) rainbow(transparent, rainbow, context);
+        for (var aurora : scene.auroras()) aurora(transparent, aurora, context);
+        for (int i = 0; i < Math.min(ambient.size(), 8_192) && transparent.size() + surfaces.size() < MAX_QUADS; i++) {
+            AmbientQuad q = ambient.get(i);
+            if (q == null) continue;
+            Vec3d a = q.a(context.partial), b = q.b(context.partial), c = q.c(context.partial), d = q.d(context.partial);
+            if (!finite(a, b, c, d)) continue;
+            int ca = q.argb(), cb = q.colorB(), cc = q.colorC(), cd = q.colorD();
+            if (!q.emissive()) {
+                ca = shade(ca, context.daylight); cb = shade(cb, context.daylight);
+                cc = shade(cc, context.daylight); cd = shade(cd, context.daylight);
+            }
+            addQuad(q.afterTerrain() ? surfaces : transparent, a, b, c, d, ca, cb, cc, cd, context, q.material(), q.frame());
+        }
+        // Whole segments are sorted, not entire trails; crossed trails remain consistently ordered.
+        transparent.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
+        surfaces.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
+        Builder translucent = new Builder(MAX_TRANSLUCENT_VERTICES);
+        for (Quad quad : transparent) {
+            translucent.quad(quad, camera);
+        }
+        Builder surface = new Builder(MAX_TRANSLUCENT_VERTICES - transparent.size() * 6);
+        for (Quad quad : surfaces) {
+            surface.quad(quad, camera);
+        }
+        return new SceneGeometry(opaque.finish(), translucent.finish(), surface.finish());
+    }
+
+    private static void bird(Builder out, SceneSnapshot.Bird bird, Context ctx) {
+        Vec3d origin = bird.previous().lerp(bird.position(), ctx.partial);
+        float alpha = bird.alpha() * ctx.fade(origin);
+        if (alpha <= .002 || !ctx.visible(origin, origin, bird.scale() * 3)) return;
+        int base = switch (bird.type()) {
+            case GULL -> 0xfff3eee1;
+            case RAPTOR -> 0xffa47543;
+            case MIGRATING -> 0xff87938e;
+            case SMALL -> new int[]{0xff539bc8, 0xffbb7045, 0xff8fba55, 0xff8672ae, 0xffc3a35c}[(int) Math.floorMod(bird.id(), 5)];
+        };
+        int breast = switch (bird.type()) {
+            case GULL -> 0xfffff6e2;
+            case RAPTOR -> 0xffe6c595;
+            case MIGRATING -> 0xffc5b79b;
+            case SMALL -> bird.id() % 2 == 0 ? 0xffedb77d : 0xffe1d8ab;
+        };
+        int wing = bird.type() == BirdType.GULL ? 0xffa5b7c5 : base;
+        int tips = bird.type() == BirdType.GULL ? 0xff3e536a : shade(base, .55f);
+        base = alpha(shade(base, ctx.daylight), alpha);
+        breast = alpha(shade(breast, ctx.daylight), alpha);
+        wing = alpha(shade(wing, ctx.daylight), alpha);
+        tips = alpha(shade(tips, ctx.daylight), alpha);
+        out.material = AmbientQuad.Material.FEATHER;
+        Transform transform = new Transform(origin, bird.yaw(), bird.pitch(), bird.bank(), bird.scale());
+        boolean distant = origin.distanceTo(ctx.camera) > 210;
+        if (!distant) {
+            for (int[] face : BODY_FACES) {
+                out.triangle(transform.point(BODY[face[0]]), transform.point(BODY[face[1]]),
+                        transform.point(BODY[face[2]]), face[1] == 3 || face[2] == 3 ? breast : base, ctx.camera);
+            }
+            // Tail shape follows the flight silhouette: a short, broad fan for a raptor,
+            // a narrow gull tail and a forked small-bird tail, instead of the same triangle.
+            double tailLength = switch (bird.type()) { case RAPTOR -> .76; case GULL -> .88; case MIGRATING -> 1.02; case SMALL -> .86; };
+            double tailSpan = switch (bird.type()) { case RAPTOR -> .34; case GULL -> .19; case MIGRATING -> .18; case SMALL -> .25; };
+            double tailCenter = bird.type() == BirdType.SMALL ? -.61 : -tailLength - .065;
+            Vec3d tailRoot = transform.point(-.34, 0, 0), tailNotch = transform.point(tailCenter, .015, 0);
+            out.triangle(tailRoot, transform.point(-tailLength, .015, -tailSpan), tailNotch, shade(base, .86f), ctx.camera);
+            out.triangle(tailRoot, tailNotch, transform.point(-tailLength, .015, tailSpan), shade(base, .86f), ctx.camera);
+            int beak = alpha(shade(bird.type() == BirdType.GULL ? 0xfff0be4c : 0xffd99a42, ctx.daylight), alpha);
+            out.material = AmbientQuad.Material.BODY;
+            out.triangle(transform.point(.58, .035, -.055), transform.point(.91, .005, 0),
+                    transform.point(.58, .035, .055), beak, ctx.camera);
+            for (int side : new int[]{-1, 1}) {
+                int eye = alpha(0xff17232b, alpha);
+                out.triangle(transform.point(.42, .095, side * .072), transform.point(.49, .072, side * .072),
+                        transform.point(.42, .052, side * .085), eye, ctx.camera);
+            }
+            out.material = AmbientQuad.Material.FEATHER;
+        }
+        double reach = switch (bird.type()) { case RAPTOR -> 1.65; case GULL -> 1.45; case MIGRATING -> 1.35; case SMALL -> 1.05; };
+        double tipSweep = switch (bird.type()) { case GULL -> -.78; case RAPTOR -> -.28; case MIGRATING -> -.37; case SMALL -> -.31; };
+        double trailingChord = bird.type() == BirdType.RAPTOR ? -.57 : bird.type() == BirdType.GULL ? -.30 : -.38;
+        for (int side : new int[]{-1, 1}) {
+            double flap = bird.wingAngle() * (bird.type() == BirdType.SMALL ? 1.08 : bird.type() == BirdType.GULL ? .90 : 1);
+            // Gulls hold an arched inner wing and swept pointed tips while gliding.
+            // The broad raptor wing and compact small-bird wing keep distinct outlines
+            // even in the distant two-triangle silhouette.
+            double elbowY = Math.sin(flap) * reach * .58 + (bird.type() == BirdType.GULL ? .10 : 0);
+            double elbowZ = Math.cos(flap) * reach * .58 * side;
+            double tipY = elbowY + Math.sin(flap * .72 - (bird.type() == BirdType.GULL ? .26 : .12)) * reach * .45;
+            double tipZ = elbowZ + Math.cos(flap * .72 - .12) * reach * .45 * side;
+            Vec3d shoulder = transform.point(.18, .025, side * .09);
+            Vec3d trailing = transform.point(-.32, .025, side * .12);
+            Vec3d tip = transform.point(tipSweep, tipY, tipZ);
+            if (distant) {
+                out.triangle(shoulder, tip, trailing, base, ctx.camera);
+            } else {
+                Vec3d elbow = transform.point(.04, elbowY, elbowZ);
+                Vec3d elbowBack = transform.point(trailingChord, elbowY, elbowZ * .96);
+                out.triangle(shoulder, elbow, elbowBack, breast, wing, wing, ctx.camera);
+                out.triangle(shoulder, elbowBack, trailing, breast, wing, base, ctx.camera);
+                out.triangle(elbow, tip, elbowBack, wing, tips, tips, ctx.camera);
+                // Separate tapered flight feathers and a light coverts band give the articulated
+                // silhouette recognizable color and surface detail, including without shaders.
+                for (int feather = 0; feather < 4; feather++) {
+                    double f = (feather + .3) / 4;
+                    Vec3d root = elbowBack.lerp(tip, f * .86);
+                    Vec3d end = root.add(transform.point(-.12, -.006, side * .035).subtract(origin));
+                    Vec3d next = elbowBack.lerp(tip, Math.min(1, f + .14));
+                    out.triangle(root, end, next, feather % 2 == 0 ? tips : shade(tips, 1.2f), ctx.camera);
+                }
+                // The raptor's outermost trailing feather gives it a distinct broad silhouette.
+                if (bird.type() == BirdType.RAPTOR) {
+                    out.triangle(elbowBack, tip, transform.point(-.59, tipY - .03, tipZ * .93),
+                            shade(base, .72f), ctx.camera);
+                }
+            }
+        }
+    }
+
+    private static void aircraft(Builder out, SceneSnapshot.Aircraft aircraft, Context ctx) {
+        Vec3d origin = aircraft.previous().lerp(aircraft.position(), ctx.partial);
+        float opacity = aircraft.alpha() * ctx.fade(origin);
+        if (opacity < .002 || !ctx.visible(origin, origin, 7)) return;
+        Transform t = new Transform(origin, aircraft.yaw(), 0, 0, 1.2);
+        int body = alpha(shade(0xff7c8891, ctx.daylight), opacity);
+        out.material = AmbientQuad.Material.BODY;
+        // Six original flat silhouette triangles, deliberately tiny at cruising altitude.
+        out.triangle(t.point(1.2, 0, 0), t.point(-.9, 0, -.12), t.point(-.9, 0, .12), body, ctx.camera);
+        out.triangle(t.point(.25, 0, 0), t.point(-.36, 0, -1.15), t.point(-.5, 0, 0), body, ctx.camera);
+        out.triangle(t.point(.25, 0, 0), t.point(-.36, 0, 1.15), t.point(-.5, 0, 0), body, ctx.camera);
+        out.triangle(t.point(-.65, 0, 0), t.point(-1.08, 0, -.42), t.point(-1.03, 0, .42), body, ctx.camera);
+        out.triangle(t.point(-.55, 0, 0), t.point(-1.02, .40, 0), t.point(-1.1, 0, 0), body, ctx.camera);
+        int stripe = alpha(shade(0xff5fa7c5, ctx.daylight), opacity);
+        out.triangle(t.point(.9, .012, -.035), t.point(-.8, .012, -.04), t.point(-.8, .012, .04), stripe, ctx.camera);
+    }
+
+    private static void trail(List<Quad> out, SceneSnapshot.Trail trail, Context ctx) {
+        var segments = trail.segments();
+        int count = Math.min(segments.size(), 192);
+        if (count < 2) return;
+        Vec3d[] points = new Vec3d[count];
+        Vec3d[][] bands = new Vec3d[count][4];
+        int[] colors = new int[count];
+        for (int i = 0; i < count; i++) points[i] = segments.get(i).previous().lerp(segments.get(i).position(), ctx.partial);
+        for (int i = 0; i < count; i++) {
+            var knot = segments.get(i);
+            Vec3d tangent = points[Math.min(count - 1, i + 1)].subtract(points[Math.max(0, i - 1)]);
+            Vec3d side = cross(tangent, points[i].subtract(ctx.camera)).normalized();
+            if (side.lengthSquared() < 1e-10) side = new Vec3d(-tangent.z(), 0, tangent.x()).normalized();
+            // Evaluate every shared knot once. Adjacent ribbons now have identical edges
+            // and alpha, avoiding the old segment-index opacity seams on curved trails.
+            double noise = points[i].x() * .085 + points[i].z() * .063 + trail.id() * .73;
+            double taper = count <= 3 ? .55 : Math.min(1, Math.min(i / 3.0, (count - 1 - i) / 2.0));
+            double left = knot.width() * (.78 + .22 * Math.sin(noise)) * (.14 + .86 * taper);
+            double right = knot.width() * (.80 + .20 * Math.sin(noise * 1.31 + 2)) * (.14 + .86 * taper);
+            bands[i][0] = points[i].subtract(side.multiply(left));
+            bands[i][1] = points[i].subtract(side.multiply(left * .52));
+            bands[i][2] = points[i].add(side.multiply(right * .52));
+            bands[i][3] = points[i].add(side.multiply(right));
+            float breakup = (float)(.72 + .28 * Math.sin(noise * .79));
+            int rgb = rgb(1, 1 - knot.warmth() * .16f, 1 - knot.warmth() * .31f);
+            colors[i] = alpha(rgb, knot.alpha() * ctx.fade(points[i]) * breakup * (float)taper);
+        }
+        for (int i = 1; i < count; i++) {
+            var previous = segments.get(i - 1);
+            var current = segments.get(i);
+            if (points[i - 1].distanceTo(points[i]) < 1e-8) continue;
+            if (!ctx.visible(points[i - 1], points[i], Math.max(previous.width(), current.width()) * 2)) continue;
+            for (int band = 0; band < 3; band++) {
+                int ca = colors[i - 1], cb = colors[i];
+                addQuad(out, bands[i - 1][band], bands[i][band], bands[i][band + 1], bands[i - 1][band + 1],
+                        band == 0 ? ca & 0xffffff : ca, band == 0 ? cb & 0xffffff : cb,
+                        band == 2 ? cb & 0xffffff : cb, band == 2 ? ca & 0xffffff : ca, ctx);
+            }
+        }
+    }
+
+    private static void meteor(List<Quad> out, SceneSnapshot.Meteor meteor, Context ctx) {
+        Vec3d head = meteor.previous().lerp(meteor.position(), ctx.partial);
+        if (!ctx.visible(head, meteor.tail(), 4)) return;
+        float opacity = meteor.alpha() * ctx.fade(head);
+        Vec3d tail = meteor.tail();
+        ribbon(out, tail, head, .05, .52, alpha(0xff8cbfff, 0), alpha(0xffd9f3ff, opacity), ctx);
+        ribbon(out, tail.lerp(head, .3), head, .15, 1.5,
+                alpha(0xff68a3fa, 0), alpha(0xff94cdff, opacity * .17f), ctx);
+    }
+
+    private static void ribbon(List<Quad> out, Vec3d a, Vec3d b, double widthA, double widthB,
+                               int ca, int cb, Context ctx) {
+        Vec3d delta = b.subtract(a);
+        Vec3d side = cross(delta, a.lerp(b, .5).subtract(ctx.camera)).normalized();
+        if (side.lengthSquared() < 1e-10) side = new Vec3d(-delta.z(), 0, delta.x()).normalized();
+        if (side.lengthSquared() < 1e-10) return;
+        // Three cross-width bands feather the silhouette without textures or shader-pack requirements.
+        double[] fractions = {-1, -.55, .55, 1};
+        for (int band = 0; band < 3; band++) {
+            Vec3d al = a.add(side.multiply(widthA * fractions[band]));
+            Vec3d ar = a.add(side.multiply(widthA * fractions[band + 1]));
+            Vec3d bl = b.add(side.multiply(widthB * fractions[band]));
+            Vec3d br = b.add(side.multiply(widthB * fractions[band + 1]));
+            addQuad(out, al, bl, br, ar, band == 0 ? ca & 0xffffff : ca,
+                    band == 0 ? cb & 0xffffff : cb, band == 2 ? cb & 0xffffff : cb,
+                    band == 2 ? ca & 0xffffff : ca, ctx);
+        }
+    }
+
+    private static void rainbow(List<Quad> out, SceneSnapshot.Rainbow rainbow, Context ctx) {
+        final int arcs = 64, bands = 21;
+        double width = rainbow.radius() * .065;
+        double sx = -Math.sin(rainbow.yaw()), sz = Math.cos(rainbow.yaw());
+        for (int band = 0; band < bands; band++) {
+            double t0 = (double) band / bands, t1 = (double) (band + 1) / bands;
+            double r0 = rainbow.radius() + width * (.5 - t0);
+            double r1 = rainbow.radius() + width * (.5 - t1);
+            int c0 = alpha(spectrum(t0), rainbow.alpha() * (float) Math.pow(Math.sin(Math.PI * t0), .5));
+            int c1 = alpha(spectrum(t1), rainbow.alpha() * (float) Math.pow(Math.sin(Math.PI * t1), .5));
+            for (int arc = 0; arc < arcs; arc++) {
+                double a0 = Math.PI * arc / arcs, a1 = Math.PI * (arc + 1) / arcs;
+                Vec3d p0 = arc(rainbow.center(), r0, a0, sx, sz);
+                Vec3d p1 = arc(rainbow.center(), r0, a1, sx, sz);
+                Vec3d p2 = arc(rainbow.center(), r1, a1, sx, sz);
+                Vec3d p3 = arc(rainbow.center(), r1, a0, sx, sz);
+                // Horizon ends dissolve; broad bands stay translucent, never opaque neon.
+                float end0 = (float) Math.min(1, Math.sin(a0) * 5);
+                float end1 = (float) Math.min(1, Math.sin(a1) * 5);
+                addQuad(out, p0, p1, p2, p3, multiplyAlpha(c0, end0), multiplyAlpha(c0, end1),
+                        multiplyAlpha(c1, end1), multiplyAlpha(c1, end0), ctx);
+            }
+        }
+    }
+
+    private static Vec3d arc(Vec3d center, double radius, double angle, double sx, double sz) {
+        double side = Math.cos(angle) * radius;
+        return center.add(sx * side, Math.sin(angle) * radius, sz * side);
+    }
+
+    private static void aurora(List<Quad> out, SceneSnapshot.Aurora aurora, Context ctx) {
+        final int columns = 64, rows = 8;
+        for (int row = 0; row < rows; row++) {
+            double v0 = (double) row / rows, v1 = (double) (row + 1) / rows;
+            for (int column = 0; column < columns; column++) {
+                double u0 = (double) column / columns, u1 = (double) (column + 1) / columns;
+                Vec3d a = auroraPoint(aurora, u0, v0), b = auroraPoint(aurora, u1, v0);
+                Vec3d c = auroraPoint(aurora, u1, v1), d = auroraPoint(aurora, u0, v1);
+                addQuad(out, a, b, c, d, auroraColor(aurora, u0, v0), auroraColor(aurora, u1, v0),
+                        auroraColor(aurora, u1, v1), auroraColor(aurora, u0, v1), ctx);
+            }
+        }
+    }
+
+    private static Vec3d auroraPoint(SceneSnapshot.Aurora aurora, double u, double v) {
+        double angle = (u - .5) * 2.5;
+        double sway = Math.sin(u * 17 + aurora.phase() * .25) * .07
+                + Math.sin(u * 31 - aurora.phase() * .12) * .025;
+        double side = (u - .5) * aurora.radius() * 2;
+        double forward = (Math.cos(angle) - .7 + sway) * aurora.radius() * .35;
+        double height = (v * (.30 + .05 * Math.sin(u * 11 + aurora.phase() * .15))
+                + .035 * Math.sin(u * 19 + aurora.phase() * .2)) * aurora.radius();
+        double sin = Math.sin(aurora.yaw()), cos = Math.cos(aurora.yaw());
+        return aurora.center().add(cos * forward - sin * side, height, sin * forward + cos * side);
+    }
+
+    private static int auroraColor(SceneSnapshot.Aurora aurora, double u, double v) {
+        double purple = Math.pow(v, 1.6);
+        int rgb = rgb((float) (.19 + purple * .43), (float) (.94 - purple * .60),
+                (float) (.55 + purple * .38));
+        float ray = (float) (.61 + .39 * Math.pow(Math.sin(u * 119 + aurora.phase() * .15), 2));
+        float edges = (float) (Math.pow(Math.sin(Math.PI * u), .65) * Math.sin(Math.PI * v));
+        return alpha(rgb, aurora.alpha() * ray * edges);
+    }
+
+    private static void addQuad(List<Quad> out, Vec3d a, Vec3d b, Vec3d c, Vec3d d,
+                                int ca, int cb, int cc, int cd, Context ctx) {
+        addQuad(out, a, b, c, d, ca, cb, cc, cd, ctx, AmbientQuad.Material.PLAIN);
+    }
+    private static void addQuad(List<Quad> out, Vec3d a, Vec3d b, Vec3d c, Vec3d d,
+                                int ca, int cb, int cc, int cd, Context ctx, AmbientQuad.Material material) {
+        addQuad(out, a, b, c, d, ca, cb, cc, cd, ctx, material, 0);
+    }
+    private static void addQuad(List<Quad> out, Vec3d a, Vec3d b, Vec3d c, Vec3d d,
+                                int ca, int cb, int cc, int cd, Context ctx, AmbientQuad.Material material, int frame) {
+        if (out.size() >= MAX_QUADS || (ca | cb | cc | cd) >>> 24 == 0 || !finite(a, b, c, d)) return;
+        if (!ctx.visible(a, b, c, d)) return;
+        double x = (a.x() + b.x() + c.x() + d.x()) * .25 - ctx.camera.x();
+        double y = (a.y() + b.y() + c.y() + d.y()) * .25 - ctx.camera.y();
+        double z = (a.z() + b.z() + c.z() + d.z()) * .25 - ctx.camera.z();
+        double distanceSquared = x * x + y * y + z * z;
+        // Cloud bodies occupy the sky range even when terrain render distance is low.
+        // Fading them at the terrain cutoff reveals all far-side surfaces like stacked glass.
+        double far = material == AmbientQuad.Material.CLOUD ? Math.max(512, ctx.far) : ctx.far;
+        float fade = (float) Math.clamp((far - Math.sqrt(distanceSquared)) / (far * .22), 0, 1);
+        if (fade < .002) return;
+        out.add(new Quad(a, b, c, d, multiplyAlpha(ca, fade), multiplyAlpha(cb, fade),
+                multiplyAlpha(cc, fade), multiplyAlpha(cd, fade), distanceSquared, material, frame));
+    }
+
+    private static boolean finite(Vec3d... points) {
+        for (Vec3d p : points) if (p == null || !p.isFinite()) return false;
+        return true;
+    }
+
+    private static Vec3d cross(Vec3d a, Vec3d b) {
+        return new Vec3d(a.y() * b.z() - a.z() * b.y(), a.z() * b.x() - a.x() * b.z(),
+                a.x() * b.y() - a.y() * b.x());
+    }
+
+    private static int spectrum(double t) {
+        // Smooth original seven-color spectrum, with restrained saturation for vanilla skies.
+        double hue = t * .77 * 6;
+        int sector = (int) hue;
+        float f = (float) (hue - sector), low = .35f, q = 1 - .65f * f, p = low + .65f * f;
+        return switch (sector) {
+            case 0 -> rgb(1, p, low); case 1 -> rgb(q, 1, low); case 2 -> rgb(low, 1, p);
+            case 3 -> rgb(low, q, 1); case 4 -> rgb(p, low, 1); default -> rgb(1, low, q);
+        };
+    }
+
+    private static int rgb(float r, float g, float b) {
+        return 0xff000000 | Math.clamp((int) (r * 255), 0, 255) << 16
+                | Math.clamp((int) (g * 255), 0, 255) << 8 | Math.clamp((int) (b * 255), 0, 255);
+    }
+    private static int alpha(int color, float opacity) {
+        return Math.clamp((int) (opacity * 255), 0, 255) << 24 | color & 0xffffff;
+    }
+    private static int multiplyAlpha(int color, float factor) { return alpha(color, (color >>> 24) / 255f * factor); }
+    private static int shade(int color, float factor) {
+        return color & 0xff000000 | (int) (((color >>> 16) & 255) * factor) << 16
+                | (int) (((color >>> 8) & 255) * factor) << 8 | (int) ((color & 255) * factor);
+    }
+
+    private record Context(Vec3d camera, Frustum frustum, double far, double partial, float daylight) {
+        float fade(Vec3d point) { return fadeDistance(point.distanceTo(camera)); }
+        float fadeDistance(double distance) {
+            return (float) Math.clamp((far - distance) / (far * .22), 0, 1);
+        }
+        boolean visible(Vec3d a, Vec3d b, double radius) {
+            if (frustum == null) return true;
+            return frustum.isVisible(new AABB(Math.min(a.x(), b.x()) - radius, Math.min(a.y(), b.y()) - radius,
+                    Math.min(a.z(), b.z()) - radius, Math.max(a.x(), b.x()) + radius,
+                    Math.max(a.y(), b.y()) + radius, Math.max(a.z(), b.z()) + radius));
+        }
+        boolean visible(Vec3d a, Vec3d b, Vec3d c, Vec3d d) {
+            if (frustum == null) return true;
+            return frustum.isVisible(new AABB(Math.min(Math.min(a.x(), b.x()), Math.min(c.x(), d.x())),
+                    Math.min(Math.min(a.y(), b.y()), Math.min(c.y(), d.y())),
+                    Math.min(Math.min(a.z(), b.z()), Math.min(c.z(), d.z())),
+                    Math.max(Math.max(a.x(), b.x()), Math.max(c.x(), d.x())),
+                    Math.max(Math.max(a.y(), b.y()), Math.max(c.y(), d.y())),
+                    Math.max(Math.max(a.z(), b.z()), Math.max(c.z(), d.z()))));
+        }
+    }
+    private record Quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int ca, int cb, int cc, int cd,
+                        double distanceSquared, AmbientQuad.Material material, int frame) { }
+
+    private static final class Transform {
+        final Vec3d origin;
+        final double cy, sy, cp, sp, cb, sb, scale;
+        Transform(Vec3d origin, double yaw, double pitch, double bank, double scale) {
+            this.origin = origin; this.scale = scale;
+            cy = Math.cos(yaw); sy = Math.sin(yaw); cp = Math.cos(pitch); sp = Math.sin(pitch);
+            cb = Math.cos(bank); sb = Math.sin(bank);
+        }
+        Vec3d point(double[] vertex) { return point(vertex[0], vertex[1], vertex[2]); }
+        Vec3d point(double x, double y, double z) {
+            double by = y * cb - z * sb, bz = y * sb + z * cb;
+            double px = x * cp - by * sp, py = x * sp + by * cp;
+            return origin.add((px * cy - bz * sy) * scale, py * scale, (px * sy + bz * cy) * scale);
+        }
+    }
+
+    static final class Packed {
+        private final float[] positions;
+        private final int[] colors;
+        private final float[] uv;
+        Packed(float[] positions, int[] colors) {
+            this(positions, colors, defaultUv(colors.length));
+        }
+        Packed(float[] positions, int[] colors, float[] uv) { this.positions = positions; this.colors = colors; this.uv = uv; }
+        private static float[] defaultUv(int count) {
+            float[] uv = new float[count * 2];
+            for (int i = 0; i < count; i++) {
+                uv[i * 2] = MaterialAtlas.u(AmbientQuad.Material.PLAIN, i % 3 == 1 ? 1 : 0);
+                uv[i * 2 + 1] = MaterialAtlas.v(AmbientQuad.Material.PLAIN, i % 3 == 2 ? 1 : 0);
+            }
+            return uv;
+        }
+        int vertexCount() { return colors.length; }
+        void emit(VertexConsumer buffer) {
+            for (int i = 0; i < colors.length; i++) {
+                buffer.addVertex(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+                        .setColor(colors[i]).setUv(uv[i * 2], uv[i * 2 + 1]);
+            }
+        }
+        void emitLod(VertexConsumer buffer, org.joml.Matrix4fc projection) {
+            for (int i = 0; i < colors.length; i++) {
+                float x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+                float clipZ = projection.m02() * x + projection.m12() * y + projection.m22() * z + projection.m32();
+                float clipW = projection.m03() * x + projection.m13() * y + projection.m23() * z + projection.m33();
+                buffer.addVertex(x, y, z).setColor(colors[i]).setUv(uv[i * 2], uv[i * 2 + 1]).setUv3(clipZ, clipW);
+            }
+        }
+        void emitIrisParticle(VertexConsumer buffer) {
+            for (int i = 0; i < colors.length; i++) {
+                buffer.addVertex(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+                        .setColor(colors[i]).setUv(uv[i * 2], uv[i * 2 + 1]).setUv2(240, 240);
+            }
+        }
+        void emitIrisEntity(VertexConsumer buffer) {
+            for (int triangle = 0; triangle + 2 < colors.length; triangle += 3) {
+                int offset = triangle * 3;
+                double ax = positions[offset + 3] - positions[offset];
+                double ay = positions[offset + 4] - positions[offset + 1];
+                double az = positions[offset + 5] - positions[offset + 2];
+                double bx = positions[offset + 6] - positions[offset];
+                double by = positions[offset + 7] - positions[offset + 1];
+                double bz = positions[offset + 8] - positions[offset + 2];
+                double nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+                double length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                if (length > 1e-12 && Double.isFinite(length)) { nx /= length; ny /= length; nz /= length; }
+                else { nx = 0; ny = 1; nz = 0; }
+                for (int corner = 0; corner < 3; corner++) {
+                    int vertex = triangle + corner;
+                    // The same atlas UVs are used on vanilla and Iris, with finite PBR tangents.
+                    buffer.addVertex(positions[vertex * 3], positions[vertex * 3 + 1], positions[vertex * 3 + 2])
+                            .setColor(colors[vertex]).setUv(uv[vertex * 2], uv[vertex * 2 + 1])
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setUv2(240, 240)
+                            .setNormal((float) nx, (float) ny, (float) nz);
+                }
+            }
+        }
+    }
+
+    private static final class Builder {
+        final int maximum;
+        float[] positions = new float[768];
+        float[] uv = new float[512];
+        int[] colors = new int[256];
+        AmbientQuad.Material material = AmbientQuad.Material.PLAIN;
+        int size;
+        Builder(int maximum) { this.maximum = maximum; }
+        void triangle(Vec3d a, Vec3d b, Vec3d c, int color, Vec3d camera) {
+            triangle(a, b, c, color, color, color, camera);
+        }
+        void triangle(Vec3d a, Vec3d b, Vec3d c, int ca, int cb, int cc, Vec3d camera) {
+            triangle(a, b, c, ca, cb, cc, camera, material, 0, 0, 0, 1, 0, 0, 1);
+        }
+        void quad(Quad q, Vec3d camera) {
+            triangle(q.a, q.b, q.c, q.ca, q.cb, q.cc, camera, q.material, q.frame, 0, 0, 1, 0, 1, 1);
+            triangle(q.a, q.c, q.d, q.ca, q.cc, q.cd, camera, q.material, q.frame, 0, 0, 1, 1, 0, 1);
+        }
+        void triangle(Vec3d a, Vec3d b, Vec3d c, int ca, int cb, int cc, Vec3d camera,
+                      AmbientQuad.Material material, int frame, float au, float av, float bu, float bv, float cu, float cv) {
+            if (size + 3 > maximum || !finite(a, b, c)) return;
+            ensure(size + 3);
+            vertex(a, ca, camera, material, frame, au, av); vertex(b, cb, camera, material, frame, bu, bv); vertex(c, cc, camera, material, frame, cu, cv);
+        }
+        private void ensure(int needed) {
+            if (needed <= colors.length) return;
+            int capacity = Math.min(maximum, Math.max(needed, colors.length * 2));
+            colors = Arrays.copyOf(colors, capacity); positions = Arrays.copyOf(positions, capacity * 3);
+            uv = Arrays.copyOf(uv, capacity * 2);
+        }
+        private void vertex(Vec3d p, int color, Vec3d camera, AmbientQuad.Material material, int frame, float u, float v) {
+            positions[size * 3] = (float) (p.x() - camera.x());
+            positions[size * 3 + 1] = (float) (p.y() - camera.y());
+            positions[size * 3 + 2] = (float) (p.z() - camera.z());
+            uv[size * 2] = MaterialAtlas.u(material, frame, u); uv[size * 2 + 1] = MaterialAtlas.v(material, frame, v);
+            colors[size++] = color;
+        }
+        Packed finish() { return new Packed(Arrays.copyOf(positions, size * 3), Arrays.copyOf(colors, size), Arrays.copyOf(uv, size * 2)); }
+    }
+}

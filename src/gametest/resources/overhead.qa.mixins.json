@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.overhead.qa.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ProfileWorldRenderMixin", "ProfileGeometryMixin", "FixedIrisTimerMixin", "ProfileFramerateMixin"],
+  "injectors": {"defaultRequire": 1}
+}

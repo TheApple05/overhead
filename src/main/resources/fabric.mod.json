@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "overhead",
+  "version": "${version}",
+  "name": "Overhead",
+  "description": "A living sky and world: local birds, contrails, meteors, rainbows, auroras, shoreline waves, wildlife and weather details.",
+  "environment": "client",
+  "mixins": ["overhead.client.mixins.json", "overhead.lod.mixins.json"],
+  "entrypoints": {
+    "client": ["dev.overhead.OverheadClient"],
+    "modmenu": ["dev.overhead.config.OverheadModMenu"]
+  },
+  "license": ["MIT", "LGPL-3.0-or-later", "CC0-1.0"],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.161.0"
+  },
+  "suggests": { "modmenu": ">=21.0.0", "packed_packs": "*" }
+}

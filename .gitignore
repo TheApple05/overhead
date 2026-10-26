@@ -1,0 +1,25 @@
+# Local runtimes, dependencies, game state and private evidence are never published.
+/.gradle/
+/.tools/
+/.local/
+/build/
+/run/
+/runs/
+/logs/
+/.idea/
+*.log
+*.iml
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+
+# Historical QA documentation stays local. Public docs are a separate reviewed tree.
+/docs/*
+!/docs/public/
+!/docs/data/
+/docs/data/*
+!/docs/data/arrow-assets.json
+!/docs/data/cloud-source.json

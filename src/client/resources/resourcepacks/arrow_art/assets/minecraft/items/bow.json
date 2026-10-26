@@ -1,0 +1,1060 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:using_item",
+    "on_false": {
+      "type": "minecraft:condition",
+      "property": "minecraft:component",
+      "predicate": "minecraft:enchantments",
+      "value": [
+        {
+          "enchantments": "minecraft:flame"
+        }
+      ],
+      "on_true": {
+        "type": "minecraft:model",
+        "model": "minecraft:item/bow/bow_flame"
+      },
+      "on_false": {
+        "type": "minecraft:model",
+        "model": "minecraft:item/bow/bow"
+      }
+    },
+    "on_true": {
+      "type": "minecraft:select",
+      "property": "minecraft:display_context",
+      "cases": [
+        {
+          "when": [
+            "firstperson_righthand",
+            "thirdperson_righthand",
+            "gui",
+            "head",
+            "ground",
+            "fixed"
+          ],
+          "model": {
+            "type": "minecraft:select",
+            "property": "overhead:arrow_charge_type",
+            "cases": [
+              {
+                "when": "minecraft:arrow",
+                "model": {
+                  "type": "minecraft:condition",
+                  "property": "minecraft:component",
+                  "predicate": "minecraft:enchantments",
+                  "value": [
+                    {
+                      "enchantments": "flame"
+                    }
+                  ],
+                  "on_true": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_pulling_1_right"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_flame_pulling_2_right"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_0_right"
+                        }
+                      ]
+                    }
+                  },
+                  "on_false": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_pulling_1_right"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_pulling_2_right"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_0_right"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "when": "minecraft:spectral_arrow",
+                "model": {
+                  "type": "minecraft:condition",
+                  "property": "minecraft:component",
+                  "predicate": "minecraft:enchantments",
+                  "value": [
+                    {
+                      "enchantments": "flame"
+                    }
+                  ],
+                  "on_true": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_spectral_pulling_1_right"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_spectral_flame_pulling_2_right"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_spectral_pulling_0_right"
+                        }
+                      ]
+                    }
+                  },
+                  "on_false": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_spectral_pulling_1_right"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_spectral_pulling_2_right"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_spectral_pulling_0_right"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "when": "minecraft:tipped_arrow",
+                "model": {
+                  "type": "minecraft:condition",
+                  "property": "minecraft:component",
+                  "predicate": "minecraft:enchantments",
+                  "value": [
+                    {
+                      "enchantments": "flame"
+                    }
+                  ],
+                  "on_true": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_tipped_pulling_1_right",
+                              "tints": [
+                                {
+                                  "type": "overhead:arrow_projectile",
+                                  "default": -13083194
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_tipped_flame_pulling_2_right",
+                              "tints": [
+                                {
+                                  "type": "overhead:arrow_projectile",
+                                  "default": -13083194
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_tipped_pulling_0_right",
+                          "tints": [
+                            {
+                              "type": "overhead:arrow_projectile",
+                              "default": -13083194
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "on_false": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_tipped_pulling_1_right",
+                              "tints": [
+                                {
+                                  "type": "overhead:arrow_projectile",
+                                  "default": -13083194
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_tipped_pulling_2_right",
+                              "tints": [
+                                {
+                                  "type": "overhead:arrow_projectile",
+                                  "default": -13083194
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_tipped_pulling_0_right",
+                          "tints": [
+                            {
+                              "type": "overhead:arrow_projectile",
+                              "default": -13083194
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:condition",
+              "property": "minecraft:component",
+              "predicate": "minecraft:enchantments",
+              "value": [
+                {
+                  "enchantments": "minecraft:flame"
+                }
+              ],
+              "on_true": {
+                "type": "minecraft:range_dispatch",
+                "property": "minecraft:use_duration",
+                "scale": 0.05,
+                "entries": [
+                  {
+                    "threshold": 0.65,
+                    "model": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_1"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_1_right"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "threshold": 0.9,
+                    "model": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_2"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_flame_pulling_2_right"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fallback": {
+                  "type": "minecraft:composite",
+                  "models": [
+                    {
+                      "type": "minecraft:model",
+                      "model": "minecraft:item/bow/bow_pulling_0"
+                    },
+                    {
+                      "type": "minecraft:model",
+                      "model": "minecraft:item/bow/arrow_pulling_0_right"
+                    }
+                  ]
+                }
+              },
+              "on_false": {
+                "type": "minecraft:range_dispatch",
+                "property": "minecraft:use_duration",
+                "scale": 0.05,
+                "entries": [
+                  {
+                    "threshold": 0.65,
+                    "model": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_1"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_1_right"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "threshold": 0.9,
+                    "model": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_2"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_2_right"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fallback": {
+                  "type": "minecraft:composite",
+                  "models": [
+                    {
+                      "type": "minecraft:model",
+                      "model": "minecraft:item/bow/bow_pulling_0"
+                    },
+                    {
+                      "type": "minecraft:model",
+                      "model": "minecraft:item/bow/arrow_pulling_0_right"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "when": [
+            "firstperson_lefthand",
+            "thirdperson_lefthand"
+          ],
+          "model": {
+            "type": "minecraft:select",
+            "property": "overhead:arrow_charge_type",
+            "cases": [
+              {
+                "when": "minecraft:arrow",
+                "model": {
+                  "type": "minecraft:condition",
+                  "property": "minecraft:component",
+                  "predicate": "minecraft:enchantments",
+                  "value": [
+                    {
+                      "enchantments": "flame"
+                    }
+                  ],
+                  "on_true": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_pulling_1_left"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_flame_pulling_2_left"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_0_left"
+                        }
+                      ]
+                    }
+                  },
+                  "on_false": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_pulling_1_left"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_pulling_2_left"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_0_left"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "when": "minecraft:spectral_arrow",
+                "model": {
+                  "type": "minecraft:condition",
+                  "property": "minecraft:component",
+                  "predicate": "minecraft:enchantments",
+                  "value": [
+                    {
+                      "enchantments": "flame"
+                    }
+                  ],
+                  "on_true": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_spectral_pulling_1_left"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_spectral_flame_pulling_2_left"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_spectral_pulling_0_left"
+                        }
+                      ]
+                    }
+                  },
+                  "on_false": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_spectral_pulling_1_left"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_spectral_pulling_2_left"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_spectral_pulling_0_left"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "when": "minecraft:tipped_arrow",
+                "model": {
+                  "type": "minecraft:condition",
+                  "property": "minecraft:component",
+                  "predicate": "minecraft:enchantments",
+                  "value": [
+                    {
+                      "enchantments": "flame"
+                    }
+                  ],
+                  "on_true": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_tipped_pulling_1_left",
+                              "tints": [
+                                {
+                                  "type": "overhead:arrow_projectile",
+                                  "default": -13083194
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_tipped_flame_pulling_2_left",
+                              "tints": [
+                                {
+                                  "type": "overhead:arrow_projectile",
+                                  "default": -13083194
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_tipped_pulling_0_left",
+                          "tints": [
+                            {
+                              "type": "overhead:arrow_projectile",
+                              "default": -13083194
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "on_false": {
+                    "type": "minecraft:range_dispatch",
+                    "property": "minecraft:use_duration",
+                    "scale": 0.05,
+                    "entries": [
+                      {
+                        "threshold": 0.65,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_1"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_tipped_pulling_1_left",
+                              "tints": [
+                                {
+                                  "type": "overhead:arrow_projectile",
+                                  "default": -13083194
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "threshold": 0.9,
+                        "model": {
+                          "type": "minecraft:composite",
+                          "models": [
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/bow_pulling_2"
+                            },
+                            {
+                              "type": "minecraft:model",
+                              "model": "minecraft:item/bow/arrow_tipped_pulling_2_left",
+                              "tints": [
+                                {
+                                  "type": "overhead:arrow_projectile",
+                                  "default": -13083194
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "fallback": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_0"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_tipped_pulling_0_left",
+                          "tints": [
+                            {
+                              "type": "overhead:arrow_projectile",
+                              "default": -13083194
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:condition",
+              "property": "minecraft:component",
+              "predicate": "minecraft:enchantments",
+              "value": [
+                {
+                  "enchantments": "minecraft:flame"
+                }
+              ],
+              "on_true": {
+                "type": "minecraft:range_dispatch",
+                "property": "minecraft:use_duration",
+                "scale": 0.05,
+                "entries": [
+                  {
+                    "threshold": 0.65,
+                    "model": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_1"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_1_left"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "threshold": 0.9,
+                    "model": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_2"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_flame_pulling_2_left"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fallback": {
+                  "type": "minecraft:composite",
+                  "models": [
+                    {
+                      "type": "minecraft:model",
+                      "model": "minecraft:item/bow/bow_pulling_0"
+                    },
+                    {
+                      "type": "minecraft:model",
+                      "model": "minecraft:item/bow/arrow_pulling_0_left"
+                    }
+                  ]
+                }
+              },
+              "on_false": {
+                "type": "minecraft:range_dispatch",
+                "property": "minecraft:use_duration",
+                "scale": 0.05,
+                "entries": [
+                  {
+                    "threshold": 0.65,
+                    "model": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_1"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_1_left"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "threshold": 0.9,
+                    "model": {
+                      "type": "minecraft:composite",
+                      "models": [
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/bow_pulling_2"
+                        },
+                        {
+                          "type": "minecraft:model",
+                          "model": "minecraft:item/bow/arrow_pulling_2_left"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fallback": {
+                  "type": "minecraft:composite",
+                  "models": [
+                    {
+                      "type": "minecraft:model",
+                      "model": "minecraft:item/bow/bow_pulling_0"
+                    },
+                    {
+                      "type": "minecraft:model",
+                      "model": "minecraft:item/bow/arrow_pulling_0_left"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

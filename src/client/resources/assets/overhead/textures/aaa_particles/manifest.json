@@ -1,0 +1,84 @@
+{
+  "repository": "https://github.com/ChloePrime/AAA-Particles-World",
+  "commit": "dda9af0afc60f03ce9228bc1b0246d3e1eccc5d3",
+  "author": "ChloePrime",
+  "copyright": "Copyright (c) 2024-present ChloePrime",
+  "license": {
+    "spdx": "MIT",
+    "sourcePath": "LICENSE",
+    "sourceUrl": "https://raw.githubusercontent.com/ChloePrime/AAA-Particles-World/dda9af0afc60f03ce9228bc1b0246d3e1eccc5d3/LICENSE",
+    "sha256": "0239d1be1dc220ab419eb89fd19cc63d411f1dd5fef0ce0edd33bee75174102f",
+    "packagedPath": "META-INF/licenses/aaa-particles-world.txt"
+  },
+  "copyrightNotice": {
+    "sourcePath": "COPYRIGHT.txt",
+    "sourceUrl": "https://raw.githubusercontent.com/ChloePrime/AAA-Particles-World/dda9af0afc60f03ce9228bc1b0246d3e1eccc5d3/COPYRIGHT.txt",
+    "sha256": "3086c9109541d4b2777da485b2403f2765377e0d63f6b700463fb85e7ba66600",
+    "packagedPath": "META-INF/licenses/aaa-particles-world-copyright.txt"
+  },
+  "sourceFilesModified": false,
+  "atlasAdaptation": "LANCZOS downsampling to fit 62x62, centered in transparent 64x64 tiles. Original RGBA colors and alpha are used; no black-background alpha conversion, recoloring, or painting.",
+  "atlas": {
+    "size": 1024,
+    "tileSize": 64,
+    "columns": 16,
+    "minimumTransparentPadding": 1,
+    "originalMaterialSlots": 15
+  },
+  "files": [
+    {
+      "material": "AAA_HALO",
+      "frame": 0,
+      "slot": 64,
+      "filename": "particle_soft.png",
+      "sourcePath": "common/src/main/resources/assets/aaa_particles_world/effeks/lightning/Texture/Particle_Soft.png",
+      "sourceUrl": "https://raw.githubusercontent.com/ChloePrime/AAA-Particles-World/dda9af0afc60f03ce9228bc1b0246d3e1eccc5d3/common/src/main/resources/assets/aaa_particles_world/effeks/lightning/Texture/Particle_Soft.png",
+      "sha256": "4ca7a78d083fba033f93cb9e381bc8882095a25d0f2df52d1235f80ea0277ccc",
+      "sourceSize": [
+        128,
+        128
+      ],
+      "atlasTile": [
+        0,
+        4
+      ],
+      "resampling": "LANCZOS",
+      "targetSize": [
+        62,
+        62
+      ],
+      "alphaMode": "preserve-source-alpha",
+      "tileOffset": [
+        1,
+        1
+      ]
+    },
+    {
+      "material": "AAA_SPARK",
+      "frame": 0,
+      "slot": 65,
+      "filename": "star.png",
+      "sourcePath": "common/src/main/resources/assets/aaa_particles_world/effeks/loot_beam/loot_beam/star.png",
+      "sourceUrl": "https://raw.githubusercontent.com/ChloePrime/AAA-Particles-World/dda9af0afc60f03ce9228bc1b0246d3e1eccc5d3/common/src/main/resources/assets/aaa_particles_world/effeks/loot_beam/loot_beam/star.png",
+      "sha256": "dd28e0d5553238d87ffea02570b7e41afcd00d2dca2ab13ca5ab58e34841550e",
+      "sourceSize": [
+        256,
+        256
+      ],
+      "atlasTile": [
+        1,
+        4
+      ],
+      "resampling": "LANCZOS",
+      "targetSize": [
+        62,
+        62
+      ],
+      "alphaMode": "preserve-source-alpha",
+      "tileOffset": [
+        1,
+        1
+      ]
+    }
+  ]
+}

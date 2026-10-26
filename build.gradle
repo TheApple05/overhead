@@ -1,0 +1,172 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17.21'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = 'overhead' }
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        overhead {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+    runs {
+        client {
+            client()
+            runDir 'run'
+            vmArg '-Doverhead.debug=true'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    compileOnly 'com.terraformersmc:modmenu:21.0.0'
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Native client integration tests are a separate mod and never enter the release JAR.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'overhead-qa'
+        enableGameTests = false
+        enableClientGameTests = true
+        clearRunDirectory = false
+    }
+}
+def qaProfile = providers.gradleProperty('qaProfile').getOrElse('vanilla')
+def qaBackend = providers.gradleProperty('qaBackend').getOrElse('OPENGL')
+def qaWidth = providers.gradleProperty('qaWidth').getOrElse('1920')
+def qaHeight = providers.gradleProperty('qaHeight').getOrElse('1080')
+def qaSuffix = qaHeight == '1080' ? '' : "-${qaHeight}"
+loom.runs.clientGameTest {
+    vmArg '-Xms1G'
+    vmArg "-Xmx${providers.gradleProperty('qaHeap').getOrElse('8G')}"
+    runDir "build/run/qa-${qaProfile}-${qaBackend.toLowerCase()}${qaSuffix}"
+    vmArg '-Doverhead.debug=true'
+    vmArg "-Doverhead.qa.profile=${qaProfile}"
+    vmArg "-Doverhead.qa.backend=${qaBackend}"
+    vmArg "-Doverhead.qa.soakTicks=${providers.gradleProperty('qaSoakTicks').getOrElse('400')}"
+    vmArg "-Doverhead.qa.measure=${providers.gradleProperty('qaMeasure').getOrElse('false')}"
+    vmArg "-Doverhead.qa.extended=${providers.gradleProperty('qaExtended').getOrElse('false')}"
+    vmArg "-Doverhead.qa.shaderPack=${providers.gradleProperty('qaShaderPack').getOrElse('')}"
+    vmArg "-Doverhead.qa.events=${providers.gradleProperty('qaEvents').getOrElse('false')}"
+    vmArg "-Doverhead.qa.waves=${providers.gradleProperty('qaWaves').getOrElse('false')}"
+    vmArg "-Doverhead.qa.swarm=${providers.gradleProperty('qaSwarm').getOrElse('false')}"
+    vmArg "-Doverhead.qa.clouds=${providers.gradleProperty('qaClouds').getOrElse('false')}"
+    vmArg "-Doverhead.qa.lod=${providers.gradleProperty('qaLod').getOrElse('false')}"
+    vmArg "-Doverhead.qa.lighting=${providers.gradleProperty('qaLighting').getOrElse('false')}"
+    vmArg "-Doverhead.qa.lightingTopOnly=${providers.gradleProperty('qaLightingTopOnly').getOrElse('false')}"
+    vmArg "-Doverhead.qa.vivid=${providers.gradleProperty('qaVivid').getOrElse('false')}"
+    vmArg "-Doverhead.qa.particular=${providers.gradleProperty('qaParticular').getOrElse('false')}"
+    vmArg "-Doverhead.qa.arrows=${providers.gradleProperty('qaArrows').getOrElse('false')}"
+    vmArg "-Doverhead.qa.interactionsOnly=${providers.gradleProperty('qaInteractionsOnly').getOrElse('false')}"
+    vmArg "-Doverhead.qa.livingOcean=${providers.gradleProperty('qaLivingOcean').getOrElse('false')}"
+    vmArg "-Doverhead.qa.earlyOcean=${providers.gradleProperty('qaEarlyOcean').getOrElse('false')}"
+    vmArg "-Doverhead.qa.earlyOceanRepeats=${providers.gradleProperty('qaEarlyOceanRepeats').getOrElse('2')}"
+    vmArg "-Doverhead.qa.uncapped=${providers.gradleProperty('qaUncapped').getOrElse('false')}"
+    vmArg "-Doverhead.qa.evidenceJar=${providers.gradleProperty('qaEvidenceJar').getOrElse('')}"
+    vmArg "-Doverhead.qa.oceanBaselineJar=${providers.gradleProperty('qaOceanBaselineJar').getOrElse('')}"
+    vmArg "-Doverhead.qa.videoEncoder=${providers.gradleProperty('qaVideoEncoder').getOrElse('')}"
+    vmArg "-Doverhead.qa.oceanOriginX=${providers.gradleProperty('qaOceanOriginX').getOrElse('0')}"
+    vmArg "-Doverhead.qa.oceanOriginZ=${providers.gradleProperty('qaOceanOriginZ').getOrElse('0')}"
+    vmArg "-Doverhead.qa.output=${file("build/reports/visual/${qaProfile}-${qaBackend.toLowerCase()}${qaSuffix}").absolutePath}"
+    programArg '--graphicsBackend'
+    programArg qaBackend
+    programArg '--width'
+    programArg qaWidth
+    programArg '--height'
+    programArg qaHeight
+}
+if (qaProfile == 'sodium' || qaProfile.startsWith('sodium-')) {
+    if (!file('.tools/sodium.jar').exists()) throw new GradleException('Place the compatible Sodium JAR at .tools/sodium.jar for this opt-in QA profile.')
+    dependencies { gametestRuntimeOnly files('.tools/sodium.jar') }
+}
+// Read companion JARs from an explicitly selected instance; worlds/configs stay isolated.
+def qaModsDir = providers.gradleProperty('qaModsDir').orNull
+if (qaModsDir != null) {
+    def companionDir = file(qaModsDir)
+    if (!companionDir.isDirectory()) throw new GradleException("Missing QA mods directory: ${companionDir}")
+    def companions = fileTree(companionDir).matching { include '*.jar' }.files.findAll { candidate ->
+        new java.util.zip.ZipFile(candidate).withCloseable { zip ->
+            def entry = zip.getEntry('fabric.mod.json')
+            if (entry == null) return true
+            def metadata = zip.getInputStream(entry).withCloseable { stream -> new groovy.json.JsonSlurper().parse(stream) }
+            return !(metadata.id in ['overhead', 'fabric-api', 'fabricloader'])
+        }
+    }
+    dependencies { gametestRuntimeOnly files(companions) }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+
+tasks.withType(JavaCompile).configureEach { options.release = 25 }
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+test { useJUnitPlatform() }
+sourceSets.test.compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+jar { from('LICENSE') { rename { "${it}_${project.base.archivesName.get()}" } } }
+tasks.named('sourcesJar') {
+    from('LICENSE') { rename { "${it}_${project.base.archivesName.get()}" } }
+}
+
+def publicationSpec = new groovy.json.JsonSlurper().parse(file('publication-manifest.json'))
+def approvedPublicationFiles = [:]
+tasks.register('checkPublication', Exec) {
+    workingDir projectDir
+    def python = providers.gradleProperty('publicationPython')
+            .orElse(providers.environmentVariable('OVERHEAD_PYTHON')).getOrElse('python')
+    commandLine python, 'tools/check_publish.py', '--tree', '--file-list', 'build/publication-files.json'
+}
+
+tasks.register('sourceDistribution', Zip) {
+    dependsOn tasks.named('checkPublication')
+    archiveFileName = "overhead-${project.version}-project.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    includeEmptyDirs = false
+    doFirst {
+        approvedPublicationFiles.clear()
+        approvedPublicationFiles.putAll(new groovy.json.JsonSlurper().parse(file('build/publication-files.json')).files)
+    }
+    from(projectDir) {
+        include publicationSpec.files
+        include publicationSpec.trees.collect { "${it}/**" }
+        exclude publicationSpec.exclude
+        eachFile { detail ->
+            def expected = approvedPublicationFiles[detail.path]
+            if (expected == null) {
+                detail.exclude()
+            } else {
+                def actual = java.security.MessageDigest.getInstance('SHA-256').digest(detail.file.bytes).encodeHex().toString()
+                if (actual != expected) throw new GradleException("Publication source changed after verification: ${detail.path}")
+            }
+        }
+    }
+}

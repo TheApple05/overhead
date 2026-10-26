@@ -1,0 +1,21 @@
+{
+  "small_call": {
+    "subtitle": "subtitles.overhead.small_call",
+    "sounds": [
+      { "name": "overhead:birds/small_1", "attenuation_distance": 120 },
+      { "name": "overhead:birds/small_2", "attenuation_distance": 120 },
+      { "name": "overhead:birds/small_3", "attenuation_distance": 120 }
+    ]
+  },
+  "gull_call": {
+    "subtitle": "subtitles.overhead.gull_call",
+    "sounds": [
+      { "name": "overhead:birds/gull_1", "attenuation_distance": 160 },
+      { "name": "overhead:birds/gull_2", "attenuation_distance": 160 }
+    ]
+  },
+  "raptor_call": {
+    "subtitle": "subtitles.overhead.raptor_call",
+    "sounds": [{ "name": "overhead:birds/raptor_1", "attenuation_distance": 160 }]
+  }
+}

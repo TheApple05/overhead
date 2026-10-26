@@ -1,0 +1,10 @@
+Overhead cloud lighting adapts the top-down occupied-column thickness and one-cell
+air-gap decay in SFCR CloudData.buildMesh, together with thickness-based dimming
+in Renderer.rebuildCloudMesh.
+Source: https://github.com/Rivmun/SuperFancyCloudsRefabricated
+Revision: 0f7e42a8ea350b6f177b33ec1511656a49ede07e (v1.x)
+Files: src/main/java/com/rimo/sfcr/core/CloudData.java and Renderer.java
+Copyright (c) 2023 Rivmun. License: MIT, full text in sfcr.txt.
+Overhead converts thickness to physical world blocks, caps shading at 32 blocks,
+and interpolates matching shared-corner values on its own closed cloud exterior.
+No bitmap art, upstream renderer, packet, seed, server, world or shader code is copied.

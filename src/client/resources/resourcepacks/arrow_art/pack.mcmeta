@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "Overhead: detailed bows and true arrow colors",
+    "min_format": [
+      97,
+      1
+    ],
+    "max_format": [
+      97,
+      1
+    ]
+  }
+}

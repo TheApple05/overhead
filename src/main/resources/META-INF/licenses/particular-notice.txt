@@ -1,0 +1,28 @@
+Particular sprite assets used by Overhead
+
+Copyright (c) 2025 Leclowndu93150
+Upstream credits: Leclowndu93150, and Chai the goat for the original Particular mod.
+Source: https://github.com/Leclowndu93150/Particular
+Revision: 1956ec508e0e4829c02703d6ba3cd65a3f7549e1
+License: GNU Lesser General Public License version 3 or, at your option, any later version.
+The exact upstream license, including the GNU GPL it incorporates, accompanies
+this notice as META-INF/licenses/particular.txt.
+
+Overhead includes 46 unchanged PNG sprite sources for water ripples, water splash,
+splash foam, fireflies, oak leaves, birch leaves, spruce leaves and mangrove leaves.
+Their source paths, pinned URLs and SHA-256 hashes are recorded in
+assets/overhead/textures/particular/manifest.json. Unmodified originals are in
+assets/overhead/textures/particular/ in the same mod JAR and source project.
+
+Modifications: Overhead's atlas generator scales those sprites with nearest-neighbor
+integer scaling and centers them in transparent tiles in
+assets/overhead/textures/misc/materials.png. It does not repaint or recolor the
+source sprites. These imported and adapted image portions remain licensed under
+LGPL-3.0-or-later. Overhead's original art and code retain their respective licenses;
+the project's MIT notice does not replace the license on these upstream images.
+
+The complete source project contains the original images, the provenance manifest,
+tools/import_particular_assets.py and tools/generate_materials.py so users can
+modify the images and rebuild the combined atlas. The resource paths can also be
+overridden by a Minecraft resource pack. No upstream Particular Java code is copied
+into this integration and Particular is not required as a runtime dependency.

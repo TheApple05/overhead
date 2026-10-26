@@ -1,0 +1,541 @@
+package dev.overhead.environment;
+
+import dev.overhead.render.AmbientQuad;
+import dev.overhead.scene.Observation;
+import dev.overhead.scene.SceneSettings;
+import dev.overhead.scene.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Loaded-world visual habitats, not scheduled spawn events. The same world-positioned cells
+ * own wildlife, plankton, currents and surface light when revisited. No entities, seed access,
+ * chunk requests, block changes or server state. Every emitted volume is checked this tick.
+ */
+public final class BioluminescentSwarm {
+    public static final int MAX_BLOCK_READS = 768;
+    public static final int MAX_QUADS = 2048;
+    static final int SEARCH_READS = 24;
+    private static final double TAU = Math.PI * 2;
+    private static final double MAX_DISTANCE = 144;
+    private final List<Animal> animals = new ArrayList<>();
+    private final LinkedHashMap<OceanHabitatLayout.Cell, Habitat> habitats = new LinkedHashMap<>();
+    private final Map<OceanHabitatLayout.Cell, Long> attempted = new HashMap<>();
+    private final Map<BlockPos, BlockState> blocks = new HashMap<>();
+    private final Map<Long, LevelChunk> chunks = new HashMap<>();
+    private ClientLevel level;
+    private Observation observation;
+    private SceneSettings settings;
+    private Vec3d previousCamera;
+    private Vec3d wind = Vec3d.ZERO;
+    private List<AmbientQuad> snapshot = List.of();
+    private List<VisibleAnimal> visibleAnimals = List.of();
+    private List<VisibleEffect> visibleEffects = List.of();
+    private long ticks;
+    private int reads, readLimit, searchCursor;
+    private int planktonQuads, currentQuads, surfaceQuads;
+    private boolean previewMode;
+
+    public record VisibleAnimal(long id, Vec3d center, double radius, boolean jelly, int firstQuad, int quadCount) { }
+    public record VisibleEffect(String kind, Vec3d center, double radius, int firstQuad, int quadCount) { }
+    public record CoverageStats(int habitatCells, int visibleAnimals, int planktonQuads, int currentQuads,
+                                int surfaceQuads, int blockReads, int readBudget, int quadBudget) { }
+    private record Habitat(OceanHabitatLayout.Cell cell, Vec3d anchor, int surface, long born) { }
+    private static final class School {
+        final Vec3d anchor;
+        final double phase;
+        final long born, id;
+        final int lifetime;
+        final boolean preview;
+        School(Vec3d anchor, double phase, long born, int lifetime, boolean preview, long id) {
+            this.anchor = anchor; this.phase = phase; this.born = born; this.id = id;
+            this.lifetime = lifetime; this.preview = preview;
+        }
+    }
+    private static final class Animal {
+        final School school;
+        final Vec3d anchor;
+        final long id;
+        final double phase, offset, size;
+        final boolean jelly;
+        final int color;
+        Vec3d position;
+        double yaw;
+        List<AmbientQuad> previousMesh = List.of();
+        long emittedAt = -2;
+        Animal(School school, int index, boolean jelly, double size) {
+            this.school = school; this.id = OceanHabitatLayout.mix(school.id + index);
+            this.anchor = school.preview ? school.anchor : school.anchor.add(0,-(index%3)*2.75,0);
+            this.phase = index * 2.399963229728653;
+            this.offset = (.15 + .35 * Math.sqrt((index % 24 + .5) / 24.0)) * (school.preview ? 3.2 : 2.8);
+            this.jelly = jelly; this.size = size;
+            this.color = new int[]{0x48f5d5, 0x58d8ff, 0x8eb3ff, 0x79ffae, 0xe6a3ff, 0x4de8ed}[Math.floorMod(index + (int)school.id, 6)];
+            this.position = positionAt(anchor, school.phase, phase, offset, 0, jelly, Vec3d.ZERO);
+        }
+    }
+    public List<AmbientQuad> snapshot() { return snapshot; }
+    public List<VisibleAnimal> visibleAnimals() { return visibleAnimals; }
+    public List<VisibleEffect> visibleEffects() { return visibleEffects; }
+    public CoverageStats coverageStats() {
+        return new CoverageStats(habitats.size(), visibleAnimals.size(), planktonQuads, currentQuads,
+                surfaceQuads, reads, readLimit, MAX_QUADS);
+    }
+    public int activeAnimals() { return animals.size(); }
+    public int lastBlockReads() { return reads; }
+    public void clear() {
+        animals.clear(); habitats.clear(); attempted.clear(); blocks.clear(); chunks.clear();
+        emptySnapshot(); level = null; previousCamera = null; observation = null; settings = null;
+        ticks = 0; reads = 0; readLimit = 0; searchCursor = 0; wind = Vec3d.ZERO; previewMode = false;
+    }
+    private void emptySnapshot() {
+        snapshot = List.of(); visibleAnimals = List.of(); visibleEffects = List.of();
+        planktonQuads = 0; currentQuads = 0; surfaceQuads = 0;
+    }
+    public void tick(Minecraft minecraft, Observation observed, SceneSettings requested,
+                     boolean enabled, Vec3d sharedWind) {
+        if (!enabled || !valid(minecraft, observed) || requested == null || requested.sanitized().activity() <= 0) { clear(); return; }
+        if (level != minecraft.level || previousCamera != null && previousCamera.distanceTo(observed.camera()) > 192) clear();
+        if (minecraft.isPaused()) { reads = 0; return; }
+        begin(minecraft, observed, requested, sharedWind); ticks++;
+        while (animals.size() > animalLimit(settings.performance())) animals.removeLast();
+        animals.removeIf(animal -> ticks - animal.school.born >= animal.school.lifetime
+                || animal.school.anchor.distanceTo(observed.camera()) > (animal.school.preview ? range() : 72));
+        if (!previewMode && !naturalEligible(observed)) { emptySnapshot(); return; }
+        if (!previewMode) updateHabitats();
+        extractAndMove(true);
+    }
+    /** Water validation remains live while the custom animation clock is frozen. */
+    public void refreshFrozen(Minecraft minecraft, Observation observed, SceneSettings requested,
+                              boolean enabled, Vec3d sharedWind) {
+        if (!enabled || !valid(minecraft, observed) || requested == null || requested.sanitized().activity() <= 0) { clear(); return; }
+        if (level != minecraft.level || previousCamera != null && previousCamera.distanceTo(observed.camera()) > 192) clear();
+        begin(minecraft, observed, requested, sharedWind);
+        while (animals.size() > animalLimit(settings.performance())) animals.removeLast();
+        animals.removeIf(animal -> animal.school.anchor.distanceTo(observed.camera()) > (animal.school.preview ? range() : 72));
+        if (!previewMode && !naturalEligible(observed)) { emptySnapshot(); return; }
+        extractAndMove(false);
+    }
+    /** Explicit development showcase; never used by natural habitat discovery or coverage QA. */
+    public void preview(Minecraft minecraft, Observation observed, SceneSettings requested) {
+        if (!valid(minecraft, observed) || requested == null || minecraft.isPaused()) return;
+        clear(); begin(minecraft, observed, requested, Vec3d.ZERO); previewMode = true;
+        double yaw = Math.toRadians(minecraft.player.getYRot());
+        int aheadX = (int)Math.floor(observed.camera().x() - Math.sin(yaw) * 3);
+        int aheadZ = (int)Math.floor(observed.camera().z() + Math.cos(yaw) * 3);
+        for (int[] offset : new int[][]{{0,0},{2,0},{-2,0},{0,2},{0,-2},{3,3},{-3,-3}}) {
+            if (reads >= 32) break;
+            Vec3d anchor = findPreviewAnchor(aheadX + offset[0], aheadZ + offset[1]);
+            if (anchor != null) { spawn(anchor, true, 0x70726576696577L); break; }
+        }
+        ticks = 40; extractAndMove(true);
+    }
+    private static boolean valid(Minecraft minecraft, Observation observed) {
+        return minecraft != null && minecraft.level != null && minecraft.player != null && observed != null
+                && observed.overworld() && observed.camera() != null && observed.camera().isFinite();
+    }
+    private void begin(Minecraft minecraft, Observation observed, SceneSettings requested, Vec3d sharedWind) {
+        level = minecraft.level; observation = observed; settings = requested.sanitized(); previousCamera = observed.camera();
+        wind = sharedWind != null && sharedWind.isFinite() ? sharedWind : Vec3d.ZERO;
+        blocks.clear(); chunks.clear(); reads = 0; readLimit = readBudget(settings.performance());
+    }
+    public static int readBudget(SceneSettings.Performance performance) { return 256 + performance.ordinal() * 256; }
+    private double range() { return Math.min(80 + settings.performance().ordinal() * 32, Math.max(24, observation.renderDistance() - 8)); }
+    private void updateHabitats() {
+        List<OceanHabitatLayout.Cell> desired = OceanHabitatLayout.around(observation.camera(), range(), 16 + settings.performance().ordinal() * 16);
+        Set<OceanHabitatLayout.Cell> selected = new HashSet<>(desired);
+        habitats.keySet().removeIf(cell -> !selected.contains(cell));
+        attempted.keySet().removeIf(cell -> !selected.contains(cell));
+        int start = reads;
+        // Amortized discovery never prevents the existing scene from being checked this tick.
+        for (int scanned = 0; scanned < desired.size() && reads - start < SEARCH_READS; scanned++) {
+            OceanHabitatLayout.Cell cell = desired.get(Math.floorMod(searchCursor++, desired.size()));
+            if (habitats.containsKey(cell) || ticks - attempted.getOrDefault(cell, -1000L) < 80) continue;
+            attempted.put(cell, ticks);
+            Habitat habitat = findHabitat(cell, start + SEARCH_READS);
+            if (habitat != null) habitats.put(cell, habitat);
+        }
+        // Wildlife is the near/detail layer of the same habitat. Existing schools receive
+        // a twelve-block retention bias, preventing cell-edge churn while letting new
+        // schools ahead replace invisible populations behind an exploring player.
+        Set<Long> existing = new HashSet<>();
+        for (Animal animal : animals) existing.add(animal.school.id);
+        List<Habitat> nearby = habitats.values().stream().filter(h -> h.anchor.distanceTo(observation.camera()) <= 64)
+                .sorted(Comparator.comparingDouble(h -> h.anchor.distanceTo(observation.camera()) - (existing.contains(h.cell.id()) ? 12 : 0))).toList();
+        int perSchool = 4 + settings.performance().ordinal() * 3;
+        int slots = (animalLimit(settings.performance()) + perSchool - 1) / perSchool;
+        Set<Long> active = new HashSet<>();
+        // Admit world-space schools around the whole compass. Merely taking the nearest
+        // eight can put every readable silhouette behind or beside a moving player's view.
+        // This is spatial coverage, independent of camera yaw or the direction of travel.
+        for (int sector=0; sector<slots; sector++) {
+            double direction=sector*TAU/slots;
+            Habitat best=null;double score=Double.POSITIVE_INFINITY;
+            for (Habitat habitat : nearby) {
+                if (active.contains(habitat.cell.id())) continue;
+                Vec3d delta=habitat.anchor.subtract(observation.camera());
+                double angle=Math.atan2(delta.z(),delta.x());
+                double difference=Math.abs(Math.atan2(Math.sin(angle-direction),Math.cos(angle-direction)));
+                if (difference>Math.PI/slots) continue;
+                double candidateScore=delta.length()*.4+difference*20-(existing.contains(habitat.cell.id())?6:0);
+                if(candidateScore<score){score=candidateScore;best=habitat;}
+            }
+            if(best!=null)active.add(best.cell.id());
+        }
+        for (Habitat habitat : nearby) { if (active.size() >= slots) break; active.add(habitat.cell.id()); }
+        animals.removeIf(a -> !a.school.preview && !active.contains(a.school.id));
+        for (Habitat habitat : nearby) {
+            if (!active.contains(habitat.cell.id()) || animals.size() >= animalLimit(settings.performance())) continue;
+            if (animals.stream().noneMatch(a -> a.school.id == habitat.cell.id())) spawn(habitat.anchor, false, habitat.cell.id());
+        }
+    }
+    private Habitat findHabitat(OceanHabitatLayout.Cell cell, int budget) {
+        Vec3d column = cell.column(); int x = (int)Math.floor(column.x()), z = (int)Math.floor(column.z());
+        if (reads >= budget) return null;
+        reads++; LevelChunk chunk = loaded(x,z); if (chunk == null) return null;
+        int height = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
+        if (Math.abs(height - observation.camera().y()) > 48) return null;
+        int top = Integer.MIN_VALUE;
+        for (int y = height + 1; y >= height - 2 && reads < budget; y--) {
+            if (water(new BlockPos(x,y,z))) { top = y; break; }
+        }
+        if (top == Integer.MIN_VALUE || reads + 3 > budget) return null;
+        int depth = cell.depth();
+        Vec3d anchor = deepAnchor(x, top - depth, z);
+        if (anchor == null && reads + 3 <= budget) anchor = deepAnchor(x, top - 2, z);
+        return anchor == null ? null : new Habitat(cell, anchor, top + 1, ticks);
+    }
+    private Vec3d findPreviewAnchor(int x, int z) {
+        int y = (int)Math.floor(observation.camera().y());
+        for (int offset : new int[]{0,-1,-2}) {
+            Vec3d anchor = deepAnchor(x,y+offset,z); if(anchor != null) return anchor;
+        }
+        if (reads >= readLimit) return null;
+        reads++; LevelChunk chunk = loaded(x,z); if(chunk == null) return null;
+        int surface = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING,x & 15,z & 15);
+        if(Math.abs(surface-y)>24) return null;
+        for(int offset : new int[]{-1,-2,0}) { Vec3d anchor=deepAnchor(x,surface+offset,z); if(anchor!=null)return anchor; }
+        return null;
+    }
+    private Vec3d deepAnchor(int x,int y,int z) {
+        if(!water(new BlockPos(x,y,z)) || !water(new BlockPos(x,y+1,z)) || !water(new BlockPos(x,y-1,z))) return null;
+        return new Vec3d(x+.5,y+.5,z+.5);
+    }
+    private void spawn(Vec3d anchor,boolean preview,long id) {
+        double phase = OceanHabitatLayout.unit(OceanHabitatLayout.mix(id))*TAU;
+        School school = new School(anchor,phase,ticks,preview?2400:Integer.MAX_VALUE,preview,id);
+        int room = animalLimit(settings.performance())-animals.size();
+        int desired = preview?room:Math.min(room,4+settings.performance().ordinal()*3);
+        for(int index=0;index<desired;index++) {
+            double size=(preview?1.05:1.25)+OceanHabitatLayout.unit(OceanHabitatLayout.mix(id+index+19))*.3;
+            animals.add(new Animal(school,index,index%5==0,size));
+        }
+    }
+    static boolean naturalEligible(Observation observed) {
+        return observed != null && observed.overworld()
+                && (observed.openSky() || observed.camera().y() >= observed.terrainHeight()-36)
+                && nightVisibility(observed.dayFraction()) >= .2 && observed.thunder()<.3;
+    }
+    /** Retained for callers comparing the prior scheduler. Natural production now discovers spatial cells every tick. */
+    static int opportunityDelay(double activity, boolean populated) { return (int)Math.ceil((populated?90:24)/Math.clamp(activity,.25,2)); }
+    private void extractAndMove(boolean advance) {
+        ArrayList<AmbientQuad> extracted = new ArrayList<>();
+        ArrayList<VisibleAnimal> creatures = new ArrayList<>();
+        ArrayList<VisibleEffect> effects = new ArrayList<>();
+        planktonQuads=0;currentQuads=0;surfaceQuads=0;
+        if(!previewMode) extractHabitats(extracted,effects);
+        // Stable round-robin across schools gives each region readable silhouettes before
+        // any one school gets all its detail faces. Limit close mesh detail explicitly.
+        LinkedHashMap<Long,List<Animal>> grouped=new LinkedHashMap<>();
+        animals.stream().sorted(Comparator.comparingDouble(a->a.position.distanceTo(observation.camera())))
+                .forEach(a->grouped.computeIfAbsent(a.school.id,key->new ArrayList<>()).add(a));
+        ArrayList<Animal> admission=new ArrayList<>();
+        int largest=grouped.values().stream().mapToInt(List::size).max().orElse(0);
+        for(int member=0;member<largest;member++)for(List<Animal> group:grouped.values())if(member<group.size())admission.add(group.get(member));
+        int animalGeometryLimit=MAX_QUADS,detailedCount=0;
+        for(Animal animal:admission) {
+            int age=(int)Math.min(Integer.MAX_VALUE,ticks-animal.school.born);
+            Vec3d candidate=advance?positionAt(animal.anchor,animal.school.phase,animal.phase,animal.offset,age,animal.jelly,wind):animal.position;
+            Vec3d delta=candidate.subtract(animal.position);
+            if(delta.lengthSquared()>.0025)candidate=animal.position.add(delta.normalized().multiply(.05));
+            Vec3d movement=candidate.subtract(animal.position);
+            double yaw=movement.x()*movement.x()+movement.z()*movement.z()>1e-9?Math.atan2(movement.z(),movement.x()):animal.yaw;
+            double distance=candidate.distanceTo(observation.camera());
+            double fade=Math.min(Math.clamp(age/60.0,0,1),Math.clamp((animal.school.lifetime-age)/80.0,0,1));
+            fade*=Math.clamp((Math.min(72,range())-distance)/16,0,1);
+            fade*=animal.school.preview?.8:nightVisibility(observation.dayFraction());
+            int alpha=(int)Math.round(230*fade*(.88+.12*Math.sin(age*.035+animal.phase)));
+            if(alpha<=0)continue;
+            boolean detailed=distance<22 && detailedCount<6 && extracted.size()<MAX_QUADS-128;
+            List<AmbientQuad> mesh=OceanWildlifeGeometry.mesh(candidate,yaw,animal.size,age*.15+animal.phase,animal.jelly,animal.color,alpha,detailed);
+            if(extracted.size()+mesh.size()>animalGeometryLimit)continue;
+            if(!verified(mesh,animal.position,candidate)) {
+                mesh=OceanWildlifeGeometry.mesh(animal.position,animal.yaw,animal.size,age*.15+animal.phase,animal.jelly,animal.color,alpha,detailed);
+                if(!verified(mesh,animal.position,animal.position))continue;
+            } else { animal.position=candidate;animal.yaw=yaw; }
+            if (animal.emittedAt == ticks - 1 && animal.previousMesh.size() == mesh.size()) {
+                // Validate the swept volume before allowing render interpolation through it.
+                // A newly placed solid block disables interpolation as well as hiding invalid meshes.
+                List<AmbientQuad> swept = new ArrayList<>(mesh);
+                swept.addAll(animal.previousMesh);
+                if (verified(swept, animal.position, animal.position)) {
+                    ArrayList<AmbientQuad> interpolated = new ArrayList<>(mesh.size());
+                    for (int face=0; face<mesh.size(); face++) interpolated.add(mesh.get(face).withPrevious(animal.previousMesh.get(face)));
+                    animal.previousMesh = mesh; mesh = List.copyOf(interpolated);
+                } else animal.previousMesh = mesh;
+            } else animal.previousMesh = mesh;
+            animal.emittedAt = ticks;
+            int first=extracted.size();extracted.addAll(mesh);
+            creatures.add(new VisibleAnimal(animal.id,animal.position,.5*animal.size,animal.jelly,first,mesh.size()));
+            if(detailed)detailedCount++;
+        }
+        snapshot=List.copyOf(extracted);visibleAnimals=List.copyOf(creatures);visibleEffects=List.copyOf(effects);
+    }
+    private void extractHabitats(ArrayList<AmbientQuad> out,ArrayList<VisibleEffect> effects) {
+        double night=nightVisibility(observation.dayFraction());
+        List<Habitat> ordered=habitats.values().stream().sorted(Comparator.comparingDouble(h -> h.anchor.distanceTo(observation.camera()))).toList();
+        int ambientReadEnd=Math.min(readLimit,reads+(int)Math.floor(readLimit*.65));
+        // Broad living-water blooms are the near field, not a glow attached to an animal.
+        // A patch covers five by five real water cells. Each tile has its own live source
+        // test and soft radial/noise alpha; an obstruction removes only the affected tile.
+        int broadPatches=settings.performance()==SceneSettings.Performance.LOW?3:6;
+        int builtPatches=0;
+        for(Habitat habitat:ordered) {
+            if(builtPatches>=broadPatches || reads+25>=ambientReadEnd)break;
+            double distance=habitat.anchor.distanceTo(observation.camera());if(distance>80)continue;
+            double fade=habitatFade(habitat,distance,night);if(fade<=0)continue;
+            double phase=habitat.cell.phase();
+            int bx=(int)Math.floor(habitat.anchor.x()),bz=(int)Math.floor(habitat.anchor.z());
+            for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++) {
+                Vec3d center=new Vec3d(bx+x+.5,habitat.surface-.032,bz+z+.5);
+                AmbientQuad face=surfaceBloomTile(center,x,z,phase,ticks,fade);
+                if(Math.max(Math.max(face.argb()>>>24,face.colorB()>>>24),Math.max(face.colorC()>>>24,face.colorD()>>>24))<2)continue;
+                List<AmbientQuad> tile=List.of(face);
+                if(emit(out,effects,"surface",center,.72,tile))surfaceQuads+=tile.size();
+            }
+            builtPatches++;
+        }
+        // Every habitat owns several separate water columns and depth bands: six near,
+        // three far. Billboard orientation follows the eye; sampled column positions,
+        // bloom centers and organism paths remain independent of the camera.
+        for(Habitat habitat:ordered) {
+            double distance=habitat.anchor.distanceTo(observation.camera());
+            double fade=habitatFade(habitat,distance,night);if(fade<=0)continue;
+            long hash=habitat.cell.hash();double phase=habitat.cell.phase();
+            int columns=distance<72?6:3;
+            for(int band=0;band<columns && reads<ambientReadEnd;band++) {
+                Vec3d center=OceanHabitatLayout.planktonColumn(habitat.cell,band,habitat.surface);
+                if(!water(block(center)))continue;
+                ArrayList<AmbientQuad> bloom=new ArrayList<>();
+                int hue=mix(0x39ffe5,0x6d98ff,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+band))*.65);
+                // Spread the work over water volumes, with fewer readable organisms in
+                // each, instead of packing ten nearly overlapping faces into one clump.
+                bloom.add(billboard(center,observation.camera(),.33,tint(hue,(int)(145*fade)),AmbientQuad.Material.AAA_HALO));
+                for(int mote=0;mote<3;mote++) {
+                    double p=phase+mote*2.3999632297;
+                    double radial=.12+.12*OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+73));
+                    Vec3d point=center.add(Math.cos(p+ticks*.004)*radial,
+                            Math.sin(p*1.7+ticks*.013)*.23,Math.sin(p+ticks*.004)*radial);
+                    double size=.085+.025*(.5+.5*Math.sin(ticks*.06+p));
+                    int rgb=mix(hue,0xc8fff5,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+81))*.65);
+                    int color=tint(rgb,(int)(245*fade*(.72+.28*Math.sin(ticks*.045+p))));
+                    bloom.add(billboard(point,observation.camera(),size,color,AmbientQuad.Material.PLANKTON));
+                }
+                if(emit(out,effects,"plankton",center,.7,bloom))planktonQuads+=bloom.size();
+            }
+            if(reads>=ambientReadEnd)continue;
+            Vec3d surface=new Vec3d(Math.floor(habitat.anchor.x())+.5,habitat.surface-.025,Math.floor(habitat.anchor.z())+.5);
+            double pulse=.72+.28*Math.sin(ticks*.035+phase);
+            ArrayList<AmbientQuad> patch=new ArrayList<>();
+            patch.add(horizontal(surface,.475,.475,tint(0x37fbd5,(int)(150*fade*pulse)),AmbientQuad.Material.GLOW,true));
+            patch.add(horizontal(surface.add(0,.002,0),.44,.43,tint(0x78ffe6,(int)(230*fade*pulse)),AmbientQuad.Material.CURRENT,true));
+            patch.add(horizontal(surface.add(0,.004,0),.32,.39,tint(0xc1fff2,(int)(155*fade*pulse)),AmbientQuad.Material.FOAM,true));
+            if(emit(out,effects,"surface",surface,.7,patch))surfaceQuads+=patch.size();
+        }
+        // Twelve-block moving wave fronts now have irregular broad light and foam, rather
+        // than uniformly thin lines. Each three-block section clips independently at water
+        // boundaries. Its submerged flow and surface share the same freshly verified cells.
+        for(Habitat habitat:ordered) {
+            if(reads+5>=ambientReadEnd || out.size()>=ambientQuadBudget())break;
+            double distance=habitat.anchor.distanceTo(observation.camera());if(distance>80)continue;
+            double fade=habitatFade(habitat,distance,night);if(fade<=0)continue;
+            double baseX=Math.floor(habitat.anchor.x())+.5,baseZ=Math.floor(habitat.anchor.z())+.5;
+            double phase=habitat.cell.phase();
+            double windAngle=Math.atan2(wind.z(),wind.x());
+            if(wind.x()*wind.x()+wind.z()*wind.z()<1e-8)windAngle=.3;
+            double angle=windAngle+Math.sin(phase)*.12;
+            Vec3d flow=new Vec3d(Math.cos(angle),0,Math.sin(angle));
+            Vec3d across=new Vec3d(-flow.z(),0,flow.x());
+            double speed=.022+.018*Math.min(1,Math.hypot(wind.x(),wind.z()));
+            CurrentKnot[] knots=new CurrentKnot[5];
+            Vec3d basePoint=new Vec3d(baseX,habitat.surface-.48,baseZ);
+            for(int knot=0;knot<knots.length;knot++)knots[knot]=currentKnot(basePoint,flow,knot,phase,ticks,speed,0x65ffe3,(int)(150*fade));
+            for(int segment=0;segment<4 && reads<ambientReadEnd;segment++) {
+                CurrentKnot a=knots[segment],b=knots[segment+1];
+                CurrentKnot underA=new CurrentKnot(a.position,a.width,scaleAlpha(a.argb,.75));
+                CurrentKnot underB=new CurrentKnot(b.position,b.width,scaleAlpha(b.argb,.75));
+                ArrayList<AmbientQuad> ribbon=new ArrayList<>(featheredCurrent(underA,underB,across,.8,false));
+                // A soft vertical side is tapered at the same shared longitudinal knots.
+                int verticalA=scaleAlpha(a.argb,.28),verticalB=scaleAlpha(b.argb,.28);
+                ribbon.add(new AmbientQuad(a.position.add(0,-.19,0),b.position.add(0,-.19,0),
+                        b.position.add(0,.19,0),a.position.add(0,.19,0),verticalA,true)
+                        .withMaterial(AmbientQuad.Material.GLOW).withVertexColors(verticalA,verticalB,verticalB,verticalA));
+                if(emit(out,effects,"current",a.position.lerp(b.position,.5),1.7,ribbon))currentQuads+=ribbon.size();
+                CurrentKnot sa=new CurrentKnot(a.position.add(0,.455,0),a.width,a.argb);
+                CurrentKnot sb=new CurrentKnot(b.position.add(0,.455,0),b.width,b.argb);
+                ArrayList<AmbientQuad> crest=new ArrayList<>(featheredCurrent(sa,sb,across,1,true));
+                // A low-opacity porous center accent never recreates a solid neon rail.
+                int foamA=tint(0xc0fff0,(a.argb>>>24)/5),foamB=tint(0xc0fff0,(b.argb>>>24)/5);
+                Vec3d ac=sa.position.add(0,.002,0),bc=sb.position.add(0,.002,0);
+                crest.add(new AmbientQuad(ac.subtract(across.multiply(sa.width*.24)),bc.subtract(across.multiply(sb.width*.24)),
+                        bc.add(across.multiply(sb.width*.24)),ac.add(across.multiply(sa.width*.24)),foamA,true,true)
+                        .withMaterial(AmbientQuad.Material.FOAM).withVertexColors(foamA,foamB,foamB,foamA));
+                if(emit(out,effects,"surface",sa.position.lerp(sb.position,.5),1.7,crest))surfaceQuads+=crest.size();
+            }
+        }
+    }
+    record CurrentKnot(Vec3d position,double width,int argb) { }
+    static CurrentKnot currentKnot(Vec3d base,Vec3d direction,int knot,double phase,double time,
+                                    double speed,int rgb,int maximumAlpha) {
+        if(knot<0 || knot>4)throw new IllegalArgumentException("Current knot must be 0..4");
+        Vec3d flow=new Vec3d(direction.x(),0,direction.z()).normalized();
+        if(flow.lengthSquared()<1e-10)flow=new Vec3d(1,0,0);
+        Vec3d side=new Vec3d(-flow.z(),0,flow.x());
+        double along=(knot-2)*3;
+        double wave=(base.x()+along)*.38+base.z()*.09-time*speed+phase;
+        Vec3d point=base.add(flow.multiply(along)).add(side.multiply(Math.sin(wave)*.95));
+        double width=.28+.14*(.5+.5*Math.sin(wave*1.7));
+        double taper=knot==0 || knot==4?0:Math.sin(Math.PI*knot/4);
+        int alpha=(int)(Math.clamp(maximumAlpha,0,255)*taper*(.75+.25*Math.sin(time*.035+phase+knot*.4)));
+        return new CurrentKnot(point,width,tint(rgb,alpha));
+    }
+    static List<AmbientQuad> featheredCurrent(CurrentKnot a,CurrentKnot b,Vec3d across,double widthScale,boolean surface) {
+        Vec3d side=across.normalized();
+        double[] edge={-1,-.4,.4,1};
+        double[] strength={0,1,1,0};
+        ArrayList<AmbientQuad> bands=new ArrayList<>(3);
+        for(int band=0;band<3;band++) {
+            Vec3d pa=a.position.add(side.multiply(a.width*widthScale*edge[band]));
+            Vec3d pb=b.position.add(side.multiply(b.width*widthScale*edge[band]));
+            Vec3d pc=b.position.add(side.multiply(b.width*widthScale*edge[band+1]));
+            Vec3d pd=a.position.add(side.multiply(a.width*widthScale*edge[band+1]));
+            int ca=scaleAlpha(a.argb,strength[band]),cb=scaleAlpha(b.argb,strength[band]);
+            int cc=scaleAlpha(b.argb,strength[band+1]),cd=scaleAlpha(a.argb,strength[band+1]);
+            bands.add(new AmbientQuad(pa,pb,pc,pd,ca,true,surface).withMaterial(AmbientQuad.Material.BLOOM)
+                    .withVertexColors(ca,cb,cc,cd));
+        }
+        return List.copyOf(bands);
+    }
+    private static int scaleAlpha(int argb,double amount) { return tint(argb,(int)((argb>>>24)*Math.clamp(amount,0,1))); }
+    private int ambientQuadBudget() { return settings.performance()==SceneSettings.Performance.LOW ? 768 : 1280; }
+    static AmbientQuad surfaceBloomTile(Vec3d center,int x,int z,double phase,double time,double fade) {
+        // Adjacent tiles use exactly the same hue/alpha at shared mathematical corners.
+        // A 0.0001-block inset keeps each face inside its freshly verified source cell.
+        int ca=surfaceBloomColor(x-.5,z-.5,phase,time,fade);
+        int cb=surfaceBloomColor(x+.5,z-.5,phase,time,fade);
+        int cc=surfaceBloomColor(x+.5,z+.5,phase,time,fade);
+        int cd=surfaceBloomColor(x-.5,z+.5,phase,time,fade);
+        return horizontal(center,.4999,.4999,ca,AmbientQuad.Material.BLOOM,true).withVertexColors(ca,cb,cc,cd);
+    }
+    static int surfaceBloomColor(double x,double z,double phase,double time,double fade) {
+        double density=surfaceBloomDensity(x,z,phase,time);
+        double tide=.78+.22*Math.sin(time*.028+phase+x*.24+z*.31);
+        int alpha=(int)(235*Math.clamp(fade,0,1)*density*tide);
+        int hue=mix(0x26e9c6,0x78ffe3,.5+.5*Math.sin(phase+x*.37+z*.29));
+        return tint(hue,alpha);
+    }
+    static double surfaceBloomDensity(double x,double z,double phase,double time) {
+        double radius=Math.hypot(x,z),angle=Math.atan2(z,x);
+        double boundary=2.65+.35*Math.sin(angle*3+phase)+.20*Math.sin(angle*5-phase);
+        double edge=Math.clamp((boundary-radius)/1.20,0,1);
+        double noise=.5+.25*Math.sin(x*.9+phase+time*.006)+.25*Math.cos(z*1.2-phase*.7-time*.005);
+        double porous=noise*noise*(3-2*noise);
+        return edge*edge*(.25+.75*porous);
+    }
+    static AmbientQuad billboard(Vec3d center,Vec3d camera,double radius,int argb,AmbientQuad.Material material) {
+        Vec3d normal=camera.subtract(center).normalized();
+        if(normal.lengthSquared()<1e-10)normal=new Vec3d(0,0,1);
+        Vec3d right=new Vec3d(normal.z(),0,-normal.x()).normalized();
+        if(right.lengthSquared()<1e-10)right=new Vec3d(1,0,0);
+        Vec3d up=new Vec3d(normal.y()*right.z(),normal.z()*right.x()-normal.x()*right.z(),-normal.y()*right.x()).normalized();
+        right=right.multiply(radius);up=up.multiply(radius);
+        return new AmbientQuad(center.subtract(right).subtract(up),center.add(right).subtract(up),
+                center.add(right).add(up),center.subtract(right).add(up),argb,true).withMaterial(material);
+    }
+    private static AmbientQuad horizontal(Vec3d center,double rx,double rz,int argb,AmbientQuad.Material material,boolean afterTerrain) {
+        return new AmbientQuad(center.add(-rx,0,-rz),center.add(rx,0,-rz),center.add(rx,0,rz),center.add(-rx,0,rz),argb,true,afterTerrain).withMaterial(material);
+    }
+    private double habitatFade(Habitat habitat,double distance,double night) {
+        return Math.clamp((range()-distance)/24,0,1)*Math.clamp((ticks-habitat.born)/40.0,0,1)*night;
+    }
+    private boolean emit(ArrayList<AmbientQuad> out,ArrayList<VisibleEffect> effects,String kind,Vec3d center,double radius,List<AmbientQuad> mesh) {
+        if(out.size()+mesh.size()>Math.min(MAX_QUADS,ambientQuadBudget()) || !verified(mesh,center,center))return false;
+        int first=out.size();out.addAll(mesh);effects.add(new VisibleEffect(kind,center,radius,first,mesh.size()));return true;
+    }
+    private boolean verified(List<AmbientQuad> mesh,Vec3d from,Vec3d to) {
+        if(!water(block(from)) || !water(block(from.lerp(to,.5))) || !water(block(to)))return false;
+        double minX=to.x(),minY=to.y(),minZ=to.z(),maxX=minX,maxY=minY,maxZ=minZ;
+        for(AmbientQuad quad:mesh) for(Vec3d p:new Vec3d[]{quad.a(),quad.b(),quad.c(),quad.d()}) {
+            if(!p.isFinite())return false;
+            minX=Math.min(minX,p.x());minY=Math.min(minY,p.y());minZ=Math.min(minZ,p.z());
+            maxX=Math.max(maxX,p.x());maxY=Math.max(maxY,p.y());maxZ=Math.max(maxZ,p.z());
+        }
+        for(int x=(int)Math.floor(minX);x<=(int)Math.floor(maxX);x++)
+            for(int y=(int)Math.floor(minY);y<=(int)Math.floor(maxY);y++)
+                for(int z=(int)Math.floor(minZ);z<=(int)Math.floor(maxZ);z++)if(!water(new BlockPos(x,y,z)))return false;
+        return true;
+    }
+    private boolean water(BlockPos position) {
+        BlockState state=read(position);return state!=null && state.is(Blocks.WATER) && state.getFluidState().isSource();
+    }
+    private BlockState read(BlockPos position) {
+        if(blocks.containsKey(position))return blocks.get(position);
+        if(reads>=readLimit || level.isOutsideBuildHeight(position))return null;
+        reads++;LevelChunk chunk=loaded(position.getX(),position.getZ());
+        BlockState state=chunk==null?null:chunk.getBlockState(position);blocks.put(position.immutable(),state);return state;
+    }
+    private LevelChunk loaded(int x,int z) {
+        long key=((long)(x>>4)<<32)^((z>>4)&0xffffffffL);
+        if(chunks.containsKey(key))return chunks.get(key);
+        LevelChunk chunk=level.getChunkSource().getChunk(x>>4,z>>4,ChunkStatus.FULL,false);chunks.put(key,chunk);return chunk;
+    }
+    private static BlockPos block(Vec3d position) { return BlockPos.containing(position.x(),position.y(),position.z()); }
+    static int animalLimit(SceneSettings.Performance performance) { return switch(performance){case LOW->24;case BALANCED->56;case HIGH->96;}; }
+    static double nightVisibility(double time) {
+        if(!Double.isFinite(time))return 0;double day=time-Math.floor(time);return Math.clamp(Math.min((day-.5)/.07,(1-day)/.05),0,1);
+    }
+    static Vec3d positionAt(Vec3d anchor,double schoolPhase,double phase,double offset,double age,boolean jelly,Vec3d wind) {
+        double orbit=schoolPhase+age*(jelly?.0035:.011);
+        double driftX=Math.clamp(wind.x(),-1,1)*.05*Math.sin(age*.004),driftZ=Math.clamp(wind.z(),-1,1)*.05*Math.sin(age*.004);
+        double radius=jelly?.27:.52;
+        return anchor.add(Math.cos(orbit)*radius+Math.cos(phase)*offset+driftX,
+                Math.sin(age*(jelly?.026:.019)+phase)*.11+Math.sin(phase*2.7)*.12,
+                Math.sin(orbit)*radius+Math.sin(phase)*offset+driftZ);
+    }
+    /** Original detailed wildlife helper; production selects LOD from camera distance. */
+    static List<AmbientQuad> mesh(Vec3d center,double yaw,double size,double phase,boolean jelly,int rgb,int alpha) {
+        return OceanWildlifeGeometry.mesh(center,yaw,size,phase,jelly,rgb,alpha);
+    }
+
+    private static int tint(int rgb, int alpha) { return (Math.clamp(alpha, 0, 255) << 24) | (rgb & 0xffffff); }
+    private static int mix(int a, int b, double amount) {
+        int r = (int) (((a >> 16) & 255) * (1 - amount) + ((b >> 16) & 255) * amount);
+        int g = (int) (((a >> 8) & 255) * (1 - amount) + ((b >> 8) & 255) * amount);
+        int bl = (int) ((a & 255) * (1 - amount) + (b & 255) * amount);
+        return (r << 16) | (g << 8) | bl;
+    }
+}

@@ -1,0 +1,774 @@
+package dev.overhead.qa;
+
+import com.google.gson.GsonBuilder;
+import com.mojang.blaze3d.platform.NativeImage;
+import dev.overhead.OverheadClient;
+import dev.overhead.config.ExpandedSettings;
+import dev.overhead.environment.BioluminescentSwarm;
+import dev.overhead.environment.EnvironmentEffects;
+import dev.overhead.render.AmbientQuad;
+import dev.overhead.render.OverheadRenderer;
+import dev.overhead.scene.Observation;
+import dev.overhead.scene.SceneSettings;
+import dev.overhead.scene.SceneSnapshot;
+import dev.overhead.scene.Vec3d;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+import java.lang.reflect.Method;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.ZipFile;
+import net.fabricmc.loader.api.FabricLoader;
+import com.mojang.blaze3d.systems.RenderSystem;
+
+/** Real-time exploration of generated ocean; never calls preview or changes terrain. QA mod only. */
+public final class LivingOceanVisualFixture {
+    private static final GsonBuilder JSON = new GsonBuilder().setPrettyPrinting();
+    private static final SceneSettings DEFAULTS = SceneSettings.defaults();
+    private static final Vec3d WIND = new Vec3d(.7, 0, .25);
+    private static final double SPEED = .8;
+    private static final int SETTLE_TICKS = 140;
+
+    private LivingOceanVisualFixture() { }
+
+    public static void run(ClientGameTestContext context, TestSingleplayerContext world, Path output) throws Exception {
+        if (Boolean.getBoolean("overhead.qa.earlyOcean")) {
+            runEarly(context, world, output);
+            return;
+        }
+        Files.createDirectories(output);
+        Map<String, Object> report = new LinkedHashMap<>();
+        List<Map<String, Object>> phases = new ArrayList<>();
+        List<Map<String, Object>> captures = new ArrayList<>();
+        report.put("status", "running");
+        report.put("startedUtc", Instant.now().toString());
+        report.put("method", "Normal generated world, seed 683015; connected ocean route selected using terrain only. Default Balanced activity 1; one production tick per live client tick; no previews, forced wildlife, pools, terrain edits, accelerated ticks, aiming at animals or population-selected camera positions. Spectator camera follows the same recorded route before and after. Surface and underwater passes. Projected counts are frustum candidates, not an occlusion/pixel guarantee; raw image controls independently test native pixel contribution.");
+        report.put("limits", "Ocean component comparison on one workstation. CPU simulation includes reflection call overhead for both versions. Native GPU timestamps bracket world rendering, not whole-frame presentation. Frame samples include normal loaded-chunk streaming. Coverage samples are every four client ticks; pixel controls freeze ecosystem animation only at three fixed terrain-selected stations. Artistic quality and continuous video require separate review.");
+        report.put("phases", phases);
+        report.put("captures", captures);
+        report.put("settings", DEFAULTS);
+        report.put("requestedOceanSearchOrigin", Map.of("x", Integer.getInteger("overhead.qa.oceanOriginX", 0),
+                "z", Integer.getInteger("overhead.qa.oceanOriginZ", 0)));
+        AtomicReference<Driver> driverRef = new AtomicReference<>();
+        AtomicReference<List<AmbientQuad>> renderData = new AtomicReference<>(List.of());
+        OverheadRenderer renderer = new OverheadRenderer(() -> SceneSnapshot.empty(0));
+        renderer.setEnvironmentSupplier(renderData::get);
+        boolean oldHud = context.computeOnClient(client -> client.gui.hud.isHidden());
+        // The listener is inert after this fixture. It never enters the release JAR.
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            Driver driver = driverRef.get();
+            if (driver != null) driver.step(client, renderData);
+        });
+        List<SwarmBridge> bridges = new ArrayList<>();
+        try {
+            world.getServer().runCommand("tick unfreeze");
+            world.getServer().runCommand("gamemode spectator @p");
+            world.getServer().runCommand("time set 18000");
+            world.getServer().runCommand("weather clear");
+            // Rules and spectator mode affect only this disposable QA world.
+            world.getServer().runCommand("gamerule minecraft:advance_time false");
+            context.runOnClient(client -> {
+                renderer.register();
+                if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
+                client.options.pauseOnLostFocus = false;
+                client.options.improvedTransparency().set(false);
+            });
+            Route route = world.getServer().computeOnServer(server -> findRoute(server.overworld()));
+            report.put("route", route);
+            report.put("routeLengthBlocks", route.length);
+            // Previsit terrain for both versions. No blocks/entities are inserted.
+            for (int station = 0; station <= route.length / 64; station++) {
+                double distance = Math.min(route.length, station * 64);
+                teleport(world, route, distance, false);
+                context.waitTicks(3);
+                world.getConnection().waitForChunksRender(false);
+            }
+            String baselinePath = System.getProperty("overhead.qa.oceanBaselineJar", "");
+            if (!baselinePath.isBlank()) {
+                Path baseline = Path.of(baselinePath).toAbsolutePath();
+                require(Files.isRegularFile(baseline), "Missing baseline JAR: " + baseline);
+                report.put("baselineJar", baseline.toString());
+                report.put("baselineSha256", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(baseline))));
+                bridges.add(SwarmBridge.baseline(baseline));
+            }
+            bridges.add(SwarmBridge.current());
+            for (SwarmBridge bridge : bridges) {
+                for (boolean underwater : new boolean[]{false, true}) {
+                    String name = bridge.name + (underwater ? "-underwater" : "-surface");
+                    System.out.println("Overhead living ocean phase: " + name);
+                    bridge.clear();
+                    teleport(world, route, 0, underwater);
+                    context.waitTicks(6);
+                    world.getConnection().waitForChunksRender(false);
+                    Map<String, Object> windowRestore = context.computeOnClient(NativeWindowDiagnostics::restore);
+                    context.waitTicks(10);
+                    Driver driver = new Driver(bridge, route, underwater);
+                    driverRef.set(driver);
+                    context.waitTicks(SETTLE_TICKS);
+                    driver.failureCheck();
+                    Map<String, Object> windowAtStart = context.computeOnClient(client -> {
+                        driver.measuring = true;
+                        driver.moving = true;
+                        // Collect throughout the route, rather than stopping after its first seconds.
+                        NativeFrameProfiler.begin(100_000);
+                        return NativeWindowDiagnostics.read(client);
+                    });
+                    Files.writeString(output.resolve("living-ocean-phase.json"), JSON.create().toJson(Map.of("phase", name, "state", "moving", "startedUtc", Instant.now().toString())));
+                    // This wait follows actual client ticks; no manual simulation loop is used.
+                    context.waitFor(client -> driver.finished || driver.failure != null, 2_400);
+                    driver.failureCheck();
+                    context.runOnClient(client -> { driver.moving = false; driver.measuring = false; });
+                    Map<String, Object> phase = driver.report(name);
+                    phases.add(phase);
+                    phase.put("nativeWorldTiming", context.computeOnClient(client -> NativeFrameProfiler.result()));
+                    phase.put("windowAtStart", windowAtStart);
+                    phase.put("windowRestore", windowRestore);
+                    phase.put("windowAtEnd", context.computeOnClient(NativeWindowDiagnostics::read));
+                    phase.put("performanceValid", performanceWindowValid(windowAtStart)
+                            && performanceWindowValid((Map<?, ?>) phase.get("windowAtEnd")));
+                    phase.put("performanceValidityScope", "start/end native window visible and not minimized; inspect raw cadence and GPU queries for within-phase stalls before comparing FPS");
+                    context.runOnClient(client -> NativeFrameProfiler.close());
+                    report.put("latestCompletedPhase", name);
+                    Files.writeString(output.resolve("living-ocean-progress.json"), JSON.create().toJson(report));
+                    for (int station = 0; station < 3; station++) {
+                        double distance = route.length * station / 2.0;
+                        driverRef.set(null);
+                        teleport(world, route, distance, underwater);
+                        context.waitTicks(6);
+                        world.getConnection().waitForChunksRender(false);
+                        driverRef.set(driver);
+                        context.waitTicks(100);
+                        driver.failureCheck();
+                        driverRef.set(null); // freeze only this ecosystem for stable pixel controls
+                        capture(context, renderData, bridge.snapshot(), output, captures, name + "-station-" + station,
+                                route.at(distance, underwater), bridge.diagnostics());
+                    }
+                    driverRef.set(null);
+                    renderData.set(List.of());
+                }
+                context.runOnClient(client -> {
+                    bridge.tick(client, false);
+                    require(bridge.activeAnimals() == 0 && bridge.snapshot().isEmpty() && bridge.reads() == 0,
+                            "Disable did not clear population, geometry and reads: " + bridge.name);
+                });
+            }
+            report.put("disableCleanup", "both implementations cleared animals, geometry and reads");
+            // Finally exercise the real orchestrator and renderer with every saved default on.
+            // Standalone comparison objects stay stopped and the fixture renderer stays empty.
+            context.runOnClient(client -> {
+                renderData.set(List.of());
+                OverheadClient.config().save(SceneSettings.defaults(), ExpandedSettings.defaults());
+            });
+            SwarmBridge integrated = new SwarmBridge("integrated-current", OverheadClient.currentEnvironment().ocean(), null);
+            Driver live = new Driver(integrated, route, true);
+            live.integrated = true;
+            teleport(world, route, 0, true);
+            context.waitTicks(6);
+            world.getConnection().waitForChunksRender(false);
+            Map<String, Object> integratedWindowRestore = context.computeOnClient(NativeWindowDiagnostics::restore);
+            context.waitTicks(10);
+            driverRef.set(live);
+            context.waitTicks(SETTLE_TICKS);
+            live.failureCheck();
+            Map<String, Object> integratedWindowAtStart = context.computeOnClient(client -> {
+                live.measuring = true; live.moving = true; NativeFrameProfiler.begin(100_000);
+                return NativeWindowDiagnostics.read(client);
+            });
+            Files.writeString(output.resolve("living-ocean-phase.json"), JSON.create().toJson(Map.of("phase", "integrated-defaults-underwater", "state", "moving", "startedUtc", Instant.now().toString())));
+            context.waitFor(client -> live.finished || live.failure != null, 2_400);
+            live.failureCheck();
+            context.runOnClient(client -> { live.moving = false; live.measuring = false; });
+            var integration = live.report("integrated-defaults-underwater");
+            integration.put("nativeWorldTiming", context.computeOnClient(client -> NativeFrameProfiler.result()));
+            integration.put("windowAtStart", integratedWindowAtStart);
+            integration.put("windowRestore", integratedWindowRestore);
+            integration.put("windowAtEnd", context.computeOnClient(NativeWindowDiagnostics::read));
+            integration.put("performanceValid", performanceWindowValid(integratedWindowAtStart)
+                    && performanceWindowValid((Map<?, ?>) integration.get("windowAtEnd")));
+            integration.put("performanceValidityScope", "start/end native window visible and not minimized; inspect raw cadence and GPU queries for within-phase stalls before comparing FPS");
+            integration.put("configuration", "actual OverheadClient orchestrator, defaults in every category, production renderer, shared environment and cloud budgets; no standalone component ticking or duplicate drawing");
+            integration.put("allOceanQuadsRetainedInEnvironment", live.retainedOceanGeometry);
+            integration.put("peakSharedEnvironmentReads", live.peakSharedReads);
+            integration.put("peakSharedEnvironmentQuads", live.peakSharedQuads);
+            report.put("productionIntegration", integration);
+            context.runOnClient(client -> NativeFrameProfiler.close());
+            report.put("latestCompletedPhase", "integrated-defaults-underwater");
+            Files.writeString(output.resolve("living-ocean-progress.json"), JSON.create().toJson(report));
+            driverRef.set(null);
+            for (boolean underwater : new boolean[]{true, false}) {
+                teleport(world, route, route.length / 2.0, underwater);
+                context.waitTicks(100);
+                world.getConnection().waitForChunksRender(false);
+                String name = "integrated-defaults-" + (underwater ? "underwater" : "surface");
+                captures.add(Map.of("name", name, "screenshot", screenshot(context, output, name).toString(),
+                        "method", "unedited actual production renderer; all defaults enabled, no preview or isolated debug renderer"));
+            }
+            String encoder = System.getProperty("overhead.qa.videoEncoder", "");
+            List<Map<String, Object>> videos = new ArrayList<>();
+            report.put("nativeGameplayVideos", videos);
+            if (!encoder.isBlank()) {
+                for (boolean underwater : new boolean[]{false, true}) {
+                    String name = "unedited-native-" + (underwater ? "underwater" : "surface");
+                    teleport(world, route, 0, underwater);
+                    context.waitTicks(6);
+                    world.getConnection().waitForChunksRender(false);
+                    context.waitTicks(SETTLE_TICKS);
+                    try (NativeGameplayRecorder recorder = new NativeGameplayRecorder(output, name, Path.of(encoder))) {
+                        Driver videoDriver = new Driver(integrated, route, underwater);
+                        videoDriver.integrated = true;
+                        videoDriver.recorder = recorder;
+                        videoDriver.moving = true;
+                        // Performance measurement remains off throughout framebuffer readback,
+                        // lossless disk capture and encoding. Production clocks keep running.
+                        driverRef.set(videoDriver);
+                        Files.writeString(output.resolve("living-ocean-phase.json"), JSON.create().toJson(Map.of("phase", name, "state", "recording_native_framebuffer", "startedUtc", Instant.now().toString())));
+                        context.waitFor(client -> videoDriver.finished || videoDriver.failure != null, 2_400);
+                        videoDriver.failureCheck();
+                        context.runOnClient(client -> { videoDriver.moving = false; recorder.stop(); });
+                        driverRef.set(null);
+                        context.waitFor(client -> recorder.drained(), 1_200);
+                        recorder.failureCheck();
+                        videos.add(recorder.finish());
+                        report.put("latestCompletedPhase", name);
+                        Files.writeString(output.resolve("living-ocean-progress.json"), JSON.create().toJson(report));
+                    }
+                }
+            } else {
+                report.put("nativeGameplayVideoStatus", "not_recorded_no_explicit_encoder; continuous gameplay requirement remains outstanding");
+            }
+            boolean coverage = phases.stream().filter(p -> p.get("implementation").equals("current"))
+                    .allMatch(p -> ((Number) p.get("effectCoverageFraction")).doubleValue() >= .9
+                            && ((Number) p.get("longestEmptyGapSeconds")).doubleValue() <= 3);
+            boolean wildlife = phases.stream().filter(p -> p.get("implementation").equals("current") && p.get("view").equals("underwater"))
+                    .allMatch(p -> ((Number) p.get("animalCoverageFraction")).doubleValue() >= .8
+                            && ((Number) ((Map<?, ?>) p.get("projectedAnimalDistribution")).get("p10")).intValue() >= 3);
+            boolean pixels = captures.stream().filter(c -> c.get("name").toString().startsWith("current-"))
+                    .allMatch(c -> Boolean.TRUE.equals(c.get("nativePixelContribution")));
+            boolean integratedCoverage = ((Number) integration.get("effectCoverageFraction")).doubleValue() >= .9
+                    && ((Number) integration.get("animalCoverageFraction")).doubleValue() >= .8
+                    && ((Number) ((Map<?, ?>) integration.get("projectedAnimalDistribution")).get("p10")).intValue() >= 3
+                    && ((Number) integration.get("longestEmptyGapSeconds")).doubleValue() <= 3
+                    && live.retainedOceanGeometry;
+            report.put("performanceBoundaryChecksPassed", phases.stream().allMatch(p -> Boolean.TRUE.equals(p.get("performanceValid")))
+                    && Boolean.TRUE.equals(integration.get("performanceValid")));
+            report.put("coverageAcceptance", Map.of("effectsInAtLeast90PercentOfRouteSamples", coverage,
+                    "animalsInAtLeast80PercentOfUnderwaterSamples", wildlife,
+                    "underwaterAnimalP10AtLeastThree", wildlife,
+                    "nativePixelContributionAtAllSixFixedStations", pixels,
+                    "actualProductionDefaultsCoverage", integratedCoverage,
+                    "longestAllowedEmptyEffectGapSeconds", 3));
+            report.put("status", coverage && wildlife && pixels && integratedCoverage ? "measured_coverage_passed_visual_and_video_review_required" : "measured_coverage_below_target");
+        } catch (Exception | AssertionError failure) {
+            report.put("status", "failed"); report.put("failure", failure.toString());
+            throw failure;
+        } finally {
+            driverRef.set(null);
+            try { context.runOnClient(client -> {
+                renderData.set(List.of()); renderer.close(); NativeFrameProfiler.close();
+                for (SwarmBridge bridge : bridges) bridge.clear();
+                if (client.gui.hud.isHidden() != oldHud) client.gui.hud.toggle();
+            }); } finally {
+                report.put("finishedUtc", Instant.now().toString());
+                Files.writeString(output.resolve("living-ocean-report.json"), JSON.create().toJson(report));
+                Files.writeString(output.resolve("living-ocean-phase.json"), JSON.create().toJson(Map.of("state", "finished", "finishedUtc", Instant.now().toString())));
+                for (SwarmBridge bridge : bridges) bridge.close();
+            }
+        }
+    }
+
+    /** Fast, full-production milestone. Each build is launched separately with an identical QA route. */
+    private static void runEarly(ClientGameTestContext context, TestSingleplayerContext world, Path output) throws Exception {
+        Files.createDirectories(output);
+        var report = new LinkedHashMap<String, Object>();
+        var timings = new ArrayList<Map<String, Object>>();
+        var coverage = new ArrayList<Map<String, Object>>();
+        var videos = new ArrayList<Map<String, Object>>();
+        var driverRef = new AtomicReference<Driver>();
+        var unusedRenderData = new AtomicReference<List<AmbientQuad>>(List.of());
+        int repeats = Math.clamp(Integer.getInteger("overhead.qa.earlyOceanRepeats", 2), 1, 5);
+        boolean uncapped = Boolean.getBoolean("overhead.qa.uncapped");
+        boolean oldHud = context.computeOnClient(client -> client.gui.hud.isHidden());
+        boolean oldVsync = context.computeOnClient(client -> client.options.enableVsync().get());
+        int oldLimit = context.computeOnClient(client -> client.options.framerateLimit().get());
+        SceneSettings oldSettings = OverheadClient.config().get();
+        ExpandedSettings oldExpanded = OverheadClient.config().expanded();
+        report.put("status", "running"); report.put("startedUtc", Instant.now().toString());
+        report.put("timingPasses", timings); report.put("coveragePasses", coverage); report.put("nativeGameplayVideos", videos);
+        report.put("method", "Early full-production comparison milestone: generated seed 683015; terrain-selected 512-block ocean; all saved production defaults enabled; no preview, population injection, terrain edits or accelerated simulation. Separate uncapped timing and real-time coverage/video traversals. Run each release in its own process and compare exact route, input hashes and options.");
+        report.put("scope", "A playable visual/performance milestone, not completion of the DH/Voxy/shader matrix. Projected animals are candidates, not terrain-occlusion or recognizable-body proof. Native footage still needs predetermined-frame visual review.");
+        report.put("repeatsPerView", repeats); report.put("uncappedRequested", uncapped);
+        report.put("settings", DEFAULTS); report.put("expandedSettings", ExpandedSettings.defaults());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            Driver driver = driverRef.get();
+            if (driver != null) driver.step(client, unusedRenderData);
+        });
+        try {
+            report.put("runtimeIdentity", evidenceIdentity(context));
+            world.getServer().runCommand("tick unfreeze");
+            world.getServer().runCommand("gamemode spectator @p");
+            world.getServer().runCommand("time set 18000");
+            world.getServer().runCommand("weather clear");
+            world.getServer().runCommand("gamerule minecraft:advance_time false");
+            Route route = world.getServer().computeOnServer(server -> findRoute(server.overworld()));
+            require(route.length == 512, "Early before/after evidence requires the complete 512-block route");
+            report.put("route", route);
+            report.put("routeSha256", sha256(JSON.create().toJson(route).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            for (int station = 0; station <= 8; station++) {
+                teleport(world, route, station * 64, false);
+                context.waitTicks(3); world.getConnection().waitForChunksRender(false);
+            }
+            context.runOnClient(client -> {
+                if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
+                client.gui.toastManager().clear(); client.options.pauseOnLostFocus = false;
+                client.options.improvedTransparency().set(false);
+                OverheadClient.config().save(DEFAULTS, ExpandedSettings.defaults());
+            });
+            var integrated = new SwarmBridge("integrated-current", OverheadClient.currentEnvironment().ocean(), null);
+            // Two effects-off controls establish incremental GPU/CPU cost. Further
+            // repeats keep actual defaults on; this is a fast milestone, not the
+            // final five interleaved release benchmark.
+            for (int repeat = -1; repeat < repeats; repeat++) for (boolean underwater : new boolean[]{false, true}) {
+                boolean enabled = repeat >= 0;
+                String name = "timing-" + (enabled ? repeat : "control-off") + "-" + (underwater ? "underwater" : "surface");
+                context.runOnClient(client -> {
+                    client.options.enableVsync().set(false);
+                    client.options.framerateLimit().set(uncapped ? 260 : 120);
+                    OverheadClient.config().save(enabled ? DEFAULTS : new SceneSettings(false, false, false, false,
+                            0, 0, 0, 0, 0, DEFAULTS.performance()), ExpandedSettings.defaults());
+                });
+                teleport(world, route, 0, underwater); context.waitTicks(6);
+                world.getConnection().waitForChunksRender(false);
+                var restored = context.computeOnClient(NativeWindowDiagnostics::restore);
+                context.waitTicks(10);
+                Driver driver = new Driver(integrated, route, underwater);
+                driver.integrated = true; driver.collectProjected = false; driverRef.set(driver);
+                context.waitTicks(SETTLE_TICKS); driver.failureCheck();
+                var start = context.computeOnClient(client -> {
+                    driver.measuring = true; driver.moving = true; NativeFrameProfiler.begin(100_000);
+                    return NativeWindowDiagnostics.read(client);
+                });
+                writeEarlyProgress(output, report, name, "timing");
+                context.waitFor(client -> driver.finished || driver.failure != null, 2_400); driver.failureCheck();
+                context.runOnClient(client -> { driver.moving = false; driver.measuring = false; });
+                var phase = driver.report(name);
+                phase.put("effectsEnabled", enabled);
+                phase.put("nativeWorldTiming", context.computeOnClient(client -> NativeFrameProfiler.result()));
+                phase.put("windowRestore", restored); phase.put("windowAtStart", start);
+                var end = context.computeOnClient(NativeWindowDiagnostics::read); phase.put("windowAtEnd", end);
+                phase.put("performanceValid", performanceWindowValid(start) && performanceWindowValid(end)
+                        && (!uncapped || !Boolean.TRUE.equals(start.get("vsync"))
+                        && ((Number) start.get("configuredFpsLimit")).intValue() == 260));
+                phase.put("timingScope", "All default production effects. Projected-face counting, framebuffer readback, recording and encoding disabled. 260 is Minecraft's maximum/unlimited limiter setting; inspect actual cadence. CPU/GPU/allocated-byte instrumentation remains QA-only.");
+                phase.put("allOceanQuadsRetainedInEnvironment", driver.retainedOceanGeometry);
+                phase.put("peakSharedEnvironmentReads", driver.peakSharedReads);
+                phase.put("peakSharedEnvironmentQuads", driver.peakSharedQuads);
+                timings.add(phase); driverRef.set(null); context.runOnClient(client -> NativeFrameProfiler.close());
+                writeEarlyProgress(output, report, name, "timing_complete");
+            }
+            String encoder = System.getProperty("overhead.qa.videoEncoder", "");
+            for (boolean underwater : new boolean[]{false, true}) {
+                String name = "early-native-" + (underwater ? "underwater" : "surface");
+                context.runOnClient(client -> { client.options.framerateLimit().set(120); client.gui.toastManager().clear(); });
+                teleport(world, route, 0, underwater); context.waitTicks(6);
+                world.getConnection().waitForChunksRender(false); context.waitTicks(SETTLE_TICKS);
+                NativeGameplayRecorder recorder = encoder.isBlank() ? null : new NativeGameplayRecorder(output, name, Path.of(encoder));
+                try {
+                    Driver driver = new Driver(integrated, route, underwater);
+                    driver.integrated = true; driver.measuring = true; driver.moving = true; driver.recorder = recorder;
+                    driverRef.set(driver); writeEarlyProgress(output, report, name, recorder == null ? "coverage" : "coverage_and_video");
+                    context.waitFor(client -> driver.finished || driver.failure != null, 2_400); driver.failureCheck();
+                    context.runOnClient(client -> { driver.moving = false; driver.measuring = false; if (recorder != null) recorder.stop(); });
+                    driverRef.set(null);
+                    var sample = driver.report(name);
+                    sample.remove("simulationCpu");
+                    sample.put("performanceComparable", false);
+                    sample.put("scope", "Coverage and native video only; projected-face sampling/readback are excluded from timing traversals");
+                    coverage.add(sample);
+                    if (recorder != null) {
+                        context.waitFor(client -> recorder.drained(), 1_200); recorder.failureCheck(); videos.add(recorder.finish());
+                    }
+                    writeEarlyProgress(output, report, name, "coverage_complete");
+                } finally { if (recorder != null) recorder.close(); }
+            }
+            boolean timingValid = timings.stream().allMatch(phase -> Boolean.TRUE.equals(phase.get("performanceValid")));
+            boolean effects = coverage.stream().allMatch(phase -> ((Number) phase.get("effectCoverageFraction")).doubleValue() >= .9
+                    && ((Number) phase.get("longestEmptyGapSeconds")).doubleValue() <= 3);
+            boolean animals = coverage.stream().filter(phase -> phase.get("view").equals("underwater"))
+                    .allMatch(phase -> ((Number) phase.get("animalCoverageFraction")).doubleValue() >= .8
+                            && ((Number) ((Map<?, ?>) phase.get("projectedAnimalDistribution")).get("p10")).intValue() >= 3);
+            report.put("coverageAcceptance", Map.of("effectsAtLeast90Percent", effects, "underwaterAnimalsAtLeast80PercentAndP10AtLeastThree", animals));
+            report.put("performanceBoundaryChecksPassed", timingValid);
+            report.put("status", effects && animals && timingValid ? "early_measured_pass_visual_and_comparative_budget_review_required" : "early_evidence_below_target");
+            report.put("videoStatus", videos.size() == 2 ? "two_full_unedited_native_routes_recorded" : "not_recorded_no_explicit_encoder");
+        } catch (Exception | AssertionError error) {
+            report.put("status", "failed"); report.put("failure", error.toString()); throw error;
+        } finally {
+            driverRef.set(null);
+            try { context.runOnClient(client -> {
+                NativeFrameProfiler.close(); OverheadClient.config().save(oldSettings, oldExpanded);
+                client.options.enableVsync().set(oldVsync); client.options.framerateLimit().set(oldLimit);
+                if (client.gui.hud.isHidden() != oldHud) client.gui.hud.toggle();
+            }); } finally {
+                report.put("finishedUtc", Instant.now().toString());
+                Files.writeString(output.resolve("early-ocean-report.json"), JSON.create().toJson(report));
+                writeEarlyProgress(output, report, "finished", "finished");
+            }
+        }
+    }
+
+    private static void writeEarlyProgress(Path output, Map<String, Object> report, String phase, String state) throws Exception {
+        Files.writeString(output.resolve("early-ocean-progress.json"), JSON.create().toJson(report));
+        Files.writeString(output.resolve("living-ocean-phase.json"), JSON.create().toJson(Map.of("phase", phase, "state", state, "utc", Instant.now().toString())));
+    }
+
+    private static Map<String, Object> evidenceIdentity(ClientGameTestContext context) throws Exception {
+        var identity = new LinkedHashMap<String, Object>();
+        var versions = new LinkedHashMap<String, String>();
+        for (String id : List.of("minecraft", "fabricloader", "fabric-api", "overhead", "sodium", "iris", "voxy", "distanthorizons"))
+            versions.put(id, FabricLoader.getInstance().getModContainer(id).map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("absent"));
+        identity.put("versions", versions);
+        identity.put("device", context.computeOnClient(client -> RenderSystem.getDevice().getDeviceInfo().toString()));
+        String selected = System.getProperty("overhead.qa.evidenceJar", "");
+        require(!selected.isBlank(), "Early release evidence requires an explicit overhead.qa.evidenceJar");
+        Path jar = Path.of(selected).toAbsolutePath(); require(Files.isRegularFile(jar), "Missing evidence JAR: " + jar);
+        int classes = 0;
+        try (ZipFile archive = new ZipFile(jar.toFile())) {
+            var entries = archive.entries();
+            while (entries.hasMoreElements()) {
+                var entry = entries.nextElement();
+                if (!entry.getName().startsWith("dev/overhead/") || !entry.getName().endsWith(".class") || entry.getName().contains("/qa/")) continue;
+                try (var runtime = OverheadClient.class.getClassLoader().getResourceAsStream(entry.getName());
+                     var release = archive.getInputStream(entry)) {
+                    require(runtime != null && Arrays.equals(runtime.readAllBytes(), release.readAllBytes()), "Runtime production class differs from selected evidence JAR: " + entry.getName());
+                }
+                classes++;
+            }
+        }
+        require(classes > 50, "Evidence JAR contained too few Overhead production classes");
+        identity.put("evidenceJarSha256", sha256(Files.readAllBytes(jar))); identity.put("runtimeProductionClassesMatched", classes);
+        identity.put("identityScope", "Every production class in selected release matched runtime classpath bytes; separate process required for each before/after release");
+        return identity;
+    }
+
+    private static String sha256(byte[] bytes) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    private static Route findRoute(net.minecraft.server.level.ServerLevel level) {
+        int sea = level.getSeaLevel();
+        int originX = Integer.getInteger("overhead.qa.oceanOriginX", 0);
+        int originZ = Integer.getInteger("overhead.qa.oceanOriginZ", 0);
+        for (int[] offset : new int[][]{{0, 0}, {4096, 0}, {-4096, 0}, {0, 4096}, {0, -4096}}) {
+            var ocean = level.findClosestBiome3d(b -> b.is(BiomeTags.IS_DEEP_OCEAN)
+                    && !b.is(Biomes.DEEP_FROZEN_OCEAN), new BlockPos(Math.addExact(originX, offset[0]), sea - 8,
+                    Math.addExact(originZ, offset[1])), 6400, 64, 64);
+            if (ocean == null) continue;
+            int x = ocean.getFirst().getX(), z = ocean.getFirst().getZ();
+            for (int heading = 0; heading < 8; heading++) {
+                double angle = heading * Math.PI / 4;
+                double dx = Math.cos(angle), dz = Math.sin(angle);
+                int length = 0;
+                List<Map<String, Object>> terrain = new ArrayList<>();
+                for (int distance = 0; distance <= 512; distance += 32) {
+                    int px = (int) Math.floor(x + dx * distance), pz = (int) Math.floor(z + dz * distance);
+                    BlockPos p = new BlockPos(px, sea - 4, pz);
+                    if (!level.getBiome(p).is(BiomeTags.IS_OCEAN)
+                            || level.getBiome(p).is(Biomes.FROZEN_OCEAN) || level.getBiome(p).is(Biomes.DEEP_FROZEN_OCEAN)
+                            || !level.getBlockState(new BlockPos(px, sea - 1, pz)).is(Blocks.WATER)
+                            || !level.getBlockState(new BlockPos(px, sea - 8, pz)).is(Blocks.WATER)) break;
+                    int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR, px, pz);
+                    terrain.add(Map.of("x", px, "z", pz, "seafloorY", floor,
+                            "biome", level.getBiome(p).unwrapKey().map(key -> key.identifier().toString()).orElse("unknown")));
+                    length = distance;
+                }
+                if (length >= 384) return new Route(x + .5, z + .5, dx, dz, sea, length, List.copyOf(terrain));
+            }
+        }
+        throw new AssertionError("Could not locate a connected >=384-block naturally generated non-frozen ocean route");
+    }
+
+    private record Route(double x, double z, double dx, double dz, int seaLevel, int length,
+                         List<Map<String, Object>> terrainSamples) {
+        Vec3d at(double distance, boolean underwater) {
+            return new Vec3d(x + dx * distance, seaLevel + (underwater ? -6.8 : .7), z + dz * distance);
+        }
+        float yaw() { return (float) Math.toDegrees(Math.atan2(-dx, dz)); }
+    }
+
+    private static void teleport(TestSingleplayerContext world, Route route, double distance, boolean underwater) {
+        Vec3d p = route.at(distance, underwater);
+        world.getServer().runCommand("tp @p " + p.x() + " " + p.y() + " " + p.z() + " " + route.yaw() + " " + (underwater ? 1 : 24));
+    }
+
+    private static final class Driver {
+        final SwarmBridge bridge;
+        final Route route;
+        final boolean underwater;
+        final List<Map<String, Object>> samples = new ArrayList<>();
+        final List<Long> simulationNanos = new ArrayList<>();
+        volatile boolean moving, measuring, finished;
+        boolean integrated, retainedOceanGeometry = true, collectProjected = true;
+        volatile Throwable failure;
+        double distance;
+        int tick, recordingTick, peakReads, peakQuads, peakSharedReads, peakSharedQuads;
+        NativeGameplayRecorder recorder;
+        Driver(SwarmBridge bridge, Route route, boolean underwater) { this.bridge = bridge; this.route = route; this.underwater = underwater; }
+        void step(Minecraft client, AtomicReference<List<AmbientQuad>> renderData) {
+            if (failure != null || client.level == null || client.player == null) return;
+            try {
+                if (moving) {
+                    distance = Math.min(route.length, distance + SPEED);
+                    Vec3d p = route.at(distance, underwater);
+                    client.player.setPos(p.x(), p.y(), p.z());
+                    client.player.setYRot(route.yaw()); client.player.setXRot(underwater ? 1 : 24);
+                    client.player.setDeltaMovement(Vec3.ZERO);
+                }
+                long start = System.nanoTime();
+                if (!integrated) bridge.tick(client, true);
+                long cost = integrated ? OverheadClient.lastSimulationNanos() : System.nanoTime() - start;
+                List<AmbientQuad> quads = bridge.snapshot();
+                renderData.set(integrated ? List.of() : quads);
+                if (integrated) {
+                    var environment = OverheadClient.currentEnvironment();
+                    peakSharedReads = Math.max(peakSharedReads, environment.lastBlockReads());
+                    peakSharedQuads = Math.max(peakSharedQuads, environment.snapshot().size());
+                    require(environment.lastBlockReads() <= EnvironmentEffects.maxBlockReads(DEFAULTS.performance()), "Default production environment exceeded its shared read cap");
+                    require(environment.snapshot().size() <= EnvironmentEffects.MAX_QUADS, "Default production environment exceeded its quad cap");
+                    // Ocean occupies the reserved prefix; linear equality avoids a quadratic
+                    // diagnostic scan influencing the paired native performance measurement.
+                    retainedOceanGeometry &= environment.snapshot().size() >= quads.size()
+                            && environment.snapshot().subList(0, quads.size()).equals(quads);
+                    require(retainedOceanGeometry, "Other environment geometry truncated aquatic geometry");
+                }
+                peakReads = Math.max(peakReads, bridge.reads()); peakQuads = Math.max(peakQuads, quads.size());
+                require(bridge.reads() <= (bridge.name.equals("baseline") ? 80 : BioluminescentSwarm.MAX_BLOCK_READS), "Ocean read cap exceeded");
+                require(quads.size() <= (bridge.name.equals("baseline") ? 960 : BioluminescentSwarm.MAX_QUADS), "Ocean quad cap exceeded");
+                if (measuring) {
+                    simulationNanos.add(cost);
+                    if (++tick % 4 == 0) {
+                        boolean[] projected = collectProjected ? projectedQuads(client, quads) : new boolean[0];
+                        int count = 0; for (boolean visible : projected) if (visible) count++;
+                        var sample = new LinkedHashMap<String, Object>();
+                        sample.put("tick", tick); sample.put("distance", distance);
+                        sample.put("camera", OverheadClient.observe(client).camera());
+                        sample.put("activeAnimals", bridge.activeAnimals()); sample.put("emittedQuads", quads.size());
+                        sample.put("projectedQuads", count); sample.put("projectedAnimals", collectProjected ? bridge.projectedAnimals(projected) : 0);
+                        sample.put("projectedEffects", collectProjected ? bridge.projectedEffects(projected) : Map.of());
+                        sample.put("blockReads", bridge.reads()); sample.put("diagnostics", bridge.diagnostics());
+                        samples.add(sample);
+                    }
+                }
+                if (recorder != null && moving && ++recordingTick % 2 == 0) {
+                    recorder.capture(client, recordingTick, distance);
+                    recorder.failureCheck();
+                }
+                if (moving && distance >= route.length) finished = true;
+            } catch (Throwable error) { failure = error; }
+        }
+        void failureCheck() { if (failure != null) throw new RuntimeException("Living ocean live-tick driver failed", failure); }
+        Map<String, Object> report(String name) {
+            require(!samples.isEmpty(), "No real-time route samples were collected");
+            var result = new LinkedHashMap<String, Object>();
+            int[] quads = samples.stream().mapToInt(s -> ((Number) s.get("projectedQuads")).intValue()).sorted().toArray();
+            int[] animals = samples.stream().mapToInt(s -> ((Number) s.get("projectedAnimals")).intValue()).sorted().toArray();
+            int emptyRun = 0, longestEmpty = 0;
+            for (Map<String, Object> sample : samples) {
+                emptyRun = ((Number) sample.get("projectedQuads")).intValue() == 0 ? emptyRun + 1 : 0;
+                longestEmpty = Math.max(longestEmpty, emptyRun);
+            }
+            result.put("name", name); result.put("implementation", bridge.name); result.put("view", underwater ? "underwater" : "surface");
+            result.put("clientTicks", tick); result.put("routeDistanceBlocks", distance); result.put("sampleIntervalTicks", 4);
+            result.put("effectCoverageFraction", Arrays.stream(quads).filter(v -> v > 0).count() / (double) quads.length);
+            result.put("animalCoverageFraction", Arrays.stream(animals).filter(v -> v > 0).count() / (double) animals.length);
+            result.put("longestEmptyGapSeconds", longestEmpty * .2);
+            result.put("projectedQuadDistribution", distribution(quads)); result.put("projectedAnimalDistribution", distribution(animals));
+            result.put("simulationCpu", timing(simulationNanos)); result.put("peakBlockReads", peakReads); result.put("peakQuads", peakQuads);
+            result.put("samples", samples);
+            result.put("projectedSampling", collectProjected);
+            if (!collectProjected) {
+                result.remove("effectCoverageFraction"); result.remove("animalCoverageFraction");
+                result.remove("longestEmptyGapSeconds"); result.remove("projectedQuadDistribution");
+                result.remove("projectedAnimalDistribution");
+            }
+            return result;
+        }
+    }
+
+    /** Rejects points behind the camera; projectPointToScreen alone also projects those points. */
+    private static boolean[] projectedQuads(Minecraft client, List<AmbientQuad> quads) {
+        boolean[] result = new boolean[quads.size()];
+        Vec3 eye = client.player.getEyePosition(), forward = client.player.getViewVector(1);
+        for (int i = 0; i < quads.size(); i++) {
+            AmbientQuad q = quads.get(i);
+            if (Math.max(Math.max(q.argb() >>> 24, q.colorB() >>> 24),
+                    Math.max(q.colorC() >>> 24, q.colorD() >>> 24)) < 8) continue;
+            double minX = Double.POSITIVE_INFINITY, minY = minX, maxX = Double.NEGATIVE_INFINITY, maxY = maxX;
+            for (Vec3d p : List.of(q.a(), q.b(), q.c(), q.d())) {
+                Vec3 point = new Vec3(p.x(), p.y(), p.z());
+                if (point.subtract(eye).dot(forward) <= .05) continue;
+                Vec3 projected = client.gameRenderer.projectPointToScreen(point);
+                if (!Double.isFinite(projected.x) || !Double.isFinite(projected.y)) continue;
+                minX = Math.min(minX, projected.x); minY = Math.min(minY, projected.y);
+                maxX = Math.max(maxX, projected.x); maxY = Math.max(maxY, projected.y);
+            }
+            result[i] = minX <= 1 && maxX >= -1 && minY <= 1 && maxY >= -1;
+        }
+        return result;
+    }
+
+    private static void capture(ClientGameTestContext context, AtomicReference<List<AmbientQuad>> visible,
+                                List<AmbientQuad> snapshot, Path output, List<Map<String, Object>> captures,
+                                String name, Vec3d position, Object diagnostics) throws Exception {
+        context.runOnClient(client -> client.gui.toastManager().clear());
+        visible.set(List.of()); context.waitTicks(4);
+        Path before = screenshot(context, output, name + "-off-before");
+        visible.set(snapshot); context.waitTicks(4);
+        Path on = screenshot(context, output, name);
+        visible.set(List.of()); context.waitTicks(4);
+        Path after = screenshot(context, output, name + "-off-after");
+        long changed = stableCyanPixels(before, on, after);
+        var capture = new LinkedHashMap<String, Object>();
+        capture.put("name", name); capture.put("terrainSelectedPosition", position);
+        capture.put("screenshot", on.toString()); capture.put("effectsOffBefore", before.toString()); capture.put("effectsOffAfter", after.toString());
+        capture.put("emittedQuads", snapshot.size()); capture.put("stableChangedCyanPixels", changed); capture.put("diagnostics", diagnostics);
+        capture.put("nativePixelContribution", changed >= 8);
+        captures.add(capture);
+        visible.set(snapshot);
+    }
+
+    private static Path screenshot(ClientGameTestContext context, Path output, String name) {
+        return context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withDestinationDir(output)
+                .withSize(1920, 1080).withDeltaTicks(0));
+    }
+
+    private static long stableCyanPixels(Path before, Path on, Path after) throws Exception {
+        try (NativeImage a = NativeImage.read(Files.newInputStream(before)); NativeImage b = NativeImage.read(Files.newInputStream(on));
+             NativeImage c = NativeImage.read(Files.newInputStream(after))) {
+            long changed = 0;
+            for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
+                int offA = a.getPixel(x, y), shown = b.getPixel(x, y), offB = c.getPixel(x, y);
+                int red = (shown >>> 16) & 255, green = (shown >>> 8) & 255, blue = shown & 255;
+                if (green + blue > red * 2 + 24 && difference(shown, offA) > 24 && difference(shown, offB) > 24
+                        && difference(offA, offB) <= 24) changed++;
+            }
+            return changed;
+        }
+    }
+
+    private static int difference(int a, int b) {
+        return Math.abs((a & 255) - (b & 255)) + Math.abs(((a >>> 8) & 255) - ((b >>> 8) & 255))
+                + Math.abs(((a >>> 16) & 255) - ((b >>> 16) & 255));
+    }
+
+    private static boolean performanceWindowValid(Map<?, ?> state) {
+        return Boolean.TRUE.equals(state.get("presentationEligible"));
+    }
+
+    private static Map<String, Object> distribution(int[] sorted) {
+        return Map.of("minimum", sorted[0], "p10", sorted[(int) (sorted.length * .1)], "median", sorted[sorted.length / 2], "maximum", sorted[sorted.length - 1]);
+    }
+
+    private static Map<String, Object> timing(List<Long> values) {
+        long[] sorted = values.stream().mapToLong(Long::longValue).sorted().toArray();
+        return Map.of("samples", sorted.length, "meanMs", Arrays.stream(sorted).average().orElse(0) / 1e6,
+                "p50Ms", sorted[sorted.length / 2] / 1e6, "p95Ms", sorted[(int) (sorted.length * .95)] / 1e6);
+    }
+
+    /** Only the old swarm and its own nested types come from the preserved baseline JAR. */
+    private static final class SwarmBridge implements AutoCloseable {
+        final String name;
+        final Object swarm;
+        final Method tick, snapshot, clear, animals, reads;
+        final URLClassLoader loader;
+        SwarmBridge(String name, Object swarm, URLClassLoader loader) throws Exception {
+            this.name = name; this.swarm = swarm; this.loader = loader;
+            Class<?> type = swarm.getClass();
+            tick = type.getMethod("tick", Minecraft.class, Observation.class, SceneSettings.class, boolean.class, Vec3d.class);
+            snapshot = type.getMethod("snapshot"); clear = type.getMethod("clear");
+            animals = type.getMethod("activeAnimals"); reads = type.getMethod("lastBlockReads");
+        }
+        static SwarmBridge current() throws Exception { return new SwarmBridge("current", new BioluminescentSwarm(), null); }
+        static SwarmBridge baseline(Path jar) throws Exception {
+            String selected = BioluminescentSwarm.class.getName();
+            URLClassLoader loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, BioluminescentSwarm.class.getClassLoader()) {
+                @Override protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                    if (!name.equals(selected) && !name.startsWith(selected + "$")) return super.loadClass(name, resolve);
+                    synchronized (getClassLoadingLock(name)) {
+                        Class<?> result = findLoadedClass(name);
+                        if (result == null) result = findClass(name);
+                        if (resolve) resolveClass(result);
+                        return result;
+                    }
+                }
+            };
+            return new SwarmBridge("baseline", loader.loadClass(selected).getConstructor().newInstance(), loader);
+        }
+        void tick(Minecraft client, boolean enabled) throws Exception { tick.invoke(swarm, client, OverheadClient.observe(client), DEFAULTS, enabled, WIND); }
+        @SuppressWarnings("unchecked") List<AmbientQuad> snapshot() { return (List<AmbientQuad>) invoke(snapshot); }
+        void clear() { invoke(clear); }
+        int activeAnimals() { return (Integer) invoke(animals); }
+        int reads() { return (Integer) invoke(reads); }
+        Object invoke(Method method) { try { return method.invoke(swarm); } catch (Exception e) { throw new RuntimeException(e); } }
+        Object diagnostics() {
+            if (name.equals("baseline")) return Map.of("activeAnimals", activeAnimals(), "readBudget", 80, "quadBudget", 960);
+            try { return swarm.getClass().getMethod("coverageStats").invoke(swarm); }
+            catch (Exception e) { throw new RuntimeException("Current ocean diagnostics missing", e); }
+        }
+        int projectedAnimals(boolean[] projected) {
+            if (name.equals("baseline")) {
+                // Preserved 2026-10-23 baseline emits exactly ten consecutive quads per animal.
+                int count = 0;
+                for (int first = 0; first + 10 <= projected.length; first += 10) if (any(projected, first, 10)) count++;
+                return count;
+            }
+            return projectedGroups("visibleAnimals", projected, null);
+        }
+        Map<String, Integer> projectedEffects(boolean[] projected) {
+            if (name.equals("baseline")) return Map.of("plankton", 0, "current", 0, "surface", 0);
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            projectedGroups("visibleEffects", projected, counts);
+            return counts;
+        }
+        int projectedGroups(String method, boolean[] projected, Map<String, Integer> kinds) {
+            try {
+                int count = 0;
+                for (Object group : (List<?>) swarm.getClass().getMethod(method).invoke(swarm)) {
+                    Class<?> type = group.getClass();
+                    int first = (Integer) type.getMethod("firstQuad").invoke(group), length = (Integer) type.getMethod("quadCount").invoke(group);
+                    if (!any(projected, first, length)) continue;
+                    count++;
+                    if (kinds != null) kinds.merge((String) type.getMethod("kind").invoke(group), 1, Integer::sum);
+                }
+                return count;
+            } catch (Exception e) { throw new RuntimeException("Cannot inspect emitted ocean groups", e); }
+        }
+        static boolean any(boolean[] projected, int first, int length) {
+            for (int i = Math.max(0, first); i < Math.min(projected.length, first + length); i++) if (projected[i]) return true;
+            return false;
+        }
+        @Override public void close() throws Exception { if (loader != null) loader.close(); }
+    }
+
+    private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+}

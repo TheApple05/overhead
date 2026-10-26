@@ -1,0 +1,7 @@
+brays-better-bow-and-arrows
+Source: https://github.com/brays-packs/better-bow-and-arrows
+Revision: 3f3a99cb1afb2b99c3a8edbfc6810613196933d0
+License: MIT (see brays-better-bow-and-arrows.txt).
+Art/models by brays-packs, Copyright (c) 2026.
+Overhead imports the files listed in docs/data/arrow-assets.json.
+Item definitions are adapted to Overhead property/tint IDs. No shader overrides are included.

@@ -1,0 +1,28 @@
+AAA Particles World texture assets used by Overhead
+
+Copyright (c) 2024-present ChloePrime
+Source: https://github.com/ChloePrime/AAA-Particles-World
+Revision: dda9af0afc60f03ce9228bc1b0246d3e1eccc5d3
+License: MIT. The exact upstream license accompanies this notice as
+META-INF/licenses/aaa-particles-world.txt.
+Upstream COPYRIGHT.txt is retained as
+META-INF/licenses/aaa-particles-world-copyright.txt. Its separate Elise/LootBeams
+notice concerns upstream loot-beam audio; no such audio is included in this reuse.
+
+Selected source images:
+common/src/main/resources/assets/aaa_particles_world/effeks/lightning/Texture/Particle_Soft.png
+common/src/main/resources/assets/aaa_particles_world/effeks/loot_beam/loot_beam/star.png
+
+The unchanged originals are packaged as
+assets/overhead/textures/aaa_particles/particle_soft.png and star.png.
+The adjacent manifest.json records pinned URLs, source dimensions and SHA-256
+hashes, atlas slots and adaptation parameters.
+
+Atlas adaptation: LANCZOS downsampling of the original RGBA images to 62x62,
+centered with one transparent pixel of padding in a 64x64 tile. The originals
+already contain alpha; no black-background conversion or repainting is applied.
+Overhead supplies runtime tint and geometry using its own existing renderer.
+
+No AAA Particles World Java implementation, Effekseer native runtime, effect
+project, sound, shader, loot behavior or gameplay registration is copied.
+The source project includes original PNGs, provenance, import and atlas tools.

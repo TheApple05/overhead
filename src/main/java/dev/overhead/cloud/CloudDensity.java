@@ -1,0 +1,363 @@
+package dev.overhead.cloud;
+
+import dev.overhead.scene.Vec3d;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
+/** Pure, double-coordinate cloud fields. No world, camera orientation, or server seed access. */
+public final class CloudDensity {
+    public static final double THRESHOLD = .38;
+    /** A physical distance, so different voxel qualities shade the same cloud depth alike. */
+    public static final double MAX_OPTICAL_DEPTH = 32;
+    public record Layer(double height, double halfHeight, double scale, double velocityX,
+                        double velocityZ, long salt) { }
+    public record VertexLighting(double a, double b, double c, double d) {
+        public static final VertexLighting CLEAR = new VertexLighting(0, 0, 0, 0);
+    }
+    public record Face(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int direction, double coverage,
+                       VertexLighting lighting) {
+        public Face(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int direction, double coverage) {
+            this(a, b, c, d, direction, coverage, VertexLighting.CLEAR);
+        }
+    }
+    public record Mesh(List<Face> faces, int occupiedCells, int discardedCells) {
+        public Mesh { faces = List.copyOf(faces); }
+    }
+    private static final List<Layer> LAYERS = List.of(
+            new Layer(224, 16, 128, .62, .16, 0x51AC1L),
+            new Layer(274, 19, 180, -.23, .48, 0x92ED2L),
+            new Layer(326, 11, 220, .31, -.37, 0xC7F53L));
+    private CloudDensity() { }
+    public static List<Layer> layers() { return LAYERS; }
+
+    public static Vec3d velocity(Layer layer, Vec3d wind) {
+        return new Vec3d(layer.velocityX + Math.clamp(wind.x(), -4, 4) * .25, 0,
+                layer.velocityZ + Math.clamp(wind.z(), -4, 4) * .25);
+    }
+
+    /** A bounded smooth maximum; evaluating it before meshing joins overlapping cloud volumes. */
+    public static double union(double a, double b) {
+        a = Math.clamp(a, 0, 1); b = Math.clamp(b, 0, 1);
+        double h = Math.max(.18 - Math.abs(a - b), 0) / .18;
+        // Zero outside both fields must remain zero, otherwise empty sky becomes a thin fog.
+        double support = Math.min(1, Math.min(a, b) * 8);
+        return Math.min(1, Math.max(a, b) + h * h * .045 * support);
+    }
+
+    public static double sampleLayer(Vec3d position, Layer layer, Vec3d offset, double rain) {
+        // Separate bounded banks leave real blue-sky gaps. A continuous thresholded noise sheet
+        // tends to become a flat ceiling after voxel extraction, even if its outline is irregular.
+        if (Math.abs(position.y() - layer.height) > layer.halfHeight * 1.55 + 5) return 0;
+        double x = position.x() - offset.x(), z = position.z() - offset.z();
+        long cellX = (long) Math.floor(x / layer.scale), cellZ = (long) Math.floor(z / layer.scale);
+        double density = 0;
+        for (long dz = -1; dz <= 1; dz++) for (long dx = -1; dx <= 1; dx++) {
+            long ix = cellX + dx, iz = cellZ + dz;
+            if (unit(ix, iz, layer.salt) > .76 + Math.clamp(rain, 0, 1) * .16) continue;
+            double centerX = (ix + .5 + hash(ix, 1, iz, layer.salt) * .16) * layer.scale;
+            double centerZ = (iz + .5 + hash(ix, 2, iz, layer.salt) * .16) * layer.scale;
+            double px = x - centerX, pz = z - centerZ;
+            if (Math.abs(px) > layer.scale * .54 || Math.abs(pz) > layer.scale * .46) continue;
+            double rx = layer.scale * (.23 + unit(ix, iz, layer.salt + 11) * .075);
+            double rz = layer.scale * (.19 + unit(ix, iz, layer.salt + 12) * .075);
+            double ry = layer.halfHeight * (.85 + unit(ix, iz, layer.salt + 13) * .35);
+            double py = position.y() - layer.height - hash(ix, 3, iz, layer.salt) * 4;
+            double bank = ellipsoid(px + rx * .43, py + ry * .10, pz - rz * .10, rx * .86, ry * .83, rz);
+            bank = union(bank, ellipsoid(px - rx * .41, py - ry * .16, pz + rz * .08, rx, ry, rz * .91));
+            bank = union(bank, ellipsoid(px + rx * .03, py - ry * .49, pz + rz * .18, rx * .69, ry * .82, rz * .77));
+            density = union(density, bank);
+        }
+        return density;
+    }
+    private static double unit(long x, long z, long salt) { return hash(x, 0, z, salt) * .5 + .5; }
+    private static double ellipsoid(double x, double y, double z, double rx, double ry, double rz) {
+        double radius = Math.sqrt(x * x / (rx * rx) + y * y / (ry * ry) + z * z / (rz * rz));
+        return 1 - smooth(.45, 1, radius);
+    }
+
+    public static double sample(Vec3d position, Vec3d[] offsets, int layerCount, double rain) {
+        double density = 0;
+        for (int i = 0; i < Math.min(layerCount, LAYERS.size()); i++)
+            density = union(density, sampleLayer(position, LAYERS.get(i), offsets[i], rain));
+        return density;
+    }
+
+    /** Fixed overlapping ellipsoids for visual QA; their anchor is captured once by CloudLayers.preview. */
+    public static double preview(Vec3d p, Vec3d anchor) {
+        double a = ellipsoid(p, anchor.add(-27, 0, 0), 63, 22, 43);
+        double b = ellipsoid(p, anchor.add(28, 5, -7), 61, 27, 48);
+        double c = ellipsoid(p, anchor.add(2, 44, -39), 76, 22, 49);
+        return union(union(a, b), c);
+    }
+
+    private static double ellipsoid(Vec3d p, Vec3d center, double rx, double ry, double rz) {
+        Vec3d q = p.subtract(center);
+        double r = Math.sqrt(q.x() * q.x() / (rx * rx) + q.y() * q.y() / (ry * ry) + q.z() * q.z() / (rz * rz));
+        return 1 - smooth(.55, 1, r);
+    }
+
+    private static double smooth(double lo, double hi, double value) {
+        double t = Math.clamp((value - lo) / (hi - lo), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    /** Original coherent value noise: all cell selection/interpolation retains double precision. */
+    public static double noise(double x, double y, double z, long salt) {
+        long ix = (long) Math.floor(x), iy = (long) Math.floor(y), iz = (long) Math.floor(z);
+        double fx = fade(x - ix), fy = fade(y - iy), fz = fade(z - iz);
+        double x00 = lerp(hash(ix, iy, iz, salt), hash(ix + 1, iy, iz, salt), fx);
+        double x01 = lerp(hash(ix, iy, iz + 1, salt), hash(ix + 1, iy, iz + 1, salt), fx);
+        double x10 = lerp(hash(ix, iy + 1, iz, salt), hash(ix + 1, iy + 1, iz, salt), fx);
+        double x11 = lerp(hash(ix, iy + 1, iz + 1, salt), hash(ix + 1, iy + 1, iz + 1, salt), fx);
+        return lerp(lerp(x00, x10, fy), lerp(x01, x11, fy), fz);
+    }
+    private static double fade(double t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+    private static double lerp(double a, double b, double t) { return a + (b - a) * t; }
+    private static double hash(long x, long y, long z, long salt) {
+        long h = x * 0x632BE59BD9B4E019L ^ y * 0x9E3779B97F4A7C15L ^ z * 0xC6BC279692B5CC83L ^ salt;
+        h = (h ^ h >>> 30) * 0xBF58476D1CE4E5B9L;
+        h = (h ^ h >>> 27) * 0x94D049BB133111EBL;
+        return ((h ^ h >>> 31) >>> 11) * 0x1.0p-52 - 1;
+    }
+
+    /** Sky colors are already lit; callers must not apply the general scenery day dimming again. */
+    public static int color(int direction, double coverage, double dayFraction, double rain, Vec3d position) {
+        double solar = Math.sin(dayFraction * Math.PI * 2);
+        double daylight = smooth(-.18, .38, solar);
+        double horizon = 1 - smooth(.04, .30, Math.abs(solar));
+        double warmth = horizon * (solar > -.18 ? 1 : 0);
+        double face = switch (direction) { case 3 -> 1; case 2 -> .80; case 0, 5 -> .94; default -> .88; };
+        double texture = .965 + noise(position.x() / 23, position.y() / 11, position.z() / 23, 0xC104DL) * .035;
+        double storm = 1 - Math.clamp(rain, 0, 1) * .18;
+        double light = face * texture * storm;
+        double r = lerp(.24, .99, daylight) * light + warmth * .12;
+        double g = lerp(.31, .985, daylight) * light - warmth * .09;
+        double b = lerp(.45, 1, daylight) * light - warmth * .24;
+        // Opaque exteriors hide the far-side faces: cloud bodies must never look like stacked glass.
+        int alpha = 255;
+        return alpha << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
+    }
+    private static int channel(double value) { return (int) Math.round(Math.clamp(value, 0, 1) * 255); }
+
+    /**
+     * Narrow adaptation of SFCR's thickness-based face dimming in Renderer.rebuildCloudMesh,
+     * copyright (c) 2023 Rivmun, MIT; v1.x revision 0f7e42a8ea350b6f177b33ec1511656a49ede07e.
+     * Its (255 - cellThickness * 8) / 255 multiplier is expressed here in world blocks at
+     * an eight-block reference voxel, with a gentle 32-block cap. Alpha remains unchanged.
+     * See META-INF/licenses/sfcr.txt and sfcr-lighting-notice.txt.
+     */
+    public static int shadeByThickness(int argb, double worldDepth) {
+        double depth = Double.isFinite(worldDepth) ? Math.clamp(worldDepth, 0, MAX_OPTICAL_DEPTH) : 0;
+        double shade = (255 - depth) / 255;
+        return argb & 0xff000000 | (int) Math.round((argb >> 16 & 255) * shade) << 16
+                | (int) Math.round((argb >> 8 & 255) * shade) << 8 | (int) Math.round((argb & 255) * shade);
+    }
+
+    public static int index(int x, int y, int z, int nx, int nz) { return (y * nz + z) * nx + x; }
+
+    /**
+     * Narrow adaptation of SFCR Renderer.tryBuildCell's six-neighbor occupancy boundary extraction.
+     * Copyright (c) 2023 Rivmun, MIT; upstream revision 4c5e36938c3fa2b4977c6ec36e6ba8debe399dde.
+     * Overhead adds greedy rectangle merging, density-edge bands and a complete-surface budget fallback.
+     * See META-INF/licenses/sfcr.txt. No upstream world access or rendering code is included.
+     */
+    public static Mesh mesh(float[] density, int nx, int ny, int nz, Vec3d origin, double size, int maxQuads) {
+        if (nx <= 0 || ny <= 0 || nz <= 0 || density.length != nx * ny * nz || maxQuads < 6
+                || !origin.isFinite() || !Double.isFinite(size) || size <= 0)
+            throw new IllegalArgumentException("Invalid cloud mesh bounds");
+        byte[] cells = new byte[density.length];
+        int occupied = 0;
+        for (int i = 0; i < cells.length; i++) if (density[i] > THRESHOLD) {
+            cells[i] = (byte) (1 + Math.min(3, (int) ((density[i] - THRESHOLD) * 9)));
+            occupied++;
+        }
+        List<Face> faces = greedy(cells, nx, ny, nz, origin, size, maxQuads);
+        if (faces.size() <= maxQuads) return new Mesh(faces, occupied, 0);
+        // Never truncate faces (which leaves open volumes). Rebuild a complete smaller occupancy mesh.
+        // A retained cell contributes at most six faces, so this fallback has a mathematical hard cap.
+        Integer[] priorities = new Integer[occupied];
+        for (int i = 0, n = 0; i < cells.length; i++) if (cells[i] != 0) priorities[n++] = i;
+        Arrays.sort(priorities, Comparator.<Integer>comparingDouble(i -> density[i]).reversed().thenComparingInt(i -> i));
+        int retain = Math.min(occupied, maxQuads / 6);
+        byte[] bounded = new byte[cells.length];
+        for (int i = 0; i < retain; i++) bounded[priorities[i]] = cells[priorities[i]];
+        return new Mesh(greedy(bounded, nx, ny, nz, origin, size, maxQuads), retain, occupied - retain);
+    }
+
+    /** Every exterior cell face shares all edge vertices: no relaxed greedy T-junctions or cracks. */
+    public static Mesh shapedMesh(float[] density, int nx, int ny, int nz, Vec3d origin, double size, int maxQuads) {
+        if (nx <= 0 || ny <= 0 || nz <= 0 || density.length != nx * ny * nz || maxQuads < 6
+                || !origin.isFinite() || !Double.isFinite(size) || size <= 0)
+            throw new IllegalArgumentException("Invalid cloud mesh bounds");
+        byte[] cells = new byte[density.length];
+        int occupied = 0;
+        for (int i = 0; i < cells.length; i++) if (density[i] > THRESHOLD) cells[i] = 1;
+        closeDiagonalContacts(cells, nx, ny, nz);
+        for (byte cell : cells) if (cell != 0) occupied++;
+        // Unit quads are deliberate. Moving only a merged rectangle's corners leaves its adjacent
+        // unit-edge vertices off that edge, exposing holes and the far-side faces of an opaque puff.
+        List<Face> split = greedy(cells, nx, ny, nz, origin, size, maxQuads, 1);
+        if (split.size() > maxQuads) {
+            // Coarsen the entire field, never drop faces or fall back to cracked merged geometry.
+            int cx = (nx + 1) / 2, cy = (ny + 1) / 2, cz = (nz + 1) / 2;
+            float[] coarse = new float[cx * cy * cz];
+            for (int y = 0; y < ny; y++) for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++) {
+                int target = index(x / 2, y / 2, z / 2, cx, cz);
+                coarse[target] = Math.max(coarse[target], density[index(x, y, z, nx, nz)]);
+            }
+            return shapedMesh(coarse, cx, cy, cz, origin, size * 2, maxQuads);
+        }
+        java.util.Map<Vec3d, Vec3d> corners = new java.util.HashMap<>();
+        float[] opticalDepth = columnDepth(cells, nx, ny, nz, size);
+        java.util.Map<Vec3d, Double> lighting = new java.util.HashMap<>();
+        List<Face> shaped = new ArrayList<>(split.size());
+        for (Face f : split) shaped.add(new Face(
+                relax(f.a(), cells, nx, ny, nz, origin, size, corners),
+                relax(f.b(), cells, nx, ny, nz, origin, size, corners),
+                relax(f.c(), cells, nx, ny, nz, origin, size, corners),
+                relax(f.d(), cells, nx, ny, nz, origin, size, corners), f.direction(), f.coverage(),
+                new VertexLighting(cornerDepth(f.a(), opticalDepth, cells, nx, ny, nz, origin, size, lighting),
+                        cornerDepth(f.b(), opticalDepth, cells, nx, ny, nz, origin, size, lighting),
+                        cornerDepth(f.c(), opticalDepth, cells, nx, ny, nz, origin, size, lighting),
+                        cornerDepth(f.d(), opticalDepth, cells, nx, ny, nz, origin, size, lighting))));
+        return new Mesh(shaped, occupied, 0);
+    }
+
+    /**
+     * Adapted from SFCR CloudData.buildMesh's top-down occupied-column thickness and
+     * one-cell decay across air gaps (MIT, Rivmun 2023, v1.x 0f7e42a8ea350b6f177b33ec1511656a49ede07e).
+     * Overhead computes it once from the already closed occupancy, in physical blocks;
+     * no world probes, extra density sampling, ray marching or render-thread access.
+     */
+    private static float[] columnDepth(byte[] cells, int nx, int ny, int nz, double size) {
+        float[] depth = new float[cells.length];
+        for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++) {
+            double above = 0;
+            for (int y = ny - 1; y >= 0; y--) {
+                int i = index(x, y, z, nx, nz);
+                if (cells[i] != 0) {
+                    // Store the cell-center distance. cornerDepth evaluates it at the
+                    // actual lattice height, so 32 blocks shade alike at 8/12/16-block LOD.
+                    depth[i] = (float) (above + size * .5);
+                    above = Math.min(MAX_OPTICAL_DEPTH + size, above + size);
+                } else above = Math.max(0, above - size);
+            }
+        }
+        return depth;
+    }
+
+    /** The same original lattice corner always receives the same averaged lighting. */
+    private static double cornerDepth(Vec3d point, float[] opticalDepth, byte[] cells, int nx, int ny, int nz,
+                                      Vec3d origin, double size, java.util.Map<Vec3d, Double> cache) {
+        return cache.computeIfAbsent(point, key -> {
+            int x = (int) Math.round((point.x() - origin.x()) / size);
+            int y = (int) Math.round((point.y() - origin.y()) / size);
+            int z = (int) Math.round((point.z() - origin.z()) / size);
+            double total = 0;
+            int count = 0;
+            for (int oy = -1; oy <= 0; oy++) for (int oz = -1; oz <= 0; oz++) for (int ox = -1; ox <= 0; ox++) {
+                int cx = x + ox, cy = y + oy, cz = z + oz;
+                if (cx < 0 || cy < 0 || cz < 0 || cx >= nx || cy >= ny || cz >= nz) continue;
+                int cell = index(cx, cy, cz, nx, nz);
+                if (cells[cell] != 0) {
+                    total += Math.clamp(opticalDepth[cell] + (cy + .5 - y) * size, 0, MAX_OPTICAL_DEPTH);
+                    count++;
+                }
+            }
+            return count == 0 ? 0 : total / count;
+        });
+    }
+
+    /** Resolve the ambiguous diagonal occupancy around a lattice edge before shaping its corners. */
+    private static void closeDiagonalContacts(byte[] cells, int nx, int ny, int nz) {
+        for (int pass = 0; pass < 8; pass++) {
+            boolean changed = false;
+            for (int y = 0; y < ny; y++) for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++) {
+                int i = index(x, y, z, nx, nz);
+                if (x + 1 < nx && y + 1 < ny) changed |= closeDiagonal(cells, i, i + 1, i + nx * nz, i + nx * nz + 1);
+                if (x + 1 < nx && z + 1 < nz) changed |= closeDiagonal(cells, i, i + 1, i + nx, i + nx + 1);
+                if (y + 1 < ny && z + 1 < nz) changed |= closeDiagonal(cells, i, i + nx, i + nx * nz, i + nx * nz + nx);
+            }
+            if (!changed) break;
+        }
+    }
+    private static boolean closeDiagonal(byte[] cells, int a, int b, int c, int d) {
+        boolean diagonal = cells[a] != 0 && cells[d] != 0 && cells[b] == 0 && cells[c] == 0
+                || cells[b] != 0 && cells[c] != 0 && cells[a] == 0 && cells[d] == 0;
+        if (diagonal) cells[a] = cells[b] = cells[c] = cells[d] = 1;
+        return diagonal;
+    }
+
+    private static Vec3d relax(Vec3d point, byte[] cells, int nx, int ny, int nz, Vec3d origin,
+                               double size, java.util.Map<Vec3d, Vec3d> cache) {
+        return cache.computeIfAbsent(point, key -> {
+            int x = (int) Math.round((point.x() - origin.x()) / size);
+            int y = (int) Math.round((point.y() - origin.y()) / size);
+            int z = (int) Math.round((point.z() - origin.z()) / size);
+            double dx = 0, dy = 0, dz = 0;
+            int count = 0;
+            for (int oy = -1; oy <= 0; oy++) for (int oz = -1; oz <= 0; oz++) for (int ox = -1; ox <= 0; ox++) {
+                int cx = x + ox, cy = y + oy, cz = z + oz;
+                if (cx >= 0 && cy >= 0 && cz >= 0 && cx < nx && cy < ny && cz < nz
+                        && cells[index(cx, cy, cz, nx, nz)] != 0) {
+                    dx += ox + .5; dy += oy + .5; dz += oz + .5; count++;
+                }
+            }
+            return count == 0 ? point : point.add(dx / count * size * .46,
+                    dy / count * size * .46, dz / count * size * .46);
+        });
+    }
+
+    private static List<Face> greedy(byte[] cells, int nx, int ny, int nz, Vec3d origin, double size, int budget) {
+        return greedy(cells, nx, ny, nz, origin, size, budget, Integer.MAX_VALUE);
+    }
+    private static List<Face> greedy(byte[] cells, int nx, int ny, int nz, Vec3d origin, double size, int budget, int maxSpan) {
+        int[] dims = {nx, ny, nz};
+        List<Face> faces = new ArrayList<>();
+        for (int axis = 0; axis < 3; axis++) {
+            int u = (axis + 1) % 3, v = (axis + 2) % 3;
+            int[] mask = new int[dims[u] * dims[v]], bands = new int[mask.length], p = new int[3];
+            for (int slice = -1; slice < dims[axis]; slice++) {
+                p[axis] = slice;
+                for (int j = 0; j < dims[v]; j++) for (int i = 0; i < dims[u]; i++) {
+                    p[u] = i; p[v] = j;
+                    byte lower = slice >= 0 ? cells[index(p[0], p[1], p[2], nx, nz)] : 0;
+                    p[axis]++;
+                    byte upper = slice + 1 < dims[axis] ? cells[index(p[0], p[1], p[2], nx, nz)] : 0;
+                    p[axis]--;
+                    int material = lower != 0 && upper == 0 ? lower : lower == 0 && upper != 0 ? -upper : 0;
+                    mask[j * dims[u] + i] = Integer.signum(material);
+                    bands[j * dims[u] + i] = Math.abs(material);
+                }
+                for (int j = 0; j < dims[v]; j++) for (int i = 0; i < dims[u];) {
+                    int material = mask[j * dims[u] + i];
+                    if (material == 0) { i++; continue; }
+                    int width = 1, height = 1;
+                    while (width < maxSpan && i + width < dims[u] && mask[j * dims[u] + i + width] == material) width++;
+                    outer: while (height < maxSpan && j + height < dims[v]) {
+                        for (int k = 0; k < width; k++) if (mask[(j + height) * dims[u] + i + k] != material) break outer;
+                        height++;
+                    }
+                    p[axis] = slice + 1; p[u] = i; p[v] = j;
+                    Vec3d a = origin.add(p[0] * size, p[1] * size, p[2] * size);
+                    Vec3d du = vector(u, width * size), dv = vector(v, height * size);
+                    Vec3d b = a.add(du), c = b.add(dv), d = a.add(dv);
+                    int totalBand = 0;
+                    for (int h = 0; h < height; h++) for (int w = 0; w < width; w++) totalBand += bands[(j + h) * dims[u] + i + w];
+                    double coverage = totalBand / (4.0 * width * height);
+                    faces.add(material > 0 ? new Face(a, b, c, d, axis * 2 + 1, coverage)
+                            : new Face(a, d, c, b, axis * 2, coverage));
+                    if (faces.size() > budget) return faces;
+                    for (int h = 0; h < height; h++) Arrays.fill(mask, (j + h) * dims[u] + i, (j + h) * dims[u] + i + width, 0);
+                    i += width;
+                }
+            }
+        }
+        return faces;
+    }
+    private static Vec3d vector(int axis, double amount) {
+        return new Vec3d(axis == 0 ? amount : 0, axis == 1 ? amount : 0, axis == 2 ? amount : 0);
+    }
+}

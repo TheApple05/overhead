@@ -1,0 +1,16 @@
+Overhead: Detailed bows and arrows
+brays-better-bow-and-arrows
+Source: https://github.com/brays-packs/better-bow-and-arrows
+Revision: 3f3a99cb1afb2b99c3a8edbfc6810613196933d0
+License: MIT (see brays-better-bow-and-arrows.txt).
+Art/models by brays-packs, Copyright (c) 2026.
+Overhead imports the files listed in docs/data/arrow-assets.json.
+Item definitions are adapted to Overhead property/tint IDs. No shader overrides are included.
+
+real-arrow-tip
+Source: https://tangled.org/tobinio.dev/real-arrow-tip
+Revision: e2033a0d81e91a218bb0fce13f2aefc45abe3f6b
+License: MIT (see real-arrow-tip.txt).
+Code/art by tobinio (Tobias Frischmann), upstream license copyright (c) 2023.
+Overhead imports the files listed in docs/data/arrow-assets.json.
+The small client property/tint and arrow overlay ports retain source notices in their Java headers.

@@ -1,0 +1,24 @@
+Interactive Enchanted Books glyphs used by Overhead
+
+Author: Bristn
+Source: https://github.com/Bristn/minecraft-interactive-enchanted-books
+Revision: 29bdb95346a9a2b78b78b2d85a95c534c4ea80a0
+License: CC0 1.0 Universal (CC0-1.0)
+The exact upstream dedication accompanies this notice as
+META-INF/licenses/interactive-enchanted-books.txt.
+
+Overhead includes three unchanged PNG sources: mending.png, feather_falling.png
+and frost_walker.png, originally under
+src/main/resources/assets/interactive_enchanted_books/textures/particle/.
+Their pinned source URLs, dimensions and SHA-256 hashes are recorded in
+assets/overhead/textures/enchanted_books/manifest.json. The original PNGs are
+individually included in the same resource directory in the mod JAR and project.
+
+Adaptation: nearest-neighbor integer scaling and transparent tile padding in
+assets/overhead/textures/misc/materials.png. Source pixels are not repainted or
+recolored. Overhead selects a glyph using existing enchanted-book data solely
+for client-side scenery; this integration does not copy upstream gameplay code.
+
+The complete source project includes the originals and importer/atlas tools for
+modifying and rebuilding these resources. No Interactive Enchanted Books runtime
+dependency is required. The CC0 dedication remains attached to these glyphs.

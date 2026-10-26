@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.overhead.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["BiomeColorsMixin", "CloudRendererMixin", "TerrainParticleMixin", "NightOceanFogMixin", "ArrowTipStateMixin", "TippableArrowArtMixin", "ArrowTipOverlayMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
