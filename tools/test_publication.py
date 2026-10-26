@@ -3,6 +3,7 @@ import copy
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import stat
 import tempfile
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 from publication_policy import PublicationError, allowed, assert_local_file, collect, normalized, scan, scan_archive, scan_staged, scan_history, sha256
+from package_public_source import package
 
 
 def policy():
@@ -19,6 +21,26 @@ def policy():
 
 
 class PublicationTests(unittest.TestCase):
+    def package_fixture(self, root):
+        p = policy()
+        p['files'] += ['.gitignore', '.gitattributes', '.github/workflows/verify.yml', '.githooks/pre-push',
+                       'gradlew', 'publication-manifest.json']
+        p['extensionlessTextFiles'] += ['.gitignore', '.gitattributes', '.githooks/pre-push', 'gradlew']
+        p['textExtensions'] += ['.yml']
+        p['maxFileBytes'] = 8192; p['maxTotalBytes'] = 32768
+        original = b'original asset\x00bytes'
+        p['binaryFiles']['src/original.png'] = sha256(original)
+        payload = {'README.md': b'public\n', '.gitignore': b'build/\r\n', '.gitattributes': b'*.java text eol=lf\n',
+                   '.github/workflows/verify.yml': b'name: check\n', '.githooks/pre-push': b'#!/bin/sh\nexit 0\n',
+                   'gradlew': b'#!/bin/sh\nexit 0\n', 'src/Required.java': b'class Required {}\n',
+                   'src/original.png': original, 'publication-manifest.json': json.dumps(p).encode()}
+        for relative, data in payload.items():
+            path = root / relative; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(data)
+        (root / 'build').mkdir(exist_ok=True)
+        verified = root / 'build/publication-files.json'
+        verified.write_text(json.dumps({'files': {relative: sha256(data) for relative, data in payload.items()}}), 'utf-8')
+        return p, payload, verified
+
     def test_traversal_and_absolute_paths_are_rejected(self):
         for name in ('../README.md', '/README.md', 'src/../private.json', 'src//x.java', 'src\\x.java', 'drive:x.java'):
             with self.subTest(name=name), self.assertRaises(PublicationError):
@@ -152,6 +174,56 @@ class PublicationTests(unittest.TestCase):
             with zipfile.ZipFile(archive, 'w') as z:
                 z.writestr('README.md', 'public'); z.writestr('src/Required.java', 'class Required {}')
             self.assertEqual(([], 2), scan_archive(archive, policy(), expected))
+
+    def test_source_packager_preserves_hidden_files_exact_bytes_modes_and_deterministic_roundtrip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); p, payload, verified = self.package_fixture(root)
+            first = root / 'build/distributions/first.zip'
+            self.assertEqual(len(payload), package(root, verified, first))
+            for relative in payload:
+                os.utime(root / relative, (1700000000, 1700000000))
+            second = root / 'build/distributions/second.zip'
+            self.assertEqual(len(payload), package(root, verified, second))
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+            with zipfile.ZipFile(first) as archive:
+                self.assertEqual(sorted(payload), archive.namelist())
+                self.assertEqual(b'', archive.comment)
+                for relative, data in payload.items():
+                    entry = archive.getinfo(relative)
+                    self.assertEqual(data, archive.read(relative))
+                    self.assertEqual((1980, 1, 1, 0, 0, 0), entry.date_time)
+                    self.assertEqual(3, entry.create_system)
+                    self.assertEqual(0o755 if relative in ('gradlew', '.githooks/pre-push') else 0o644,
+                                     stat.S_IMODE(entry.external_attr >> 16))
+                clean = root / 'roundtrip'; archive.extractall(clean)
+            self.assertEqual(([], len(payload)), scan_archive(first, p, set(payload)))
+            (clean / 'build').mkdir(); (clean / 'build/publication-files.json').write_bytes(verified.read_bytes())
+            rebuilt = clean / 'build/distributions/rebuilt.zip'
+            package(clean, clean / 'build/publication-files.json', rebuilt)
+            self.assertEqual(first.read_bytes(), rebuilt.read_bytes())
+
+    def test_source_packager_rejects_stale_hashes_and_incomplete_lists_without_replacing_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); _, _, verified = self.package_fixture(root)
+            archive = root / 'build/distributions/source.zip'; archive.parent.mkdir()
+            archive.write_bytes(b'previous artifact')
+            (root / '.gitignore').write_bytes(b'changed after verification')
+            with self.assertRaisesRegex(PublicationError, 'source changed after publication verification'):
+                package(root, verified, archive)
+            self.assertEqual(b'previous artifact', archive.read_bytes())
+            hashes = json.loads(verified.read_text()); del hashes['files']['.gitattributes']
+            verified.write_text(json.dumps(hashes), 'utf-8')
+            with self.assertRaisesRegex(PublicationError, 'does not match'):
+                package(root, verified, archive)
+            self.assertEqual(b'previous artifact', archive.read_bytes())
+            self.assertEqual([], list(archive.parent.glob('.publication-*.tmp')))
+
+    def test_source_packager_output_is_scoped_to_build_distributions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); _, _, verified = self.package_fixture(root)
+            with self.assertRaisesRegex(PublicationError, 'inside build/distributions'):
+                package(root, verified, root / 'outside.zip')
+            self.assertFalse((root / 'outside.zip').exists())
 
 
 if __name__ == '__main__':

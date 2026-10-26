@@ -137,67 +137,21 @@ tasks.named('sourcesJar') {
     from('LICENSE') { rename { "${it}_${project.base.archivesName.get()}" } }
 }
 
-def publicationSpec = new groovy.json.JsonSlurper().parse(file('publication-manifest.json'))
-def approvedPublicationFiles = [:]
+def publicationPython = providers.gradleProperty('publicationPython')
+        .orElse(providers.environmentVariable('OVERHEAD_PYTHON')).getOrElse('python')
+
 tasks.register('checkPublication', Exec) {
     workingDir projectDir
-    def python = providers.gradleProperty('publicationPython')
-            .orElse(providers.environmentVariable('OVERHEAD_PYTHON')).getOrElse('python')
-    commandLine python, 'tools/check_publish.py', '--tree', '--file-list', 'build/publication-files.json'
+    commandLine publicationPython, 'tools/check_publish.py', '--tree', '--file-list', 'build/publication-files.json'
 }
 
-tasks.register('sourceDistribution', Zip) {
+tasks.register('sourceDistribution', Exec) {
     dependsOn tasks.named('checkPublication')
-    archiveFileName = "overhead-${project.version}-project.zip"
-    destinationDirectory = layout.buildDirectory.dir('distributions')
-    includeEmptyDirs = false
-    doFirst {
-        approvedPublicationFiles.clear()
-        approvedPublicationFiles.putAll(new groovy.json.JsonSlurper().parse(file('build/publication-files.json')).files)
-    }
-    def verifySource = { String relative, File source ->
-        def expected = approvedPublicationFiles[relative]
-        if (expected == null) throw new GradleException("Unverified publication source: ${relative}")
-        def actual = java.security.MessageDigest.getInstance('SHA-256').digest(source.bytes).encodeHex().toString()
-        if (actual != expected) throw new GradleException("Publication source changed after verification: ${relative}")
-    }
-    // A scanned directory uses Ant's default excludes, including .gitignore/.gitattributes.
-    // Explicit file inputs bypass that scan while retaining their repository-relative paths.
-    publicationSpec.files.each { String relative ->
-        from(file(relative)) {
-            def separator = relative.lastIndexOf('/')
-            if (separator >= 0) into relative.substring(0, separator)
-            eachFile { detail -> verifySource(relative, detail.file) }
-        }
-    }
-    from(projectDir) {
-        include publicationSpec.trees.collect { "${it}/**" }
-        exclude publicationSpec.files
-        exclude publicationSpec.exclude
-        eachFile { detail ->
-            def expected = approvedPublicationFiles[detail.path]
-            if (expected == null) {
-                detail.exclude()
-            } else {
-                verifySource(detail.path, detail.file)
-            }
-        }
-    }
-    doLast {
-        new java.util.zip.ZipFile(archiveFile.get().asFile).withCloseable { zip ->
-            def entries = zip.entries().findAll { !it.directory }
-            def names = entries.collect { it.name }
-            if (names.size() != names.toSet().size()) throw new GradleException('Publication archive contains duplicate files')
-            def missing = approvedPublicationFiles.keySet() - names.toSet()
-            def unexpected = names.toSet() - approvedPublicationFiles.keySet()
-            if (!missing.empty || !unexpected.empty) throw new GradleException(
-                    "Publication archive member mismatch; missing: ${missing.sort()}, unexpected: ${unexpected.sort()}")
-            entries.each { entry ->
-                def actual = zip.getInputStream(entry).withCloseable { stream ->
-                    java.security.MessageDigest.getInstance('SHA-256').digest(stream.bytes).encodeHex().toString()
-                }
-                if (actual != approvedPublicationFiles[entry.name]) throw new GradleException("Publication archive hash mismatch: ${entry.name}")
-            }
-        }
-    }
+    workingDir projectDir
+    def archive = "build/distributions/overhead-${project.version}-project.zip"
+    inputs.file('build/publication-files.json')
+    inputs.files('tools/package_public_source.py', 'tools/publication_policy.py', 'publication-manifest.json')
+    outputs.file(archive)
+    commandLine publicationPython, 'tools/package_public_source.py',
+            '--verified-files', 'build/publication-files.json', '--out', archive
 }
