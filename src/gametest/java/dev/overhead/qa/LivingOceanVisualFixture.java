@@ -428,6 +428,8 @@ public final class LivingOceanVisualFixture {
                 require(performanceWindowValid(captureStart), "Native capture window is not presentation-eligible");
                 NativeGameplayRecorder recorder = encoder.isBlank() ? null : new NativeGameplayRecorder(output, name, Path.of(encoder));
                 try {
+                    report.put("captureInProgress", Map.of("name", name, "windowAtStart", captureStart,
+                            "pngCompression", recorder == null ? Map.of("status", "no_native_recording") : recorder.compressionReport()));
                     Driver driver = new Driver(integrated, route, underwater);
                     driver.integrated = true; driver.measuring = true; driver.moving = true; driver.recorder = recorder;
                     driverRef.set(driver); writeEarlyProgress(output, report, name, recorder == null ? "coverage" : "coverage_and_video");
@@ -446,6 +448,7 @@ public final class LivingOceanVisualFixture {
                     if (recorder != null) {
                         context.waitFor(client -> recorder.drained(), 1_200); recorder.failureCheck(); videos.add(recorder.finish());
                     }
+                    report.remove("captureInProgress");
                     writeEarlyProgress(output, report, name, "coverage_complete");
                 } finally { if (recorder != null) recorder.close(); }
             }

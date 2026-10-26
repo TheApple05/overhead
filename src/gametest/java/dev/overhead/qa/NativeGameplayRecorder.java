@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -22,11 +23,8 @@ public final class NativeGameplayRecorder implements AutoCloseable {
     private final Path directory, video, encoder;
     private final List<Frame> frames = new ArrayList<>();
     private final AtomicInteger inFlight = new AtomicInteger();
-    private final ThreadPoolExecutor writer = new ThreadPoolExecutor(3, 3, 0, TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(12), runnable -> {
-                Thread thread = new Thread(runnable, "overhead-qa-frame-writer");
-                thread.setDaemon(true); return thread;
-            }, new ThreadPoolExecutor.AbortPolicy());
+    private final NativePngCompression compression;
+    private final ThreadPoolExecutor writer;
     private final String startedUtc = Instant.now().toString();
     private volatile Throwable failure;
     private long firstNanos;
@@ -38,7 +36,20 @@ public final class NativeGameplayRecorder implements AutoCloseable {
         this.directory = output.resolve(name + "-frames").toAbsolutePath();
         Files.createDirectories(directory);
         if (!Files.isRegularFile(this.encoder)) throw new IOException("Missing explicitly selected video encoder: " + this.encoder);
+        compression = NativePngCompression.acquire();
+        writer = new ThreadPoolExecutor(3, 3, 0, TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(12), runnable -> {
+                    Thread thread = new Thread(runnable, "overhead-qa-frame-writer");
+                    thread.setDaemon(true); return thread;
+                }, new ThreadPoolExecutor.AbortPolicy()) {
+            @Override protected void terminated() {
+                try { compression.close(); }
+                finally { super.terminated(); }
+            }
+        };
     }
+
+    public Map<String, Object> compressionReport() { return compression.report(); }
 
     /** Called every second live client tick on the render thread; GPU readback remains asynchronous. */
     public void capture(Minecraft client, int tick, double distance) {
@@ -91,7 +102,7 @@ public final class NativeGameplayRecorder implements AutoCloseable {
         Files.writeString(directory.resolve("timestamps.json"), new GsonBuilder().setPrettyPrinting().create().toJson(Map.of(
                 "startedUtc", startedUtc, "source", "Minecraft mainRenderTarget Screenshot.takeScreenshot; original full-resolution native pixels",
                 "method", "every two consecutive live client ticks; asynchronous lossless PNGs; frame timestamps measured on the monotonic clock; no station montage, time acceleration, color edits or silent dropped frames",
-                "frames", frames)));
+                "pngCompression", compression.report(), "frames", frames)));
         Process process = new ProcessBuilder(encoder.toString(), "-hide_banner", "-nostdin", "-n", "-safe", "1",
                 "-f", "concat", "-i", input.toString(), "-fps_mode", "vfr", "-an", "-c:v", "libx264",
                 "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", video.toString())
@@ -101,12 +112,24 @@ public final class NativeGameplayRecorder implements AutoCloseable {
         }
         if (process.exitValue() != 0 || !Files.isRegularFile(video) || Files.size(video) < 1024)
             throw new IOException("Native gameplay encoding failed; see " + directory.resolve("encoding.log"));
-        return Map.of("status", "captured_native_framebuffer_and_encoded", "video", video.toString(),
+        var result = new LinkedHashMap<String, Object>(Map.of("status", "captured_native_framebuffer_and_encoded", "video", video.toString(),
                 "rawFrameDirectory", directory.toString(), "timestamps", directory.resolve("timestamps.json").toString(),
                 "frames", frames.size(), "firstRouteDistance", frames.getFirst().routeDistance,
                 "lastRouteDistance", frames.getLast().routeDistance, "durationSeconds", frames.getLast().seconds,
-                "maximumFrameGapSeconds", largestGap, "timingExclusion", "separate evidence traversal; recording excluded from performance passes");
+                "maximumFrameGapSeconds", largestGap, "timingExclusion", "separate evidence traversal; recording excluded from performance passes"));
+        result.put("pngCompression", compression.report());
+        return result;
     }
 
-    @Override public void close() { stopping = true; writer.shutdown(); }
+    @Override public void close() {
+        stopping = true;
+        writer.shutdown();
+        try {
+            if (!writer.awaitTermination(30, TimeUnit.SECONDS))
+                throw new IllegalStateException("Bounded PNG writer did not terminate; compression lease remains until writer termination");
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while draining bounded PNG writer; compression lease remains until writer termination", error);
+        }
+    }
 }

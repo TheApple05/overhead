@@ -213,6 +213,17 @@ tasks.named('runCompatControl') {
     }
 }
 
+// Keep the independent test mod out of normal release-artifact selection.
+tasks.register('compatControlJar', Jar) {
+    dependsOn tasks.named('compatControlClasses')
+    from sourceSets.compatControl.output
+    archiveBaseName = 'overhead-compat-control'
+    archiveVersion = '1.0.0'
+    destinationDirectory = layout.buildDirectory.dir('qa-tools')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand version: project.version }

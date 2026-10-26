@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "status": "frozen_preview4_one_predetermined_still_sample_gate_met_release_not_accepted",
+  "builds": {
+    "before": {
+      "version": "0.2.1+mc26.3",
+      "productionCommit": "73d01508660c243a3392f264e72816079bd5d9f8",
+      "jarSha256": "b0fe6ae5f523a0ebc6436921823e2e5875edc1a31199670be62a4e123d99c246"
+    },
+    "after": {
+      "version": "0.3.0-preview.4+mc26.3",
+      "productionCommit": "cc06d85a68f0b122c7eac73876fb187f1427dc5b",
+      "jarSha256": "841ef3ea80efc15bdafa1701c6defa2d2e3903a8bdb8a2f427fae0d7bb0fb75c",
+      "deterministicJavaTestsPassed": 219
+    }
+  },
+  "runtime": {
+    "minecraft": "26.3",
+    "java": "25",
+    "backend": "native OpenGL",
+    "frameSizePixels": [
+      1920,
+      1080
+    ],
+    "inventoryModCount": 53,
+    "comparedDependencyIdentities": 51,
+    "allComparedDependencyVersionsAndArchivesMatch": true,
+    "shaderPacksEnabled": false,
+    "lodProvidersEnabled": false,
+    "bothProcessesExitedCleanly": true,
+    "compatibilityCertification": false
+  },
+  "qaIdentity": {
+    "schemaVersion": 3,
+    "normalizedSourceSha256": "083977be967e129bf061c4f4756ae66e423ea9bb2bbe3513aad281617bc8610a",
+    "compiledClassSha256": "4c48c716cfc2b3bbdf74f1e553d7798ebdd5033cb3fcf197f3b13fe6c81d4970",
+    "sourceFileCount": 21,
+    "classFileCount": 29,
+    "processedResourceCount": 2,
+    "processedRuntimeResources": {
+      "resources/fabric.mod.json": "4941e9ef2baaf0a94656b793a4a10acda64122e55e3283bae8b3498847f3a3f5",
+      "resources/overhead.qa.mixins.json": "90af221d0a7de01ac6fddeeb3ae6d88950e5b153cd9b177d1f05c756f1bdb022"
+    }
+  },
+  "route": {
+    "sha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+    "lengthBlocks": 512,
+    "defaultSpawning": true,
+    "performancePreset": "BALANCED",
+    "liveClientTicksPerView": 640,
+    "projectedSamplesPerBuildPerView": 160,
+    "sampleIntervalClientTicks": 4,
+    "allExistingDefaultSettingsMatch": true,
+    "candidateAddedDefaultFields": {
+      "bookGlyphs": true,
+      "atmosphereOwner": "AUTO"
+    }
+  },
+  "capture": {
+    "gameplayFramerateCap": 60,
+    "vsync": false,
+    "nominalRecordingFramesPerSecond": 10,
+    "nativePngFramesPerBuildPerView": 320,
+    "clientTickStep": 2,
+    "sourcePngFilter": 0,
+    "sourcePngCompression": "STB built-in compressor; requested quality 1, effective clamped quality 5; lossless pixels unchanged",
+    "previousStbGlobalsRestored": true,
+    "separateFromPerformanceMeasurements": true
+  },
+  "projectedCoverage": {
+    "before": [
+      {
+        "view": "surface",
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 0.99375,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedAnimalDistribution": {
+          "median": 14,
+          "minimum": 0,
+          "p10": 9,
+          "maximum": 21
+        }
+      },
+      {
+        "view": "underwater",
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 0.99375,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedAnimalDistribution": {
+          "median": 12,
+          "minimum": 0,
+          "p10": 7,
+          "maximum": 21
+        }
+      }
+    ],
+    "after": [
+      {
+        "view": "surface",
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 1.0,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedAnimalDistribution": {
+          "median": 14,
+          "maximum": 21,
+          "p10": 7,
+          "minimum": 2
+        }
+      },
+      {
+        "view": "underwater",
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 1.0,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedAnimalDistribution": {
+          "median": 11,
+          "maximum": 21,
+          "p10": 6,
+          "minimum": 1
+        }
+      }
+    ]
+  },
+  "recognitionGate": {
+    "candidateFramesReviewed": 16,
+    "clearFrames": 13,
+    "ambiguousFrames": 3,
+    "absentFrames": 0,
+    "clearFraction": 0.8125,
+    "requiredFraction": 0.8,
+    "minimumClearFramesRequired": 13,
+    "meetsThisSampleGate": true,
+    "ambiguousFrameIndices": [
+      10,
+      170,
+      210
+    ],
+    "baselineFramesReviewedQualitatively": [
+      30,
+      130,
+      170,
+      210,
+      290
+    ],
+    "baselineRecognitionPercentage": null,
+    "scope": "One candidate still sample; no continuous richness, animation, LOD-popping, performance or release acceptance"
+  },
+  "candidateRecognitionFrameHashes": [
+    {
+      "index": 10,
+      "recognition": "ambiguous",
+      "sha256": "f1c0ff6f1c94e431d79156afa1e696f9c4d5d8c900c98132321677c26229e02a"
+    },
+    {
+      "index": 30,
+      "recognition": "clear",
+      "sha256": "97703f0c4050e0f5fe8ec7bc40483beaf8f2ba558c7d6e3631c7ed75f5b5062b"
+    },
+    {
+      "index": 50,
+      "recognition": "clear",
+      "sha256": "516cef901879705500fced0dadf24e89a5a6602b92f1c057f621cf22a55c18cb"
+    },
+    {
+      "index": 70,
+      "recognition": "clear",
+      "sha256": "06cb3d256bca9535a951a189a98bf393dd15214fc6c319174bc087fb9369f79c"
+    },
+    {
+      "index": 90,
+      "recognition": "clear",
+      "sha256": "a7771121a7776b00d30c12fe61ee0464220cd5dec9f5fd4c91b8d36cb7419af3"
+    },
+    {
+      "index": 110,
+      "recognition": "clear",
+      "sha256": "d7dda839bd6fc90372a39fae46e003afa3a6d9f10e0b2cab56a7534f09d019fd"
+    },
+    {
+      "index": 130,
+      "recognition": "clear",
+      "sha256": "d1ad660613814441cd5ec52e3c7180684c4b147c30599f7cf655da1245a98332"
+    },
+    {
+      "index": 150,
+      "recognition": "clear",
+      "sha256": "f41b452d5edd1d4bfbc4c059a3a92d7f6f591d31f47a55f59a389c0ace9e6734"
+    },
+    {
+      "index": 170,
+      "recognition": "ambiguous",
+      "sha256": "c78f28d63d1af9c6cf51ae919c8f11e8b751eb0c0eddfe2c86d1e29abc8ea746"
+    },
+    {
+      "index": 190,
+      "recognition": "clear",
+      "sha256": "fa061c29397c9cf3cfbc510d91e6b31e44ae1b6b5b7c55bea3fd2d0d4a2ce562"
+    },
+    {
+      "index": 210,
+      "recognition": "ambiguous",
+      "sha256": "47ba252a380c9e75d6642b1b3213f124153485e9ca35726e7bc4daf096f57d9c"
+    },
+    {
+      "index": 230,
+      "recognition": "clear",
+      "sha256": "00e5ae7cbb7853d165f77c2898a8b98bc32e77776fb8b83eab144be5d6301de8"
+    },
+    {
+      "index": 250,
+      "recognition": "clear",
+      "sha256": "5765cb618f57d51d58d36b9c086f1184d0b0b2830e6995fa528ad0651d729b32"
+    },
+    {
+      "index": 270,
+      "recognition": "clear",
+      "sha256": "b6e55d118827e0f60b76f50f428ced6eec6128939f564522a720fd21440cf025"
+    },
+    {
+      "index": 290,
+      "recognition": "clear",
+      "sha256": "4a29a81fd554492df5dde9f7c6c1b7057823f7eb1b21e57a2cb5890920fbc30a"
+    },
+    {
+      "index": 310,
+      "recognition": "clear",
+      "sha256": "a8f4dbebe627f3d40242d529d6e10da35591dbe24056c2301396bc996ba90604"
+    }
+  ],
+  "originalVideoHashes": [
+    {
+      "assetName": "ocean-preview4-before-surface.mp4",
+      "build": "before",
+      "view": "surface",
+      "sha256": "555b6554620523f36f2cbdc474a73272279a7b686da04f125e30bcce7a0841c7",
+      "sizeBytes": 17502046,
+      "scannerMetadataStatus": "review_required"
+    },
+    {
+      "assetName": "ocean-preview4-before-underwater.mp4",
+      "build": "before",
+      "view": "underwater",
+      "sha256": "23254e4a56c865e287167cf71995c2e9fd904dc88af6b6116998ac8dd3822f30",
+      "sizeBytes": 13933138,
+      "scannerMetadataStatus": "review_required"
+    },
+    {
+      "assetName": "ocean-preview4-after-surface.mp4",
+      "build": "after",
+      "view": "surface",
+      "sha256": "c6d44a25121557642b1e0b3d6422576b03a62c839c31ad769aaa9d7ba7953d04",
+      "sizeBytes": 17623389,
+      "scannerMetadataStatus": "review_required"
+    },
+    {
+      "assetName": "ocean-preview4-after-underwater.mp4",
+      "build": "after",
+      "view": "underwater",
+      "sha256": "74342be40233d6eb72b0d70361e5a86b806414e5c82e0081512092bd6b909686",
+      "sizeBytes": 15179163,
+      "scannerMetadataStatus": "review_required"
+    }
+  ],
+  "mediaReview": {
+    "auditedPredeterminedPngCount": 64,
+    "allAuditedPngMetadataClean": true,
+    "allFourVideoCreationAndModificationTimestampsZero": true,
+    "metadataReview": {
+      "completed": true,
+      "decision": "approved_expected_ffmpeg_metadata_only",
+      "reviewedVideoSha256": [
+        "555b6554620523f36f2cbdc474a73272279a7b686da04f125e30bcce7a0841c7",
+        "23254e4a56c865e287167cf71995c2e9fd904dc88af6b6116998ac8dd3822f30",
+        "c6d44a25121557642b1e0b3d6422576b03a62c839c31ad769aaa9d7ba7953d04",
+        "74342be40233d6eb72b0d70361e5a86b806414e5c82e0081512092bd6b909686"
+      ],
+      "noRawMetadataValuesPrinted": true,
+      "bytesUnchanged": true
+    },
+    "noImageEditsCroppingOrReencodingDuringReview": true,
+    "scope": "Container metadata and audited PNG chunks only; original MP4 scanner review_required statuses retained; no encoded-payload or complete-video pixel privacy certification"
+  },
+  "separateDiagnostic": {
+    "sameProductionJarSha256": "841ef3ea80efc15bdafa1701c6defa2d2e3903a8bdb8a2f427fae0d7bb0fb75c",
+    "beforeFastPngCaptureToolingFix": true,
+    "measurement": "Instrumented client/render-thread HEAD/RETURN wall spans with observer overhead",
+    "instrumentedFullTickP95Ms": 3.8474,
+    "fullSimulationP95TargetMs": 1.0,
+    "targetStatus": "failed_in_this_diagnostic",
+    "pairedBenchmark": false,
+    "performanceAcceptance": false,
+    "scope": "Unpaired diagnostic wall times vary with runtime and observer effects; no causal speed-gain or regression comparison"
+  },
+  "pendingGates": [
+    "actual visible light-pixel controls",
+    "continuous animation and LOD stability",
+    "uniform natural-ocean richness",
+    "five interleaved uncapped performance runs and final baseline regression checks",
+    "full shader and separate DH/Voxy compatibility matrices",
+    "distant occlusion and lifecycle controls",
+    "extended exploration, multiplayer and full-modpack testing"
+  ],
+  "developmentScope": {
+    "currentBranchVersion": "0.3.0-preview.5+mc26.3",
+    "laterSnapshotAndShaderWorkCovered": false,
+    "stableReleaseAccepted": false
+  }
+}

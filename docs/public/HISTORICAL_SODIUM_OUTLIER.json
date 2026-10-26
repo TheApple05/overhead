@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "status": "historical_outlier_unresolved_controlled_sodium_rerun_required",
+  "scope": {
+    "candidateRevision": "0.2.0+mc26.3",
+    "oldComponentRevision": "0.1.0+mc26.3",
+    "comparison": "Old and replacement ocean components under the same current renderer; separate production-default scenario",
+    "isCompleteJarComparison": false,
+    "isEffectsOffControl": false,
+    "is021PerformanceEvidence": false,
+    "isNewPerformancePass": false
+  },
+  "identities": {
+    "candidateReleaseJarSha256": "b5f26228c6208c20d89c77ae78010d9d15e2b5a657262f2224ffb983a6ebada1",
+    "oldComponentJarSha256": "444bb91d4d5491cf3c98f019ede0b6537220dc4d30f8c262b93df7ab400df3e1",
+    "sourceReportSha256": {
+      "r4": "d4edf0152d98cd7adc751e706d8aae8eb7424cde7582aa73b11e277d09b38c9b",
+      "r5": "95928338072a0dd18eef8b0112647f13b6f2f785742687b70beb836269bae207"
+    },
+    "retainedSummarySha256": "a4623afd3990b0a26994ed93d0e358df5704851e1b7731419a93939212efe3c7"
+  },
+  "configuration": {
+    "minecraft": "26.3",
+    "fabricLoader": "0.19.5",
+    "fabricApi": "0.161.0+26.3",
+    "java": "25",
+    "sodium": "0.9.2+mc26.3",
+    "sodiumExtra": "absent",
+    "iris": "absent",
+    "shaderPack": "absent",
+    "distantHorizons": "absent",
+    "voxy": "absent",
+    "backend": "OpenGL",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "preset": "BALANCED",
+    "activity": 1.0,
+    "environment": "clear midnight",
+    "vsync": true,
+    "configuredFpsLimit": 120,
+    "effectiveFpsLimit": 120,
+    "uncapped": false
+  },
+  "method": {
+    "routeLengthBlocks": 512,
+    "liveClientTicksPerPass": 640,
+    "simulationTickRateHz": 20,
+    "projectedSamplesPerPass": 160,
+    "settlingClientTicksBeforeMovement": 140,
+    "reportedWarmupSamples": 120,
+    "timestampSampling": "Profiler brackets world rendering and reads timestamp pairs only when both results are ready; unresolved results defer sampling. Warmup is consumed by resolved timestamp samples.",
+    "totalWorldFrameAndDeferredQueryCountsAvailable": false,
+    "exactQuerySamplingCoverageKnown": false,
+    "recordingAndEncodingOverlapTimedPasses": false,
+    "recordingScope": "Separate traversals after every timed pass; framebuffer readback, PNG capture and encoding excluded",
+    "windowBoundaryChecks": "Both boundaries visible, focused, not minimized and presentation-eligible; boundary checks do not prove continuous frame coverage",
+    "implementationScope": "Pre-overhaul comparator implementation retained in the initial source baseline; historical reports lack current schema-3 runtime identity and query-coverage diagnostics"
+  },
+  "passes": {
+    "r4": {
+      "oldComponentUnderwater": {
+        "acceptedTimestampSamples": 3667,
+        "warmupSamples": 120,
+        "gpuWorldMeanMs": 0.3487883065175893,
+        "gpuWorldP95Ms": 0.565248,
+        "worldRenderCpuMeanMs": 0.2920558767384783,
+        "worldRenderCpuP95Ms": 0.3869,
+        "geometryExtractionCpuMeanMs": 0.016298691028088355,
+        "geometryExtractionCpuP95Ms": 0.031,
+        "worldFrameIntervalMeanMs": 8.442201745295883,
+        "worldFrameIntervalP95Ms": 9.6109,
+        "simulationCpuMeanMsPerTick": 0.05738203125,
+        "simulationCpuP95MsPerTick": 0.1082
+      },
+      "replacementComponentUnderwater": {
+        "acceptedTimestampSamples": 3669,
+        "warmupSamples": 120,
+        "gpuWorldMeanMs": 0.35192443499591164,
+        "gpuWorldP95Ms": 0.384,
+        "worldRenderCpuMeanMs": 0.327274434450804,
+        "worldRenderCpuP95Ms": 0.4331,
+        "geometryExtractionCpuMeanMs": 0.2051932951757972,
+        "geometryExtractionCpuP95Ms": 0.2528,
+        "worldFrameIntervalMeanMs": 8.438388034886891,
+        "worldFrameIntervalP95Ms": 9.9792,
+        "simulationCpuMeanMsPerTick": 0.56062671875,
+        "simulationCpuP95MsPerTick": 0.5876
+      },
+      "separateIntegratedDefaultsUnderwater": {
+        "acceptedTimestampSamples": 3669,
+        "warmupSamples": 120,
+        "gpuWorldMeanMs": 0.34448096811120194,
+        "gpuWorldP95Ms": 0.376832,
+        "worldRenderCpuMeanMs": 0.3324570182611066,
+        "worldRenderCpuP95Ms": 0.4319,
+        "geometryExtractionCpuMeanMs": 0.2790393840283456,
+        "geometryExtractionCpuP95Ms": 0.3451,
+        "worldFrameIntervalMeanMs": 8.441869364949579,
+        "worldFrameIntervalP95Ms": 10.3719,
+        "simulationCpuMeanMsPerTick": 0.94537,
+        "simulationCpuP95MsPerTick": 1.5514
+      },
+      "componentGpuMeanDifferenceMs": 0.003136128478322342,
+      "replacementComponentEmittedQuadMean": 1591.525,
+      "replacementComponentPeakQuads": 1720,
+      "sameRouteAndSettingsAsOtherRetainedRun": true,
+      "chronology": "earlier retained run; variation, not a later confirmed fix"
+    },
+    "r5": {
+      "oldComponentUnderwater": {
+        "acceptedTimestampSamples": 3669,
+        "warmupSamples": 120,
+        "gpuWorldMeanMs": 0.33200876533115287,
+        "gpuWorldP95Ms": 0.37888,
+        "worldRenderCpuMeanMs": 0.292297792313982,
+        "worldRenderCpuP95Ms": 0.396,
+        "geometryExtractionCpuMeanMs": 0.016134941400926684,
+        "geometryExtractionCpuP95Ms": 0.0311,
+        "worldFrameIntervalMeanMs": 8.442328563641318,
+        "worldFrameIntervalP95Ms": 9.5707,
+        "simulationCpuMeanMsPerTick": 0.05785390625,
+        "simulationCpuP95MsPerTick": 0.1108
+      },
+      "replacementComponentUnderwater": {
+        "acceptedTimestampSamples": 3668,
+        "warmupSamples": 120,
+        "gpuWorldMeanMs": 1.022500850599782,
+        "gpuWorldP95Ms": 2.336768,
+        "worldRenderCpuMeanMs": 0.3424374591057797,
+        "worldRenderCpuP95Ms": 0.4812,
+        "geometryExtractionCpuMeanMs": 0.20325978735005454,
+        "geometryExtractionCpuP95Ms": 0.2575,
+        "worldFrameIntervalMeanMs": 8.442826499454744,
+        "worldFrameIntervalP95Ms": 9.9916,
+        "simulationCpuMeanMsPerTick": 0.5558071875,
+        "simulationCpuP95MsPerTick": 0.6109
+      },
+      "separateIntegratedDefaultsUnderwater": {
+        "acceptedTimestampSamples": 3665,
+        "warmupSamples": 120,
+        "gpuWorldMeanMs": 0.343729558526603,
+        "gpuWorldP95Ms": 0.360448,
+        "worldRenderCpuMeanMs": 0.32411467939972716,
+        "worldRenderCpuP95Ms": 0.4295,
+        "geometryExtractionCpuMeanMs": 0.27839061391541614,
+        "geometryExtractionCpuP95Ms": 0.3433,
+        "worldFrameIntervalMeanMs": 8.451118390177355,
+        "worldFrameIntervalP95Ms": 10.3635,
+        "simulationCpuMeanMsPerTick": 0.98173390625,
+        "simulationCpuP95MsPerTick": 1.6217
+      },
+      "componentGpuMeanDifferenceMs": 0.690492085268629,
+      "replacementComponentEmittedQuadMean": 1596.5625,
+      "replacementComponentPeakQuads": 1728,
+      "sameRouteAndSettingsAsOtherRetainedRun": true,
+      "chronology": "later retained run containing the reported unfavorable component result"
+    }
+  },
+  "limits": [
+    "One pass per scenario is not five interleaved runs.",
+    "Earlier r4 variation and the lower integrated-default scenario do not replace the unfavorable r5 component result.",
+    "GPU world rendering excludes presentation; capped frame cadence is not an uncapped performance guarantee.",
+    "Geometry CPU, world-render CPU and simulation CPU are separate scopes; do not add them without validating overlap.",
+    "Per-phase GPU p95 differences are not a distribution of incremental per-frame GPU cost.",
+    "These aggregate files do not establish the cause of the GPU variation."
+  ],
+  "lifecycle": {
+    "savedReportsStatus": "passed",
+    "oceanDisableCleanup": "animals, geometry and counted reads cleared for both components",
+    "outerProcessExitCodePresentInTheseReports": false,
+    "cleanProcessExitIndependentlyEstablishedByTheseReports": false,
+    "scope": "Scenery cleanup and saved timing reports are separate from launcher exit or shutdown correctness."
+  },
+  "requiredFollowup": "Recreate the matched underwater workload with exact complete-JAR/runtime identities, VSync disabled and uncapped rendering, five interleaved baseline/candidate runs, separately recorded footage, current query-coverage diagnostics and independent process-exit checks."
+}

@@ -23,6 +23,7 @@ final class EarlyOceanEvidenceIdentity {
             "dev/overhead/qa/OverheadVisualGameTest",
             "dev/overhead/qa/NativeFrameProfiler",
             "dev/overhead/qa/NativeGameplayRecorder",
+            "dev/overhead/qa/NativePngCompression",
             "dev/overhead/qa/NativeWindowDiagnostics",
             "dev/overhead/qa/SimulationStageProfiler",
             "dev/overhead/qa/VoxyInitializationProbe",
