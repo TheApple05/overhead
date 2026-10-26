@@ -79,6 +79,9 @@ loom.runs.clientGameTest {
     vmArg "-Doverhead.qa.livingOcean=${providers.gradleProperty('qaLivingOcean').getOrElse('false')}"
     vmArg "-Doverhead.qa.earlyOcean=${providers.gradleProperty('qaEarlyOcean').getOrElse('false')}"
     vmArg "-Doverhead.qa.earlyOceanRepeats=${providers.gradleProperty('qaEarlyOceanRepeats').getOrElse('2')}"
+    vmArg "-Doverhead.qa.earlyOceanFootageOnly=${providers.gradleProperty('qaEarlyOceanFootageOnly').getOrElse('false')}"
+    vmArg "-Doverhead.qa.earlyOceanTimingOnly=${providers.gradleProperty('qaEarlyOceanTimingOnly').getOrElse('false')}"
+    vmArg "-Doverhead.qa.earlyOceanAllocationOnly=${providers.gradleProperty('qaEarlyOceanAllocationOnly').getOrElse('false')}"
     vmArg "-Doverhead.qa.uncapped=${providers.gradleProperty('qaUncapped').getOrElse('false')}"
     vmArg "-Doverhead.qa.evidenceJar=${providers.gradleProperty('qaEvidenceJar').getOrElse('')}"
     vmArg "-Doverhead.qa.oceanBaselineJar=${providers.gradleProperty('qaOceanBaselineJar').getOrElse('')}"
@@ -111,6 +114,103 @@ if (qaModsDir != null) {
         }
     }
     dependencies { gametestRuntimeOnly files(companions) }
+}
+
+// Independent upstream controls deliberately inherit dependency configurations, never
+// production/gametest outputs. They have their own Fabric metadata and no mixins.
+def controlSourceSet = sourceSets.create('compatControl')
+configurations.named(controlSourceSet.compileClasspathConfigurationName) {
+    extendsFrom configurations.clientCompileClasspath
+}
+configurations.named(controlSourceSet.runtimeClasspathConfigurationName) {
+    extendsFrom configurations.clientRuntimeClasspath
+}
+dependencies {
+    compatControlImplementation fabricApi.module('fabric-client-gametest-api-v1', project.fabric_version)
+}
+def controlProfile = providers.gradleProperty('compatControlProfile').getOrElse('compat-control')
+def controlBackend = providers.gradleProperty('compatControlBackend').getOrElse('OPENGL')
+def controlShader = providers.gradleProperty('compatControlShaderPack').getOrElse('')
+def controlOit = providers.gradleProperty('compatControlOit').getOrElse('false').toBoolean()
+if (!(controlProfile ==~ /[a-z0-9-]{1,48}/) || !(controlBackend in ['OPENGL', 'VULKAN'])) {
+    throw new GradleException('Independent control requires a lowercase profile and OPENGL or VULKAN backend.')
+}
+if (controlShader && (new File(controlShader).name != controlShader || controlShader.contains('\\') || !controlShader.endsWith('.zip'))) {
+    throw new GradleException('Independent control shader must be an exact ZIP basename.')
+}
+if (controlShader && (controlBackend != 'OPENGL' || controlOit)) {
+    throw new GradleException('Iris controls require OpenGL and classic transparency.')
+}
+def controlModsDir = providers.gradleProperty('compatControlModsDir').orNull
+def controlIds = []
+if (controlShader && controlModsDir == null) throw new GradleException('Independent shader control requires a companion directory.')
+if (controlModsDir != null) {
+    def directory = file(controlModsDir)
+    if (!directory.isDirectory()) throw new GradleException('Independent control companion directory is missing.')
+    def allowed = ['sodium', 'sodium-extra', 'iris', 'distanthorizons', 'voxy']
+    def companions = fileTree(directory).matching { include '*.jar' }.files
+    companions.each { candidate ->
+        new java.util.zip.ZipFile(candidate).withCloseable { zip ->
+            def entry = zip.getEntry('fabric.mod.json')
+            if (entry == null) throw new GradleException('Independent controls require Fabric companion metadata.')
+            def metadata = zip.getInputStream(entry).withCloseable { stream -> new groovy.json.JsonSlurper().parse(stream) }
+            if (!(metadata.id in allowed) || metadata.id in controlIds) {
+                throw new GradleException('Independent controls require unique explicitly allowed companions; Overhead is excluded.')
+            }
+            controlIds.add(metadata.id)
+        }
+    }
+    if ((('voxy' in controlIds) || ('iris' in controlIds)) && controlBackend != 'OPENGL') {
+        throw new GradleException('Voxy and Iris controls require OpenGL.')
+    }
+    if (controlShader && !('iris' in controlIds)) throw new GradleException('Independent shader control requires Iris.')
+    dependencies { compatControlRuntimeOnly files(companions) }
+}
+def controlRun = file("build/run/qa-${controlProfile}-${controlBackend.toLowerCase()}")
+loom {
+    mods { compatControl { sourceSet sourceSets.compatControl } }
+    runs {
+        compatControl {
+            client()
+            source sourceSets.compatControl
+            runDir controlRun.path
+            property 'fabric.client.gametest'
+            property 'fabric.client.gametest.testModResourcesPath', file('src/compatControl/resources').absolutePath
+            property 'overhead.compat.profile', controlProfile
+            property 'overhead.compat.output', file("build/reports/visual/${controlProfile}-${controlBackend.toLowerCase()}").absolutePath
+            property 'overhead.compat.shaderPack', controlShader
+            property 'overhead.compat.oit', controlOit.toString()
+            vmArgs '-Xms1G', '-Xmx4G'
+            programArgs '--username', 'Player0', '--accessToken', '0', '--uuid', '00000000-0000-0000-0000-000000000000',
+                    '--graphicsBackend', controlBackend, '--width', '1920', '--height', '1080'
+        }
+    }
+}
+tasks.named('runCompatControl') {
+    dependsOn tasks.named('compatControlClasses')
+    doFirst {
+        def forbidden = (sourceSets.main.output.files + sourceSets.client.output.files + sourceSets.gametest.output.files)
+                .collect { it.canonicalFile }.toSet()
+        if (classpath.files.any { it.canonicalFile in forbidden }) {
+            throw new GradleException('Independent control runtime contains production or dependent QA outputs.')
+        }
+        if (controlShader) {
+            def shader = new File(controlRun, "shaderpacks/${controlShader}")
+            def properties = new File(controlRun, 'config/iris.properties')
+            def settings = new Properties()
+            if (!shader.isFile() || !properties.isFile()) throw new GradleException('Prepare the isolated shader control before launch.')
+            properties.withInputStream { settings.load(it) }
+            if (settings.getProperty('enableShaders') != 'true' || settings.getProperty('shaderPack') != controlShader) {
+                throw new GradleException('Isolated Iris settings do not select the requested control shader.')
+            }
+        }
+        if (('distanthorizons' in controlIds) && ('iris' in controlIds)) {
+            def settings = new File(controlRun, 'config/DistantHorizons.toml')
+            if (!settings.isFile() || !(settings.getText('UTF-8') =~ /renderingEngine\s*=\s*"OPEN_GL"/)) {
+                throw new GradleException('DH with Iris requires an explicitly prepared isolated OPEN_GL engine setting.')
+            }
+        }
+    }
 }
 
 processResources {

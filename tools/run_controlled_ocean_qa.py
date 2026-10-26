@@ -1,0 +1,407 @@
+"""Run an explicitly prepared development ocean test with one verified production JAR swap."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from controlled_process import ProcessOwner
+
+
+class ControlledLaunchError(ValueError):
+    pass
+
+
+DEVELOPMENT_UUID = '00000000-0000-0000-0000-000000000000'
+PRODUCTION_OUTPUTS = ('build/classes/java/main', 'build/classes/java/client',
+                      'build/resources/main', 'build/resources/client')
+CONTROL_OUTPUTS = ('build/classes/java/compatControl', 'build/resources/compatControl')
+AUTH_NAMES = {'accounts.json', 'launcher_accounts.json', 'launcher_profiles.json',
+              'credentials.json', 'auth.json', 'tokens.json', '.netrc'}
+CONTROLLED_ARGS = {'--username', '--accessToken', '--uuid', '--version', '--gameDir',
+                   '--graphicsBackend', '--width', '--height'}
+SAFE_REPORTS = {
+    'footage': 'footage_only_coverage_pass_visual_review_required',
+    'allocation': 'allocation_and_cpu_diagnostic_completed_no_performance_acceptance',
+    'timing': 'timing_only_windows_valid_comparative_review_required',
+}
+FABRIC_JVM_PROPERTIES = {'fabric.client.gametest', 'fabric.client.gametest.testModResourcesPath',
+                         'fabric.dli.config', 'fabric.dli.env', 'fabric.dli.main'}
+DLI_PROPERTIES = {'fabric.development', 'fabric.classPathGroups', 'fabric.gameJarPath',
+                  'fabric.gameJarPath.client', 'fabric.defaultModDistributionNamespace',
+                  'fabric.defaultMixinRemapType', 'log4j.configurationFile', 'log4j2.formatMsgNoLookups'}
+
+
+def digest(path: Path) -> str:
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def reject_auth_file(path: Path) -> None:
+    if path.name.lower() in AUTH_NAMES or re.search(r'(?i)(?:account|credential|token|password|auth)[_.-]', path.name):
+        raise ControlledLaunchError('Authentication files are not launch inputs')
+
+
+def read_input(path: Path) -> str:
+    reject_auth_file(path)
+    for part in (path.absolute(), *path.absolute().parents):
+        if part.is_symlink() or (hasattr(part, 'is_junction') and part.is_junction()):
+            raise ControlledLaunchError('Launch inputs cannot traverse links')
+    reject_auth_file(path.resolve())
+    if not path.is_file() or path.stat().st_size > 2_000_000:
+        raise ControlledLaunchError('A required bounded launch input is unavailable')
+    return path.read_text('utf-8-sig')
+
+
+def scoped(path: Path, base: Path) -> Path:
+    if base.resolve() != base.absolute():
+        raise ControlledLaunchError('Disposable root cannot traverse links')
+    for part in (path, *path.parents):
+        if part == base:
+            break
+        if part.is_symlink() or (hasattr(part, 'is_junction') and part.is_junction()):
+            raise ControlledLaunchError('Disposable launch paths cannot traverse links')
+    resolved = path.resolve()
+    if not resolved.is_relative_to(base.resolve()) or resolved == base.resolve():
+        raise ControlledLaunchError('Launch path is outside its disposable project boundary')
+    return resolved
+
+
+def key(path: Path) -> str:
+    return os.path.normcase(str(path.resolve()))
+
+
+def development_args(values: list[str], disposable_roots: tuple[Path, ...]) -> list[str]:
+    if not isinstance(values, list) or not all(isinstance(x, str) for x in values) or len(values) % 2:
+        raise ControlledLaunchError('Only explicit development argument/value pairs are supported')
+    retained = []
+    seen = set()
+    for flag, value in zip(values[::2], values[1::2]):
+        if flag in seen:
+            raise ControlledLaunchError('Duplicate development arguments are ambiguous')
+        seen.add(flag)
+        if flag == '--username' and value != 'Player0':
+            raise ControlledLaunchError('Only the Player0 development identity is permitted')
+        if flag == '--accessToken' and value != '0':
+            raise ControlledLaunchError('Only the zero development access token is permitted')
+        if flag == '--uuid' and value != DEVELOPMENT_UUID:
+            raise ControlledLaunchError('Only the fixed development UUID is permitted')
+        if flag == '--version' and value != 'Fabric':
+            raise ControlledLaunchError('The launch must use the Fabric development version')
+        if flag == '--gameDir':
+            candidate = Path(value)
+            if not candidate.is_absolute() or not any(p.resolve() == p.absolute() and candidate.resolve().is_relative_to(p) for p in disposable_roots):
+                raise ControlledLaunchError('Personal game directories are not permitted')
+        if flag not in CONTROLLED_ARGS | {'--assetsDir', '--assetIndex'}:
+            raise ControlledLaunchError('Unsupported application argument; authentication and network launches are forbidden')
+        if flag in {'--assetsDir', '--assetIndex'}:
+            retained += [flag, value]
+    return retained
+
+
+def swap_classpath(entries: list[str], reference: Path, jar: Path) -> list[str]:
+    production = {key(reference / relative) for relative in PRODUCTION_OUTPUTS}
+    if any(entries.count(value) != 1 for value in entries):
+        raise ControlledLaunchError('Duplicate classpath entries are not supported')
+    matches = [key(Path(value)) for value in entries if key(Path(value)) in production]
+    if len(matches) != 4 or set(matches) != production:
+        raise ControlledLaunchError('The reference classpath must contain exactly four production output entries')
+    replacement, inserted = [], False
+    for value in entries:
+        path = Path(value)
+        if not path.is_absolute() or not path.exists() or '*' in value or '\n' in value:
+            raise ControlledLaunchError('Classpath entries must be existing explicit absolute paths')
+        if key(path) in production:
+            if not inserted:
+                replacement.append(str(jar)); inserted = True
+        else:
+            reject_auth_file(path)
+            if path.is_file():
+                if path.suffix.lower() != '.jar':
+                    raise ControlledLaunchError('Unexpected classpath file type')
+                with zipfile.ZipFile(path) as archive:
+                    if 'fabric.mod.json' in archive.namelist():
+                        if json.loads(archive.read('fabric.mod.json'))['id'] == 'overhead':
+                            raise ControlledLaunchError('An additional production Overhead JAR is already on the reference classpath')
+            replacement.append(value)
+    return replacement
+
+
+def rewrite_dli(text: str, reference: Path, jar: Path, disposable_roots: tuple[Path, ...], entries: list[str]) -> str:
+    sections: dict[str, list[str]] = {}
+    section = None
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if not line[0].isspace():
+            if line not in {'commonProperties', 'clientProperties', 'commonArgs', 'clientArgs'} or line in sections:
+                raise ControlledLaunchError('Unsupported or duplicate DLI section')
+            section = line; sections[section] = []
+        elif section is None:
+            raise ControlledLaunchError('Invalid DLI structure')
+        else:
+            sections[section].append(line.strip())
+    production = {key(reference / relative) for relative in PRODUCTION_OUTPUTS}
+    control = {key(scoped(reference / relative, reference)) for relative in CONTROL_OUTPUTS}
+    input_keys = {key(Path(value)) for value in entries}
+    input_jars = {key(Path(value)) for value in entries if Path(value).is_file() and Path(value).suffix.lower() == '.jar'}
+    changed = 0
+    pruned_control = False
+    development = False
+    for section, lines in sections.items():
+        if section.endswith('Args'):
+            sections[section] = development_args(lines, disposable_roots)
+            continue
+        for index, line in enumerate(lines):
+            name, separator, value = line.partition('=')
+            if not separator or re.search(r'(?i)token|password|auth|session|uuid|credential|client.?id|xuid|username', name):
+                raise ControlledLaunchError('DLI contains an unsupported identity or property')
+            if name not in DLI_PROPERTIES:
+                raise ControlledLaunchError('DLI contains a property outside the supported controlled client contract')
+            if name in {'fabric.gameJarPath', 'fabric.gameJarPath.client'}:
+                if not value or any(not Path(part).is_absolute() or key(Path(part)) not in input_jars for part in value.split(os.pathsep)):
+                    raise ControlledLaunchError('DLI Minecraft JAR overrides must belong to the preserved explicit classpath')
+            if name == 'log4j.configurationFile':
+                config = scoped(Path(value), reference)
+                if config.suffix.lower() != '.xml':
+                    raise ControlledLaunchError('DLI logging configuration must be a bounded reference XML file')
+                read_input(config)
+            if name == 'fabric.development':
+                development = value == 'true'
+            if name != 'fabric.classPathGroups':
+                continue
+            groups = []
+            for group in value.split(os.pathsep * 2):
+                parts = group.split(os.pathsep)
+                members = {key(Path(x)) for x in parts if x}
+                if members & control:
+                    # Loom writes all registered mod groups into its shared DLI file.
+                    # Only this exact independent, absent two-output group is unrelated
+                    # to an ocean run. Never discard a mixed or partially active group.
+                    if len(parts) != 2 or members != control or members & input_keys or pruned_control:
+                        raise ControlledLaunchError('The independent control DLI group must be exact and wholly absent from the execution classpath')
+                    pruned_control = True
+                    continue
+                if not members <= input_keys:
+                    raise ControlledLaunchError('DLI classpath groups contain paths outside the explicit classpath')
+                if members & production:
+                    if members != production:
+                        raise ControlledLaunchError('The production DLI group also contains non-production entries')
+                    group = str(jar); changed += 1
+                groups.append(group)
+            lines[index] = name + '=' + (os.pathsep * 2).join(groups)
+    if changed != 1 or not development:
+        raise ControlledLaunchError('DLI requires one exact production group and development mode')
+    return ''.join(name + '\n' + ''.join('\t' + value + '\n' for value in values) for name, values in sections.items())
+
+
+def verify_qa_resources(reference: Path, entries: list[str]) -> None:
+    source = reference / 'src/gametest/resources'
+    runtime = reference / 'build/resources/gametest'
+    if sum(key(Path(p)) == key(runtime) for p in entries) != 1:
+        raise ControlledLaunchError('The reference must use its processed gametest resources')
+    metadata = []
+    for base in (source, runtime):
+        value = json.loads(read_input(base / 'fabric.mod.json'))
+        if value.get('id') != 'overhead-qa':
+            raise ControlledLaunchError('The selected resource metadata is not the QA module')
+        value.pop('version', None)
+        metadata.append(value)
+    if metadata[0] != metadata[1]:
+        raise ControlledLaunchError('QA source/runtime mod metadata differs; prepare the reference with gametestClasses')
+    for item in metadata[0].get('mixins', []):
+        name = item if isinstance(item, str) else item['config']
+        if not isinstance(name, str) or Path(name).is_absolute() or any(part in ('..', '') for part in name.split('/')) or '\\' in name or ':' in name:
+            raise ControlledLaunchError('QA mixin metadata contains an invalid relative path')
+        if json.loads(read_input(source / name)) != json.loads(read_input(runtime / name)):
+            raise ControlledLaunchError('QA source/runtime mixin configuration differs; run gametestClasses, not only compileGametestJava')
+
+
+@dataclass(frozen=True)
+class LaunchPlan:
+    command: list[str]
+    game: Path
+    output: Path
+    private: Path
+    jar: Path
+    audit: dict
+
+
+def prepare(args, workspace: Path) -> LaunchPlan:
+    workspace = workspace.resolve(); reference = args.reference_project.resolve(); jar = args.jar.resolve()
+    reject_auth_file(jar)
+    if jar.suffix.lower() != '.jar':
+        raise ControlledLaunchError('The production input must be a JAR')
+    if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', args.profile):
+        raise ControlledLaunchError('Profile must be a short lowercase filesystem-safe label')
+    if not re.fullmatch('[0-9a-f]{64}', args.expected_jar_sha256) or digest(jar) != args.expected_jar_sha256:
+        raise ControlledLaunchError('The selected production JAR hash does not match')
+    with zipfile.ZipFile(jar) as archive:
+        if json.loads(archive.read('fabric.mod.json')).get('id') != 'overhead':
+            raise ControlledLaunchError('The selected JAR is not Overhead')
+    spec = json.loads(read_input(args.launch_spec))
+    if set(spec) != {'jvmArgs', 'classpath', 'mainClass', 'args', 'workingDirectory'} or spec['mainClass'] != 'net.fabricmc.devlaunchinjector.Main':
+        raise ControlledLaunchError('Expected a local Loom client launch spec with explicit classpath/JVM arguments')
+    roots = (reference / 'build/run', workspace / 'build/controlled-ocean')
+    original_game = Path(spec['workingDirectory'])
+    if not original_game.is_absolute() or not any(p.resolve() == p.absolute() and original_game.resolve().is_relative_to(p) for p in roots):
+        raise ControlledLaunchError('The launch spec names a personal game directory')
+    app = development_args(spec['args'], roots)
+    entries = spec['classpath'].split(os.pathsep)
+    classpath = swap_classpath(entries, reference, jar)
+    verify_qa_resources(reference, entries)
+    run = scoped(workspace / 'build/controlled-ocean' / args.profile, workspace / 'build')
+    if run.exists():
+        raise ControlledLaunchError('The profile already exists; use a new label to preserve previous evidence/worlds')
+    private, game, output = run / 'launch', run / 'game', run / 'evidence'
+    java = args.java or shutil.which('java')
+    java = Path(java).resolve() if java else None
+    if not java or not Path(java).is_file():
+        raise ControlledLaunchError('Select an existing Java 25 executable with --java or PATH')
+    reject_auth_file(Path(java))
+    if args.mode == 'footage' and (args.video_encoder is None or not args.video_encoder.is_file()):
+        raise ControlledLaunchError('Footage requires an explicit local --video-encoder executable')
+    if args.video_encoder is not None:
+        reject_auth_file(args.video_encoder.resolve())
+    properties = {'overhead.qa.profile': args.profile, 'overhead.qa.output': str(output),
+                  'overhead.qa.livingOcean': 'true', 'overhead.qa.earlyOcean': 'true',
+                  'overhead.qa.earlyOceanFootageOnly': str(args.mode == 'footage').lower(),
+                  'overhead.qa.earlyOceanAllocationOnly': str(args.mode == 'allocation').lower(),
+                  'overhead.qa.earlyOceanTimingOnly': str(args.mode == 'timing').lower(),
+                  'overhead.qa.earlyOceanRepeats': '1', 'overhead.qa.uncapped': str(args.mode != 'footage').lower(),
+                  'overhead.qa.interactionsOnly': 'true', 'overhead.qa.evidenceJar': str(jar),
+                  'overhead.qa.videoEncoder': str(args.video_encoder.resolve()) if args.mode == 'footage' else '',
+                  'overhead.qa.backend': 'OPENGL', 'fabric.dli.config': str(private / 'launch.cfg').replace('@', '@@0040').replace(' ', '@@0020')}
+    jvm, seen, original_config = [], set(), None
+    for value in spec['jvmArgs']:
+        if not isinstance(value, str) or '\n' in value or '\r' in value:
+            raise ControlledLaunchError('Invalid JVM argument')
+        if value.startswith('@'):
+            path = scoped(Path(value[1:]), reference)
+            tokens = shlex.split(read_input(path))
+            # A frozen spec can deliberately point at relocated immutable dependencies while
+            # Loom's original argfile still names its build-time paths. Only its option shape
+            # is relevant: the explicit spec classpath is independently checked and replaces it.
+            if len(tokens) != 2 or tokens[0] != '-classpath' or not tokens[1]:
+                raise ControlledLaunchError('Only the reference classpath argument file may be replaced')
+            continue
+        if value.startswith(('-javaagent', '-agent', '-Xrun', '-XX:On', '-cp', '-classpath', '--class-path', '-jar', '--module', '-m')):
+            raise ControlledLaunchError('External agents, commands and alternate classpaths are not permitted')
+        if value.startswith('-D'):
+            name, _, content = value[2:].partition('=')
+            if name in seen or re.search(r'(?i)token|password|auth|session|uuid|credential|client.?id|xuid|username', name):
+                raise ControlledLaunchError('Duplicate or authentication JVM property')
+            seen.add(name)
+            if not (name.startswith(('fabric.', 'overhead.')) or name in {'file.encoding', 'user.country', 'user.language', 'user.variant'}):
+                raise ControlledLaunchError('Unsupported JVM property for this development client contract')
+            if name.startswith('fabric.') and name not in FABRIC_JVM_PROPERTIES:
+                raise ControlledLaunchError('Alternate Fabric loading routes are not permitted')
+            if name == 'fabric.client.gametest.testModResourcesPath' and key(Path(content)) != key(reference / 'src/gametest/resources'):
+                raise ControlledLaunchError('Gametest source resources must belong to the reference project')
+            if name == 'fabric.dli.config':
+                original_config = Path(re.sub(r'@@([0-9a-fA-F]{4})', lambda m: chr(int(m[1], 16)), content))
+            if name in properties:
+                value = '-D' + name + '=' + properties[name]
+        elif not value.startswith('@') and not re.fullmatch(
+                r'-Xm[sx][0-9]+[mMgG]|-XX:StackShadowPages=[0-9]+|--sun-misc-unsafe-memory-access=allow|--enable-native-access=ALL-UNNAMED', value):
+            raise ControlledLaunchError('Unsupported JVM option for the controlled reference runtime')
+        jvm.append(value)
+    if original_config is None or '-Dfabric.dli.env=client' not in jvm or '-Dfabric.client.gametest' not in jvm or '-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotClient' not in jvm:
+        raise ControlledLaunchError('The spec must select the development client gametest entry point')
+    config = rewrite_dli(read_input(original_config), reference, jar, roots, entries)
+    jvm += ['-D' + name + '=' + value for name, value in properties.items() if name not in seen]
+    for path in (private, game, output):
+        path.mkdir(parents=True, exist_ok=False)
+    (private / 'launch.cfg').write_text(config, 'utf-8', newline='\n')
+    cp = os.pathsep.join(classpath).replace('\\', '\\\\').replace('"', '\\"')
+    (private / 'classpath.args').write_text('-classpath\n"' + cp + '"\n', 'utf-8', newline='\n')
+    command = [str(Path(java).resolve()), *jvm, '@' + str(private / 'classpath.args'), spec['mainClass'], *app,
+               '--username', 'Player0', '--accessToken', '0', '--uuid', DEVELOPMENT_UUID, '--version', 'Fabric',
+               '--gameDir', str(game), '--graphicsBackend', 'OPENGL', '--width', '1920', '--height', '1080']
+    if os.name == 'nt' and len(subprocess.list2cmdline(command)) >= 32767:
+        raise ControlledLaunchError('The private launch command exceeds the platform limit')
+    audit = {'profile': args.profile, 'mode': args.mode, 'productionJarSha256': args.expected_jar_sha256,
+             'sourceSpecSha256': digest(args.launch_spec), 'sourceDliSha256': digest(original_config),
+             'javaExecutableSha256': digest(Path(java)), 'dependencyAndQaClasspathEntriesUnchanged': len(entries) - 4,
+             'productionEntriesReplaced': 4, 'qaSourceRuntimeResourcesMatched': True, 'preparedOnly': True}
+    (private / 'launch-audit.json').write_text(json.dumps(audit, indent=2) + '\n', 'utf-8')
+    return LaunchPlan(command, game, output, private, jar, audit)
+
+
+def execute(plan: LaunchPlan, timeout: int) -> dict:
+    if digest(plan.jar) != plan.audit['productionJarSha256']:
+        raise ControlledLaunchError('The production JAR changed after launch preparation')
+    if any(os.environ.get(name) for name in ('JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH')):
+        raise ControlledLaunchError('Java environment option injection is unsupported; use a clean shell')
+    started = time.monotonic(); forced = False; interrupted = False; timed_out = False; code = None
+    owner = ProcessOwner()
+    descendants_reaped = False
+    try:
+        with (plan.private / 'console.log').open('w', encoding='utf-8') as log:
+            process = owner.start(plan.command, cwd=plan.game, stdout=log, stderr=subprocess.STDOUT)
+            try:
+                code = process.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                forced = owner.stop()
+            except KeyboardInterrupt:
+                interrupted = True; forced = owner.stop()
+            finally:
+                if process.poll() is None:
+                    forced = owner.stop() or forced
+    finally:
+        descendants_reaped = owner.close()
+    report_path = plan.output / 'early-ocean-report.json'
+    try:
+        qa_status = json.loads(read_input(report_path)).get('status') if report_path.is_file() else None
+    except (OSError, ValueError):
+        qa_status = None
+    status = ('interrupted' if interrupted else 'timed_out' if timed_out else 'owned_descendants_reaped' if descendants_reaped else 'process_failed' if code != 0
+              else 'qa_report_valid_for_mode' if qa_status == SAFE_REPORTS[plan.audit['mode']] else 'qa_report_missing_or_invalid')
+    result = {'profile': plan.audit['profile'], 'mode': plan.audit['mode'], 'status': status,
+              'exitCode': process.returncode, 'forcedTermination': forced or descendants_reaped,
+              'elapsedSeconds': time.monotonic() - started, 'performanceAcceptance': False}
+    (plan.private / 'outcome.json').write_text(json.dumps(result, indent=2) + '\n', 'utf-8')
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('reference-project', 'launch-spec', 'jar'):
+        parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--expected-jar-sha256', required=True)
+    parser.add_argument('--profile', required=True)
+    parser.add_argument('--mode', choices=SAFE_REPORTS, required=True)
+    parser.add_argument('--java', type=Path)
+    parser.add_argument('--video-encoder', type=Path)
+    parser.add_argument('--timeout', type=int, default=360)
+    parser.add_argument('--dry-run', action='store_true', help='Prepare private launch files without starting Java')
+    args = parser.parse_args()
+    try:
+        if not 30 <= args.timeout <= 900:
+            raise ControlledLaunchError('Timeout must be between 30 and 900 seconds')
+        plan = prepare(args, Path(__file__).resolve().parent.parent)
+        if args.dry_run:
+            print(json.dumps({'profile': args.profile, 'status': 'prepared_only', 'productionJarSha256': args.expected_jar_sha256}))
+            return 0
+        result = execute(plan, args.timeout)
+        print(json.dumps(result))
+        return 0 if result['status'] == 'qa_report_valid_for_mode' else 1
+    except ControlledLaunchError as error:
+        print('Controlled launch rejected: ' + str(error), file=sys.stderr)
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, subprocess.SubprocessError):
+        print('Controlled launch failed; inspect private build evidence. No arguments, paths or environment values were printed.', file=sys.stderr)
+    return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,6 +1,9 @@
 package dev.overhead.qa;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.overhead.OverheadClient;
 import dev.overhead.config.ExpandedSettings;
@@ -31,6 +34,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -40,6 +44,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipFile;
 import com.mojang.blaze3d.systems.RenderSystem;
+import jdk.jfr.Recording;
 
 /** Real-time exploration of generated ocean; never calls preview or changes terrain. QA mod only. */
 public final class LivingOceanVisualFixture {
@@ -307,6 +312,11 @@ public final class LivingOceanVisualFixture {
         var unusedRenderData = new AtomicReference<List<AmbientQuad>>(List.of());
         int repeats = Math.clamp(Integer.getInteger("overhead.qa.earlyOceanRepeats", 2), 1, 5);
         boolean uncapped = Boolean.getBoolean("overhead.qa.uncapped");
+        boolean footageOnly = Boolean.getBoolean("overhead.qa.earlyOceanFootageOnly");
+        boolean allocationOnly = Boolean.getBoolean("overhead.qa.earlyOceanAllocationOnly");
+        boolean timingOnly = Boolean.getBoolean("overhead.qa.earlyOceanTimingOnly");
+        require((footageOnly ? 1 : 0) + (allocationOnly ? 1 : 0) + (timingOnly ? 1 : 0) <= 1,
+                "Footage, timing and allocation diagnostics require separate runs");
         boolean oldHud = context.computeOnClient(client -> client.gui.hud.isHidden());
         boolean oldVsync = context.computeOnClient(client -> client.options.enableVsync().get());
         int oldLimit = context.computeOnClient(client -> client.options.framerateLimit().get());
@@ -314,9 +324,15 @@ public final class LivingOceanVisualFixture {
         ExpandedSettings oldExpanded = OverheadClient.config().expanded();
         report.put("status", "running"); report.put("startedUtc", Instant.now().toString());
         report.put("timingPasses", timings); report.put("coveragePasses", coverage); report.put("nativeGameplayVideos", videos);
-        report.put("method", "Early full-production comparison milestone: generated seed 683015; terrain-selected 512-block ocean; all saved production defaults enabled; no preview, population injection, terrain edits or accelerated simulation. Separate uncapped timing and real-time coverage/video traversals. Run each release in its own process and compare exact route, input hashes and options.");
+        report.put("method", "Generated seed 683015; terrain-selected 512-block ocean; production defaults; no preview, population injection, terrain edits or accelerated simulation. "
+                + (allocationOnly ? "Separate warmed allocation/CPU JFR diagnostic; no timing or video acceptance."
+                : footageOnly ? "Footage/coverage only, 60fps presentation and 10fps native recording; no timing acceptance."
+                : timingOnly ? "Uncapped effects-off control and default-effects timing windows only; no coverage, recording or readback."
+                : "Separate uncapped timing and real-time coverage/video traversals; compare exact inputs across release processes."));
         report.put("scope", "A playable visual/performance milestone, not completion of the DH/Voxy/shader matrix. Projected animals are candidates, not terrain-occlusion or recognizable-body proof. Native footage still needs predetermined-frame visual review.");
         report.put("repeatsPerView", repeats); report.put("uncappedRequested", uncapped);
+        report.put("footageOnly", footageOnly); report.put("allocationOnly", allocationOnly);
+        report.put("timingOnly", timingOnly);
         report.put("settings", DEFAULTS); report.put("expandedSettings", ExpandedSettings.defaults());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Driver driver = driverRef.get();
@@ -332,7 +348,8 @@ public final class LivingOceanVisualFixture {
             Route route = world.getServer().computeOnServer(server -> findRoute(server.overworld()));
             require(route.length == 512, "Early before/after evidence requires the complete 512-block route");
             report.put("route", route);
-            report.put("routeSha256", sha256(JSON.create().toJson(route).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            report.put("routeSha256", sha256(canonicalJson(route).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            report.put("routeHashMethod", "SHA-256 of complete route JSON with recursively sorted object keys and compact UTF-8 serialization");
             for (int station = 0; station <= 8; station++) {
                 teleport(world, route, station * 64, false);
                 context.waitTicks(3); world.getConnection().waitForChunksRender(false);
@@ -344,10 +361,14 @@ public final class LivingOceanVisualFixture {
                 OverheadClient.config().save(DEFAULTS, ExpandedSettings.defaults());
             });
             var integrated = new SwarmBridge("integrated-current", OverheadClient.currentEnvironment().ocean(), null);
+            if (allocationOnly) {
+                allocationRoute(context, world, output, report, driverRef, integrated, route, uncapped);
+                return;
+            }
             // Two effects-off controls establish incremental GPU/CPU cost. Further
             // repeats keep actual defaults on; this is a fast milestone, not the
             // final five interleaved release benchmark.
-            for (int repeat = -1; repeat < repeats; repeat++) for (boolean underwater : new boolean[]{false, true}) {
+            if (!footageOnly) for (int repeat = -1; repeat < repeats; repeat++) for (boolean underwater : new boolean[]{false, true}) {
                 boolean enabled = repeat >= 0;
                 String name = "timing-" + (enabled ? repeat : "control-off") + "-" + (underwater ? "underwater" : "surface");
                 context.runOnClient(client -> {
@@ -385,12 +406,26 @@ public final class LivingOceanVisualFixture {
                 timings.add(phase); driverRef.set(null); context.runOnClient(client -> NativeFrameProfiler.close());
                 writeEarlyProgress(output, report, name, "timing_complete");
             }
+            if (timingOnly) {
+                boolean valid = !timings.isEmpty() && timings.stream().allMatch(phase -> Boolean.TRUE.equals(phase.get("performanceValid")));
+                report.put("performanceBoundaryChecksPassed", valid);
+                report.put("timingStatus", "effects-off controls and default-effects windows collected; comparative/interleaved review still required");
+                report.put("videoStatus", "not_collected_timing_only");
+                report.put("status", valid ? "timing_only_windows_valid_comparative_review_required" : "timing_only_invalid_window");
+                return;
+            }
             String encoder = System.getProperty("overhead.qa.videoEncoder", "");
             for (boolean underwater : new boolean[]{false, true}) {
                 String name = "early-native-" + (underwater ? "underwater" : "surface");
-                context.runOnClient(client -> { client.options.framerateLimit().set(120); client.gui.toastManager().clear(); });
+                context.runOnClient(client -> {
+                    client.options.enableVsync().set(false); client.options.framerateLimit().set(60);
+                    client.gui.toastManager().clear();
+                });
+                var captureRestore = context.computeOnClient(NativeWindowDiagnostics::restore); context.waitTicks(10);
                 teleport(world, route, 0, underwater); context.waitTicks(6);
                 world.getConnection().waitForChunksRender(false); context.waitTicks(SETTLE_TICKS);
+                var captureStart = context.computeOnClient(NativeWindowDiagnostics::read);
+                require(performanceWindowValid(captureStart), "Native capture window is not presentation-eligible");
                 NativeGameplayRecorder recorder = encoder.isBlank() ? null : new NativeGameplayRecorder(output, name, Path.of(encoder));
                 try {
                     Driver driver = new Driver(integrated, route, underwater);
@@ -403,6 +438,10 @@ public final class LivingOceanVisualFixture {
                     sample.remove("simulationCpu");
                     sample.put("performanceComparable", false);
                     sample.put("scope", "Coverage and native video only; projected-face sampling/readback are excluded from timing traversals");
+                    sample.put("windowRestore", captureRestore); sample.put("windowAtStart", captureStart);
+                    var captureEnd = context.computeOnClient(NativeWindowDiagnostics::read);
+                    require(performanceWindowValid(captureEnd), "Native capture window lost presentation eligibility");
+                    sample.put("windowAtEnd", captureEnd);
                     coverage.add(sample);
                     if (recorder != null) {
                         context.waitFor(client -> recorder.drained(), 1_200); recorder.failureCheck(); videos.add(recorder.finish());
@@ -417,15 +456,20 @@ public final class LivingOceanVisualFixture {
                     .allMatch(phase -> ((Number) phase.get("animalCoverageFraction")).doubleValue() >= .8
                             && ((Number) ((Map<?, ?>) phase.get("projectedAnimalDistribution")).get("p10")).intValue() >= 3);
             report.put("coverageAcceptance", Map.of("effectsAtLeast90Percent", effects, "underwaterAnimalsAtLeast80PercentAndP10AtLeastThree", animals));
-            report.put("performanceBoundaryChecksPassed", timingValid);
-            report.put("status", effects && animals && timingValid ? "early_measured_pass_visual_and_comparative_budget_review_required" : "early_evidence_below_target");
+            if (footageOnly) {
+                report.put("timingStatus", "not_collected_footage_only; 60fps native presentation, 20Hz traversal and 10fps lossless recording");
+                report.put("status", effects && animals ? "footage_only_coverage_pass_visual_review_required" : "footage_only_coverage_below_target");
+            } else {
+                report.put("performanceBoundaryChecksPassed", timingValid);
+                report.put("status", effects && animals && timingValid ? "early_measured_pass_visual_and_comparative_budget_review_required" : "early_evidence_below_target");
+            }
             report.put("videoStatus", videos.size() == 2 ? "two_full_unedited_native_routes_recorded" : "not_recorded_no_explicit_encoder");
         } catch (Exception | AssertionError error) {
             report.put("status", "failed"); report.put("failure", error.toString()); throw error;
         } finally {
             driverRef.set(null);
             try { context.runOnClient(client -> {
-                NativeFrameProfiler.close(); OverheadClient.config().save(oldSettings, oldExpanded);
+                NativeFrameProfiler.close(); SimulationStageProfiler.stop(); OverheadClient.config().save(oldSettings, oldExpanded);
                 client.options.enableVsync().set(oldVsync); client.options.framerateLimit().set(oldLimit);
                 if (client.gui.hud.isHidden() != oldHud) client.gui.hud.toggle();
             }); } finally {
@@ -434,6 +478,68 @@ public final class LivingOceanVisualFixture {
                 writeEarlyProgress(output, report, "finished", "finished");
             }
         }
+    }
+
+    private static void allocationRoute(ClientGameTestContext context, TestSingleplayerContext world, Path output,
+                                        Map<String, Object> report, AtomicReference<Driver> driverRef,
+                                        SwarmBridge integrated, Route route, boolean uncapped) throws Exception {
+        context.runOnClient(client -> {
+            client.options.enableVsync().set(false); client.options.framerateLimit().set(uncapped ? 260 : 120);
+        });
+        report.put("windowRestore", context.computeOnClient(NativeWindowDiagnostics::restore)); context.waitTicks(10);
+        teleport(world, route, 0, true); context.waitTicks(6);
+        world.getConnection().waitForChunksRender(false);
+        Driver driver = new Driver(integrated, route, true);
+        driver.integrated = true; driver.collectProjected = false; driverRef.set(driver);
+        context.waitTicks(SETTLE_TICKS); driver.failureCheck();
+        context.runOnClient(client -> SimulationStageProfiler.prepare());
+        Path destination = output.resolve("allocation-underwater.jfr");
+        try (Recording recording = new Recording()) {
+            recording.setName("Overhead separate allocation and CPU diagnostic");
+            recording.setToDisk(true); recording.setMaxSize(64L * 1024 * 1024);
+            recording.enable("jdk.ObjectAllocationSample").withStackTrace().with("throttle", "200/s");
+            recording.enable("jdk.ExecutionSample").withStackTrace().withPeriod(Duration.ofMillis(10));
+            recording.start();
+            context.runOnClient(client -> {
+                SimulationStageProfiler.start(); driver.measuring = true; driver.moving = true;
+            });
+            writeEarlyProgress(output, report, "allocation-only-underwater", "jfr_diagnostic_no_timing_or_video");
+            context.waitFor(client -> driver.finished || driver.failure != null, 2_400); driver.failureCheck();
+            context.runOnClient(client -> {
+                driver.measuring = false; driver.moving = false; SimulationStageProfiler.stop();
+            });
+            recording.stop(); recording.dump(destination);
+        }
+        driverRef.set(null);
+        var traversal = driver.report("allocation-only-underwater"); traversal.remove("simulationCpu");
+        report.put("allocationRoute", traversal);
+        report.put("simulationStages", context.computeOnClient(client -> SimulationStageProfiler.result()));
+        report.put("diagnosticRecording", Map.of("file", destination.toString(),
+                "events", List.of("jdk.ObjectAllocationSample 200/s with stack traces", "jdk.ExecutionSample 10ms with stack traces"),
+                "scope", "Separate warmed natural underwater route; native timing profiler, projected-face sampling, framebuffer readback and video disabled. Weighted allocation and CPU stack attribution only; no benchmark or video acceptance."));
+        report.put("timingStatus", "not_collected_separate_jfr_diagnostic");
+        report.put("videoStatus", "not_collected_separate_jfr_diagnostic");
+        report.put("status", "allocation_and_cpu_diagnostic_completed_no_performance_acceptance");
+    }
+
+    private static String canonicalJson(Object value) {
+        var gson = new GsonBuilder().disableHtmlEscaping().create();
+        return gson.toJson(sortedJson(gson.toJsonTree(value)));
+    }
+
+    private static JsonElement sortedJson(JsonElement value) {
+        if (value.isJsonObject()) {
+            var result = new JsonObject();
+            value.getAsJsonObject().keySet().stream().sorted()
+                    .forEach(key -> result.add(key, sortedJson(value.getAsJsonObject().get(key))));
+            return result;
+        }
+        if (value.isJsonArray()) {
+            var result = new JsonArray();
+            for (JsonElement child : value.getAsJsonArray()) result.add(sortedJson(child));
+            return result;
+        }
+        return value;
     }
 
     private static void writeEarlyProgress(Path output, Map<String, Object> report, String phase, String state) throws Exception {

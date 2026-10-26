@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 1,
+  "status": "historical_frozen_preview3_recognition_gate_failed",
+  "scope": "Matched footage and predetermined still review; separate stage diagnostic; no release or compatibility acceptance",
+  "builds": {
+    "before": {
+      "version": "0.2.1+mc26.3",
+      "jarSha256": "b0fe6ae5f523a0ebc6436921823e2e5875edc1a31199670be62a4e123d99c246",
+      "matchedProductionClasses": 129
+    },
+    "after": {
+      "version": "0.3.0-preview.3+mc26.3",
+      "productionCommit": "ff9d59420fef05d862dc4b5fc98c49e922a038fc",
+      "jarSha256": "5a639974ba5b90faaad90c1b925878d801baba191fe374813754610f86e966fa",
+      "matchedProductionClasses": 151
+    }
+  },
+  "runtime": {
+    "minecraft": "26.3",
+    "fabricLoader": "0.19.5",
+    "fabricApi": "0.161.0+26.3",
+    "java": "25",
+    "backend": "native OpenGL",
+    "sodiumIrisDhVoxyCertification": false,
+    "inventoryModCount": 53,
+    "comparedDependencyIdsExcludingOverheadAndQa": 51,
+    "allComparedDependencyOriginsEqual": true,
+    "sameFrozenJavaMinecraftDependenciesAndQa": true,
+    "bothProcessesExitedCleanly": true
+  },
+  "qaIdentity": {
+    "schemaVersion": 3,
+    "normalizedSourceSha256": "2c81f2a4918c33916c3efd293b4e955147584b6a4c602271a148bcf03cc7f5ba",
+    "compiledClassSha256": "1f8ff4565f22d18bd7eefb0796f35ced6b446536b76f5fb5e5a3908ca2e96e0e",
+    "processedRuntimeResources": {
+      "resources/fabric.mod.json": "4941e9ef2baaf0a94656b793a4a10acda64122e55e3283bae8b3498847f3a3f5",
+      "resources/overhead.qa.mixins.json": "90af221d0a7de01ac6fddeeb3ae6d88950e5b153cd9b177d1f05c756f1bdb022"
+    },
+    "scope": "Executed early ocean entry point, route, recording, frame/stage profiling, window diagnostics, Voxy startup probe and registered QA mixins; unrelated component fixtures and QA metadata version excluded; classes hashed before mixin transformation"
+  },
+  "route": {
+    "seed": 683015,
+    "lengthBlocks": 512,
+    "sha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+    "defaultSpawning": true,
+    "performancePreset": "BALANCED",
+    "activity": 1.0,
+    "cameraOrigin": {
+      "x": 0.5,
+      "z": 0.5,
+      "seaLevel": 63
+    },
+    "direction": {
+      "dx": 1.0,
+      "dz": 0.0
+    },
+    "projectedSamplesPerBuildPerView": 160,
+    "sampleIntervalClientTicks": 4,
+    "liveClientTicksPerView": 640
+  },
+  "projectedCoverage": {
+    "before": [
+      {
+        "view": "surface",
+        "clientTicks": 640,
+        "routeDistanceBlocks": 512.0,
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 0.99375,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedQuadDistribution": {
+          "maximum": 647,
+          "p10": 382,
+          "minimum": 256,
+          "median": 467
+        },
+        "projectedAnimalDistribution": {
+          "maximum": 21,
+          "p10": 9,
+          "minimum": 0,
+          "median": 14
+        },
+        "peakQuads": 1740,
+        "sampleCount": 160,
+        "sampleIntervalClientTicks": 4
+      },
+      {
+        "view": "underwater",
+        "clientTicks": 640,
+        "routeDistanceBlocks": 512.0,
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 0.9875,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedQuadDistribution": {
+          "maximum": 557,
+          "p10": 303,
+          "minimum": 211,
+          "median": 373
+        },
+        "projectedAnimalDistribution": {
+          "maximum": 21,
+          "p10": 7,
+          "minimum": 0,
+          "median": 12
+        },
+        "peakQuads": 1732,
+        "sampleCount": 160,
+        "sampleIntervalClientTicks": 4
+      }
+    ],
+    "after": [
+      {
+        "view": "surface",
+        "clientTicks": 640,
+        "routeDistanceBlocks": 512.0,
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 1.0,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedQuadDistribution": {
+          "minimum": 357,
+          "p10": 424,
+          "maximum": 721,
+          "median": 526
+        },
+        "projectedAnimalDistribution": {
+          "minimum": 3,
+          "p10": 7,
+          "maximum": 21,
+          "median": 14
+        },
+        "peakQuads": 1987,
+        "sampleCount": 160,
+        "sampleIntervalClientTicks": 4
+      },
+      {
+        "view": "underwater",
+        "clientTicks": 640,
+        "routeDistanceBlocks": 512.0,
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 1.0,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedQuadDistribution": {
+          "minimum": 284,
+          "p10": 346,
+          "maximum": 649,
+          "median": 428
+        },
+        "projectedAnimalDistribution": {
+          "minimum": 2,
+          "p10": 6,
+          "maximum": 21,
+          "median": 11
+        },
+        "peakQuads": 2003,
+        "sampleCount": 160,
+        "sampleIntervalClientTicks": 4
+      }
+    ]
+  },
+  "recognition": {
+    "reviewedCount": 16,
+    "clearCount": 12,
+    "ambiguousCount": 4,
+    "absentCount": 0,
+    "clearFraction": 0.75,
+    "requiredFraction": 0.8,
+    "minimumClearFramesRequired": 13,
+    "meetsGate": false,
+    "method": "Original unedited 1920x1080 underwater PNGs at predetermined indices 10,30,...,310; recognizable fish body plus tail or jelly bell plus hanging tentacles required",
+    "baselineReviewedFrameIndicesForQualitativeComparisonOnly": [
+      30,
+      150,
+      170,
+      290
+    ],
+    "newBaselineRecognitionPercentageEstablished": false,
+    "candidateFrames": [
+      {
+        "index": 10,
+        "file": "frame-000010.png",
+        "sha256": "ab4cd74468cf249e904892c1bd5ff51602e813c5203fe0c0643ea6830d5f1d33",
+        "score": "ambiguous"
+      },
+      {
+        "index": 30,
+        "file": "frame-000030.png",
+        "sha256": "11053748e2948b001b8ee60208208c1e4b42a0438bcb4f20ae44c30f72c2b0b3",
+        "score": "clear",
+        "creditedEvidence": "jelly_structure_and_fish_body"
+      },
+      {
+        "index": 50,
+        "file": "frame-000050.png",
+        "sha256": "dea5f7705f75d92f6f10c57d56a023e306fd2366b9569666cfe0169adb107223",
+        "score": "clear",
+        "creditedEvidence": "jelly_structure"
+      },
+      {
+        "index": 70,
+        "file": "frame-000070.png",
+        "sha256": "ce0de702616d33a0909f3bba061a4322cd0442444de48c95b26eaf77d8126172",
+        "score": "clear",
+        "creditedEvidence": "jelly_structure"
+      },
+      {
+        "index": 90,
+        "file": "frame-000090.png",
+        "sha256": "99e14eaf18736481197ce14cc74c31c9c4b8929c4d4481258be6d7df70ca79d1",
+        "score": "clear",
+        "creditedEvidence": "jelly_structure_and_fish_body"
+      },
+      {
+        "index": 110,
+        "file": "frame-000110.png",
+        "sha256": "cc3a35fe03a84ce4a86184701ea7070994a03546f532e851d73cbdc37f39eab4",
+        "score": "clear",
+        "creditedEvidence": "fish_body_and_jelly_structure"
+      },
+      {
+        "index": 130,
+        "file": "frame-000130.png",
+        "sha256": "3c8b973a5f7a7327afb082094e6e3d8e81fdbf901d3649b84f8acdaa61b8fbb9",
+        "score": "ambiguous"
+      },
+      {
+        "index": 150,
+        "file": "frame-000150.png",
+        "sha256": "0ed7adac1877a6c8284d9a8b09d5ab006336ab59b575b8b38f7df7d2dde43e4b",
+        "score": "clear",
+        "creditedEvidence": "fish_body_and_jelly_structure"
+      },
+      {
+        "index": 170,
+        "file": "frame-000170.png",
+        "sha256": "8e533bc9d20d2658c3ba9269ffa46eba64f5afce0219e08f03b17c4da2a6ceb5",
+        "score": "ambiguous"
+      },
+      {
+        "index": 190,
+        "file": "frame-000190.png",
+        "sha256": "f33332d8b72e856eddcfb68089f2fac701cb98506f99b69b443236081d96a67b",
+        "score": "clear",
+        "creditedEvidence": "jelly_structure"
+      },
+      {
+        "index": 210,
+        "file": "frame-000210.png",
+        "sha256": "8d65aad1154abfcf9121b47d636f21ac428eb4a66b456c9dc2da9e9b066dbbee",
+        "score": "ambiguous"
+      },
+      {
+        "index": 230,
+        "file": "frame-000230.png",
+        "sha256": "fb2c914761e2c88993222e0802a49b7d1ddcf5523cfa1d220d6510d8c3f7211b",
+        "score": "clear",
+        "creditedEvidence": "jelly_structure_and_fish_body"
+      },
+      {
+        "index": 250,
+        "file": "frame-000250.png",
+        "sha256": "344b8f4f91d53c77126192dd8c4ed39477d78f9e64247393c86494d3bbae03b0",
+        "score": "clear",
+        "creditedEvidence": "fish_body"
+      },
+      {
+        "index": 270,
+        "file": "frame-000270.png",
+        "sha256": "69b718aeac51e2f1095185f7ce3317528f5fcd6fc441ec9ac8d6d1707539dade",
+        "score": "clear",
+        "creditedEvidence": "jelly_structure_and_fish_body"
+      },
+      {
+        "index": 290,
+        "file": "frame-000290.png",
+        "sha256": "bf63973f20afb2f3e230c6c206672f30b8238eb5ff606f7e3649703d2472bbd8",
+        "score": "clear",
+        "creditedEvidence": "jelly_structure"
+      },
+      {
+        "index": 310,
+        "file": "frame-000310.png",
+        "sha256": "ff19e54283054d42cd4c474ca74bf3c10c6c9f54cf88e1678d4983ef45c39911",
+        "score": "clear",
+        "creditedEvidence": "jelly_structure_and_fish_body"
+      }
+    ]
+  },
+  "capture": {
+    "gameplayPresentationCapFps": 60,
+    "nominalNativeCaptureFps": 10,
+    "liveClientTicksBetweenSourceFrames": 2,
+    "sourceFramesPerView": 320,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "videos": [
+      {
+        "assetName": "ocean-preview3-before-surface.mp4",
+        "side": "before",
+        "view": "surface",
+        "sha256": "92035332347e70bb35985c0b5d6d6282b716681b97f3fba89286ad4f95d57dee",
+        "sizeBytes": 17518783,
+        "sourceFrames": 320,
+        "nativeTimestampSpanSeconds": 31.906117,
+        "maximumNativeFrameGapSeconds": 0.1153431,
+        "allSourceFramesAt1920x1080": true,
+        "continuousClientTicks2Through640": true
+      },
+      {
+        "assetName": "ocean-preview3-before-underwater.mp4",
+        "side": "before",
+        "view": "underwater",
+        "sha256": "7dfad2d5d7305d78bccfdf74b399faca8ae03e415f720a756cebca66f07048c4",
+        "sizeBytes": 14539035,
+        "sourceFrames": 320,
+        "nativeTimestampSpanSeconds": 31.8979699,
+        "maximumNativeFrameGapSeconds": 0.10708889999999727,
+        "allSourceFramesAt1920x1080": true,
+        "continuousClientTicks2Through640": true
+      },
+      {
+        "assetName": "ocean-preview3-after-surface.mp4",
+        "side": "after",
+        "view": "surface",
+        "sha256": "15b46ea3883395916a3562b0415aa48392f962e12e445a30dc5be9cd5574f863",
+        "sizeBytes": 17589525,
+        "sourceFrames": 320,
+        "nativeTimestampSpanSeconds": 31.900338,
+        "maximumNativeFrameGapSeconds": 0.10625129999999999,
+        "allSourceFramesAt1920x1080": true,
+        "continuousClientTicks2Through640": true
+      },
+      {
+        "assetName": "ocean-preview3-after-underwater.mp4",
+        "side": "after",
+        "view": "underwater",
+        "sha256": "f0dcdbee2587daf6d0920184cba765fa04adac6efa824c9a6c3293e3717d1aaa",
+        "sizeBytes": 15534614,
+        "sourceFrames": 320,
+        "nativeTimestampSpanSeconds": 31.9008813,
+        "maximumNativeFrameGapSeconds": 0.1095593000000008,
+        "allSourceFramesAt1920x1080": true,
+        "continuousClientTicks2Through640": true
+      }
+    ],
+    "mediaMetadataReview": {
+      "automatedMp4StatusRetained": "review_required",
+      "independentReviewDecision": "approved_expected_ffmpeg_metadata_only",
+      "reviewCompleted": true,
+      "reviewedVideoSha256": [
+        "92035332347e70bb35985c0b5d6d6282b716681b97f3fba89286ad4f95d57dee",
+        "7dfad2d5d7305d78bccfdf74b399faca8ae03e415f720a756cebca66f07048c4",
+        "15b46ea3883395916a3562b0415aa48392f962e12e445a30dc5be9cd5574f863",
+        "f0dcdbee2587daf6d0920184cba765fa04adac6efa824c9a6c3293e3717d1aaa"
+      ],
+      "originalMediaBytesUnchanged": true,
+      "predeterminedPngMetadataStatus": "clean",
+      "scope": "Expected FFmpeg encoder, handler and container metadata only; metadata approval does not inspect video pixels, motion or arbitrary encoded payload privacy"
+    }
+  },
+  "visualReview": {
+    "scope": "Sixteen candidate underwater stills plus four matched baseline stills; no continuous motion or surface/shoreline certification",
+    "progress": [
+      "Close examples retain recognizable rounded jelly bells, separated tentacles and fish body-plus-tail silhouettes.",
+      "Wildlife is less tightly paired in several matched samples, with more visible vertical and lateral spread.",
+      "Water contains widespread soft glowing points while the kelp and seabed remain visible."
+    ],
+    "remainingIssues": [
+      "Readable wildlife is inconsistent at the predetermined samples: four frames remain ambiguous under the conservative rubric.",
+      "Many mid-distance and far fish still resemble flat paper diamonds or rhombi instead of detailed swimming bodies.",
+      "Tentacle structure is strongest nearby; distant jelly bells remain triangular and their strands can become too thin or faint to read.",
+      "Small opaque dark square particles are visually distracting in both candidate and inspected baseline frames. Their source cannot be attributed from stills alone.",
+      "Bright diffuse plankton glows can attract more attention than the much dimmer distant animals."
+    ],
+    "overallRichnessImprovementEstablished": false,
+    "additionalLimits": [
+      "Projected animals and quads are candidates, not recognizable anatomy or actual visible light pixels.",
+      "Still review cannot certify LOD popping, swimming, tentacle motion, terrain occlusion or temporal current joins.",
+      "Rounded nearby jelly bells already occur in the baseline; candidate changes do not uniformly improve every matched frame."
+    ]
+  },
+  "separateStageDiagnostic": {
+    "jarSha256": "5a639974ba5b90faaad90c1b925878d801baba191fe374813754610f86e966fa",
+    "identitySchemaVersion": 3,
+    "view": "underwater",
+    "routeLengthBlocks": 512,
+    "clientTicks": 640,
+    "balancedHeadReturnPairs": true,
+    "unpairedReturns": 0,
+    "ignoredNestedCalls": 0,
+    "ignoredOtherThreadCalls": 0,
+    "stagesInclusive": {
+      "OverheadClient.tick": {
+        "calls": 640,
+        "wallMeanMs": 1.2657340625,
+        "wallP95Ms": 2.1215,
+        "allocationSamples": 640,
+        "meanAllocatedBytes": 1152507.025,
+        "p95AllocatedBytes": 2382392.0
+      },
+      "SceneManager.tick": {
+        "calls": 640,
+        "wallMeanMs": 0.02154796875,
+        "wallP95Ms": 0.0368,
+        "allocationSamples": 640,
+        "meanAllocatedBytes": 1057.1375,
+        "p95AllocatedBytes": 1112.0
+      },
+      "EnvironmentEffects.tick": {
+        "calls": 640,
+        "wallMeanMs": 0.82381109375,
+        "wallP95Ms": 1.1899,
+        "allocationSamples": 640,
+        "meanAllocatedBytes": 922442.2,
+        "p95AllocatedBytes": 1014736.0
+      },
+      "BioluminescentSwarm.tick core": {
+        "calls": 640,
+        "wallMeanMs": 0.7039071875,
+        "wallP95Ms": 1.0164,
+        "allocationSamples": 640,
+        "meanAllocatedBytes": 806560.95,
+        "p95AllocatedBytes": 859520.0
+      },
+      "CloudLayers.tick": {
+        "calls": 640,
+        "wallMeanMs": 0.366424375,
+        "wallP95Ms": 1.176,
+        "allocationSamples": 640,
+        "meanAllocatedBytes": 175261.4625,
+        "p95AllocatedBytes": 1400536.0
+      },
+      "CloudLayers.publish": {
+        "calls": 53,
+        "wallMeanMs": 1.0555037735849055,
+        "wallP95Ms": 1.6727,
+        "allocationSamples": 53,
+        "meanAllocatedBytes": 1369213.283018868,
+        "p95AllocatedBytes": 1531880.0
+      },
+      "EnchantedBookEffects.tick": {
+        "calls": 640,
+        "wallMeanMs": 0.01785453125,
+        "wallP95Ms": 0.0374,
+        "allocationSamples": 640,
+        "meanAllocatedBytes": 752.2125,
+        "p95AllocatedBytes": 944.0
+      },
+      "OverheadClient.publishScenery": {
+        "calls": 640,
+        "wallMeanMs": 0.009029375,
+        "wallP95Ms": 0.0128,
+        "allocationSamples": 640,
+        "meanAllocatedBytes": 52581.8,
+        "p95AllocatedBytes": 55728.0
+      }
+    },
+    "limits": "Client/render-thread HEAD/RETURN wall spans and ThreadMXBean allocations; inclusive stages overlap and cannot be summed; clock/counter observer overhead remains; one diagnostic is not a five-run benchmark",
+    "fullSimulationP95TargetMs": 1.0,
+    "fullSimulationP95TargetMet": false
+  },
+  "acceptance": {
+    "recognitionGatePassed": false,
+    "actualLightPixelGateVerified": false,
+    "performanceAccepted": false,
+    "compatibilityMatrixComplete": false,
+    "stable030Released": false,
+    "laterViewSizeLodAndCloudCacheChangesCoveredByThisEvidence": false
+  }
+}

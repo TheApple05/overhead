@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 1,
+  "status": "preliminary_single_pair_not_release_acceptance",
+  "scope": "Native OpenGL with Fabric only. One active pass before and after for each surface/underwater view; no Sodium, Iris, shader-pack, DH or Voxy certification.",
+  "before": {
+    "label": "0.3.0-preview.1+mc26.3",
+    "jarSha256": "6581ec3972acc4fc4a04e51a8033871224989869d2d801a32bcb496fa9fffd7d"
+  },
+  "after": {
+    "label": "frozen performance candidate",
+    "jarSha256": "cd17fe37c6948af38e45e86562dd4c5ec60e2d3b8ef15b0a6c28980465eb9757"
+  },
+  "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+  "runtimeVersions": {
+    "minecraft": "26.3",
+    "fabric-api": "0.161.0+26.3",
+    "fabricloader": "0.19.5",
+    "java": "25"
+  },
+  "views": {
+    "surface": {
+      "activePassesBefore": 1,
+      "activePassesAfter": 1,
+      "observations": {
+        "fullSimulationP95Ms": {
+          "before": 3.0848,
+          "after": 2.1821,
+          "delta": -0.9026999999999998,
+          "changePercent": -29.262837136929456
+        },
+        "geometryExtractionMeanMs": {
+          "before": 0.4792905152758778,
+          "after": 0.3393015503875969,
+          "delta": -0.1399889648882809,
+          "changePercent": -29.207539149341137
+        },
+        "geometryExtractionP95Ms": {
+          "before": 0.6965,
+          "after": 0.4938,
+          "delta": -0.2027,
+          "changePercent": -29.102656137832017
+        },
+        "geometryAllocatedMeanBytesPerWorldFrame": {
+          "before": 632342.1067031464,
+          "after": 226299.35978112175,
+          "delta": -406042.74692202464,
+          "changePercent": -64.21251133172473
+        },
+        "worldFrameIntervalP95Ms": {
+          "before": 12.9695,
+          "after": 13.4466,
+          "delta": 0.4771000000000001,
+          "changePercent": 3.678630633409153
+        },
+        "worldGpuMeanMs": {
+          "before": 0.5646874896810506,
+          "after": 0.5023142664165103,
+          "delta": -0.06237322326454031,
+          "changePercent": -11.04561804614624
+        },
+        "worldGpuP95Ms": {
+          "before": 0.86016,
+          "after": 0.65536,
+          "delta": -0.20479999999999998,
+          "changePercent": -23.809523809523807
+        }
+      },
+      "activeMinusEffectsOffEstimates": {
+        "before": {
+          "gpuMeanDifferenceMs": -0.10370501626283912,
+          "gpuP95DifferenceEstimateMs": -1.170432,
+          "geometryMeanDifferenceMs": 0.4745831775093105
+        },
+        "after": {
+          "gpuMeanDifferenceMs": -0.2450046342016542,
+          "gpuP95DifferenceEstimateMs": -1.5400960000000001,
+          "geometryMeanDifferenceMs": 0.3294067073896597
+        }
+      },
+      "allOceanQuadsRetained": true
+    },
+    "underwater": {
+      "activePassesBefore": 1,
+      "activePassesAfter": 1,
+      "observations": {
+        "fullSimulationP95Ms": {
+          "before": 2.2713,
+          "after": 2.1523,
+          "delta": -0.11900000000000022,
+          "changePercent": -5.239290274292265
+        },
+        "geometryExtractionMeanMs": {
+          "before": 0.4053440109514031,
+          "after": 0.3408039716959598,
+          "delta": -0.06454003925544333,
+          "changePercent": -15.922287615390736
+        },
+        "geometryExtractionP95Ms": {
+          "before": 0.5362,
+          "after": 0.4504,
+          "delta": -0.08579999999999999,
+          "changePercent": -16.00149198060425
+        },
+        "geometryAllocatedMeanBytesPerWorldFrame": {
+          "before": 579902.6785306868,
+          "after": 207732.71490527276,
+          "delta": -372169.963625414,
+          "changePercent": -64.17800389685902
+        },
+        "worldFrameIntervalP95Ms": {
+          "before": 13.0316,
+          "after": 13.2069,
+          "delta": 0.1753,
+          "changePercent": 1.3451916878971117
+        },
+        "worldGpuMeanMs": {
+          "before": 0.8927486663502611,
+          "after": 0.5936803609022556,
+          "delta": -0.29906830544800544,
+          "changePercent": -33.499720214722664
+        },
+        "worldGpuP95Ms": {
+          "before": 2.4832,
+          "after": 0.905216,
+          "delta": -1.577984,
+          "changePercent": -63.54639175257732
+        }
+      },
+      "activeMinusEffectsOffEstimates": {
+        "before": {
+          "gpuMeanDifferenceMs": -0.08089935662724013,
+          "gpuP95DifferenceEstimateMs": -1.6762879999999996,
+          "geometryMeanDifferenceMs": 0.40337298419631507
+        },
+        "after": {
+          "gpuMeanDifferenceMs": 0.06748480618172947,
+          "gpuP95DifferenceEstimateMs": 0.10137600000000002,
+          "geometryMeanDifferenceMs": 0.33985311689769215
+        }
+      },
+      "allOceanQuadsRetained": true
+    }
+  },
+  "acceptance": {
+    "oneActiveBeforeAfterPairPerView": true,
+    "fiveInterleavedRunsComplete": false,
+    "comparisonAgainstFinal021RegressionGate": false,
+    "simulationP95AtMost1Ms": false,
+    "combinedExtractionAndSubmissionBudgetCertified": false,
+    "incrementalGpuBudgetCertified": false,
+    "performanceImprovementCertified": false
+  },
+  "gpuInterpretation": "Absolute world-pass GPU observations and active-minus-effects-off estimates are diagnostics. Negative estimates are inconclusive, not negative rendering cost. Subtracting percentiles does not produce an incremental per-frame distribution.",
+  "stageDiagnostic": {
+    "label": "separate preview.1 stage diagnostic",
+    "jarSha256": "6581ec3972acc4fc4a04e51a8033871224989869d2d801a32bcb496fa9fffd7d",
+    "identitySchema": 3,
+    "balancedPairs": true,
+    "unpairedReturns": 0,
+    "ignoredNested": 0,
+    "ignoredOtherThreads": 0,
+    "stages": [
+      {
+        "stage": "OverheadClient.tick",
+        "calls": 640,
+        "meanMs": 1.2080128125,
+        "p95Ms": 2.1565,
+        "meanAllocatedBytes": 1190464.8125,
+        "p95AllocatedBytes": 2518192.0
+      },
+      {
+        "stage": "SceneManager.tick",
+        "calls": 640,
+        "meanMs": 0.02108125,
+        "p95Ms": 0.0358,
+        "meanAllocatedBytes": 1053.55,
+        "p95AllocatedBytes": 1112.0
+      },
+      {
+        "stage": "EnvironmentEffects.tick",
+        "calls": 640,
+        "meanMs": 0.73928375,
+        "p95Ms": 1.0043,
+        "meanAllocatedBytes": 947893.6375,
+        "p95AllocatedBytes": 1054784.0
+      },
+      {
+        "stage": "BioluminescentSwarm.tick core",
+        "calls": 640,
+        "meanMs": 0.63459,
+        "p95Ms": 0.8618,
+        "meanAllocatedBytes": 836378.425,
+        "p95AllocatedBytes": 892344.0
+      },
+      {
+        "stage": "CloudLayers.tick",
+        "calls": 640,
+        "meanMs": 0.3671578125,
+        "p95Ms": 1.1985,
+        "meanAllocatedBytes": 190544.575,
+        "p95AllocatedBytes": 1545872.0
+      },
+      {
+        "stage": "CloudLayers.publish",
+        "calls": 53,
+        "meanMs": 1.2234113207547168,
+        "p95Ms": 1.9716,
+        "meanAllocatedBytes": 1553764.075471698,
+        "p95AllocatedBytes": 1831928.0
+      },
+      {
+        "stage": "EnchantedBookEffects.tick",
+        "calls": 640,
+        "meanMs": 0.016335,
+        "p95Ms": 0.0357,
+        "meanAllocatedBytes": 749.15,
+        "p95AllocatedBytes": 944.0
+      },
+      {
+        "stage": "OverheadClient.publishScenery",
+        "calls": 640,
+        "meanMs": 0.0079778125,
+        "p95Ms": 0.0112,
+        "meanAllocatedBytes": 49814.6,
+        "p95AllocatedBytes": 53040.0
+      }
+    ],
+    "alignedRemainders": [
+      {
+        "stage": "environmentOutsideOcean",
+        "calls": 640,
+        "meanMs": 0.10469375,
+        "p95Ms": 0.1795,
+        "meanAllocatedBytes": 111515.2125
+      },
+      {
+        "stage": "clientOutsideNamedStages",
+        "calls": 640,
+        "meanMs": 0.0561771875,
+        "p95Ms": 0.0465,
+        "meanAllocatedBytes": 409.3
+      },
+      {
+        "stage": "cloudOutsidePublish",
+        "calls": 640,
+        "meanMs": 0.2658440625,
+        "p95Ms": 0.3297,
+        "meanAllocatedBytes": 61873.4875
+      }
+    ],
+    "observerLimits": "HEAD/RETURN wall spans and ThreadMXBean allocation deltas on the client/render thread only. Inclusive nested stages overlap; their means and percentiles cannot be summed. Remainders align child spans within each tick and clamp measurement noise to zero. Observer clock/counter overhead remains. This diagnostic does not establish benchmark targets."
+  },
+  "remainingGates": [
+    "Five interleaved baseline/candidate runs after warmup at identical fixed settings with VSync disabled and uncapped rendering.",
+    "Final no-regression comparison against 0.2.1.",
+    "Full simulation p95 <= 1 ms and complete extraction/submission and GPU budgets.",
+    "Pending combined wildlife/formation/water-art visual pass and the full separate DH/Voxy/Iris/Sodium compatibility/lifecycle matrix."
+  ]
+}

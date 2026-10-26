@@ -28,16 +28,23 @@ def report(candidate=False):
                                                   'p95Ms': .9 if active else .4},
                                'worldFrameInterval': {'p95Ms': 7 if candidate else 8},
                                'overheadGeometryAllocation': {'available': True, 'bytesPerAcceptedWorldFrame': {'mean': 400 if candidate else 1000}}}})
-    return {'routeSha256': 'route-one', 'uncappedRequested': True, 'settings': {'activity': 1},
+    return {'routeSha256': 'route-one',
+            'route': {'x': .5, 'z': .5, 'dx': 1.0, 'dz': 0.0, 'length': 512,
+                      'terrainSamples': [{'x': 0, 'z': 0, 'seafloorY': 38, 'biome': 'minecraft:deep_ocean'}]},
+            'uncappedRequested': True, 'settings': {'activity': 1},
             'expandedSettings': {'bioluminescence': True},
-            'runtimeIdentity': {'identitySchemaVersion': 2,
+            'runtimeIdentity': {'identitySchemaVersion': 3,
                                 'versions': {'minecraft': '26.3', 'overhead': 'candidate' if candidate else 'baseline',
                                              'overhead-qa': 'candidate-qa' if candidate else 'baseline-qa'},
                                 'modOrigins': {'minecraft': origin(), 'overhead': origin('b' if candidate else 'a'),
                                                'overhead-qa': origin('e' if candidate else 'd')},
                                 'qaHarness': {'scope': 'executed-early-route', 'sourceSha256': 'f' * 64,
                                               'classSha256': 'a' * 64,
-                                              'sourceFiles': {'java/dev/overhead/qa/Driver.java': 'f' * 64},
+                                              'sourceFiles': {'java/dev/overhead/qa/Driver.java': 'f' * 64,
+                                                              'resources/overhead.qa.mixins.json': 'd' * 64,
+                                                              'resources/fabric.mod.json': 'e' * 64},
+                                              'runtimeResources': {'resources/overhead.qa.mixins.json': 'd' * 64,
+                                                                   'resources/fabric.mod.json': 'e' * 64},
                                               'classFiles': {'dev/overhead/qa/Driver.class': 'a' * 64}},
                                 'device': 'reference-device', 'evidenceJarSha256': ('b' if candidate else 'a') * 64},
             'timingPasses': phases, 'coverageAcceptance': {'effects': True}}
@@ -52,13 +59,38 @@ class OceanComparisonTests(unittest.TestCase):
         self.assertTrue(view['earlyBudgetObservations']['geometryAllocationMeanReducedAtLeast50Percent'])
         self.assertIn('not established', result['finalFiveInterleavedReleaseGate'])
 
+    def test_timing_only_windows_do_not_claim_coverage_or_video(self):
+        baseline, candidate = report(), report(True)
+        for value in (baseline, candidate):
+            value.pop('coverageAcceptance')
+            value['timingOnly'] = True
+            value['videoStatus'] = 'not_collected_timing_only'
+        result = module.compare(baseline, candidate)
+        self.assertEqual(result['coverageBefore'], {'status': 'not_collected_timing_only'})
+        self.assertEqual(result['coverageAfter'], {'status': 'not_collected_timing_only'})
+        self.assertEqual(result['nativeVideos'], {'before': [], 'after': []})
+
     def test_route_runtime_settings_and_release_identity_must_match(self):
-        for mutate in (lambda value: value.update(routeSha256='different-route'),
+        for mutate in (lambda value: value['route'].update(x=100),
                        lambda value: value['runtimeIdentity']['versions'].update(minecraft='other'),
                        lambda value: value['expandedSettings'].update(bioluminescence=False),
                        lambda value: value['runtimeIdentity'].update(evidenceJarSha256='a' * 64)):
             candidate = report(True); mutate(candidate)
             with self.assertRaises(ValueError): module.compare(report(), candidate)
+
+    def test_complete_route_contents_override_nondeterministic_map_order_not_semantic_changes(self):
+        baseline, candidate = report(), report(True)
+        candidate['route'] = dict(reversed(list(candidate['route'].items())))
+        candidate['route']['terrainSamples'][0] = dict(reversed(list(candidate['route']['terrainSamples'][0].items())))
+        candidate['routeSha256'] = 'old-gson-map-order-hash'
+        result = module.compare(baseline, candidate)
+        self.assertEqual(result['routeSha256'], module.canonical_route_identity(baseline))
+        self.assertEqual(result['reportedRouteHashes']['after'], 'old-gson-map-order-hash')
+        candidate['route']['terrainSamples'][0]['seafloorY'] = 39
+        with self.assertRaisesRegex(ValueError, 'Complete route identity differs'):
+            module.compare(baseline, candidate)
+        candidate.pop('route')
+        with self.assertRaises(ValueError): module.compare(baseline, candidate)
 
     def test_invalid_window_unavailable_allocation_or_missing_off_control_cannot_pass(self):
         mutations = (
@@ -116,6 +148,17 @@ class OceanComparisonTests(unittest.TestCase):
         for mutate in mutations:
             candidate = report(True); mutate(candidate)
             with self.assertRaises(ValueError): module.compare(report(), candidate)
+
+    def test_matching_stale_processed_resources_or_legacy_schema_cannot_compare(self):
+        baseline, candidate = report(), report(True)
+        for value in (baseline, candidate):
+            value['runtimeIdentity']['qaHarness']['runtimeResources']['resources/overhead.qa.mixins.json'] = 'old-resource'
+        with self.assertRaisesRegex(ValueError, 'Runtime QA resource differs'):
+            module.compare(baseline, candidate)
+        candidate = report(True)
+        candidate['runtimeIdentity']['identitySchemaVersion'] = 2
+        with self.assertRaisesRegex(ValueError, 'processed resource identity v3'):
+            module.compare(report(), candidate)
 
     def test_zero_baseline_does_not_claim_a_percentage_reduction(self):
         self.assertIsNone(module.change(0, 0)['changePercent'])

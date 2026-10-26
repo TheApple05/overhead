@@ -1,0 +1,1343 @@
+{
+  "schemaVersion": 1,
+  "status": "matched_natural_route_presence_pass_visual_and_performance_work_remains",
+  "scope": "Early native OpenGL surface/underwater footage and projected coverage, using default population in a generated disposable world. This pair is not a timing benchmark or DH/Voxy/shader certification.",
+  "route": {
+    "x": 0.5,
+    "z": 0.5,
+    "dx": 1.0,
+    "dz": 0.0,
+    "seaLevel": 63,
+    "length": 512,
+    "terrainSamples": [
+      {
+        "x": 0,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 38
+      },
+      {
+        "x": 32,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 39
+      },
+      {
+        "x": 64,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 39
+      },
+      {
+        "x": 96,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 39
+      },
+      {
+        "x": 128,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 38
+      },
+      {
+        "x": 160,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 38
+      },
+      {
+        "x": 192,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 38
+      },
+      {
+        "x": 224,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 42
+      },
+      {
+        "x": 256,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 40
+      },
+      {
+        "x": 288,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 39
+      },
+      {
+        "x": 320,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 36
+      },
+      {
+        "x": 352,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 35
+      },
+      {
+        "x": 384,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 37
+      },
+      {
+        "x": 416,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 39
+      },
+      {
+        "x": 448,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 37
+      },
+      {
+        "x": 480,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 35
+      },
+      {
+        "x": 512,
+        "z": 0,
+        "biome": "minecraft:deep_ocean",
+        "seafloorY": 38
+      }
+    ],
+    "generatedWorldSeed": 683015,
+    "sha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+    "hashMethod": "SHA-256 of complete original route JSON with recursively sorted keys and compact UTF-8 serialization; added seed/hash/description fields are not part of that original route payload."
+  },
+  "comparisonIdentity": {
+    "loadedInventoryEntriesPerProcess": 53,
+    "comparedDependencyOriginsExcludingOverheadAndQa": 51,
+    "rawDependencyOriginsIdentical": true,
+    "sharedDependencyOrigins": {
+      "fabric-advancement-api-v1": {
+        "version": "1.0.0+38c7a2d55d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "89e2094ca63a5e3e4687ebd5530eb56a3f051fc568b7ab60243b69a6c8c3e74e"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-api": {
+        "version": "0.161.0+26.3",
+        "kind": "PATH",
+        "archiveSha256": [
+          "86f16178a3cecc887a85a4cfe9a79d92fa7341d8f39b5951a4d6ad800ab657a6"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-api-base": {
+        "version": "2.0.6+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "88485b1edbcb642fa28b8f53e173835b19f6b6e49aa5b088e3fe16653ef67a13"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-api-lookup-api-v1": {
+        "version": "2.0.24+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "4ff3be674760c602b4ed59c10d74d2d52597e8a562489ecd4b68ebf7f71d466c"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-biome-api-v1": {
+        "version": "20.0.9+74ed1ea55d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "ce9698da6dd365c6ee59ad5f5e85602cefaaddaebf6d80fad76925e84cda5176"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-block-api-v1": {
+        "version": "3.1.0+0ae6f9115d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "12df8ce066403f03483ef89d13600072b56c5be290fb12260035fdaf5604761f"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-block-getter-api-v2": {
+        "version": "2.0.9+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "0f819114e0eb2d7e2950b25fe4edc581eb453bd4f98f77ffc2ddabe07a557764"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-client-gametest-api-v1": {
+        "version": "6.0.7+4be74c3f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "09d7d48475eef47a347c12c51bd32c6cffc065a6785f3023f5aa6be4b815cd38"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-command-api-v2": {
+        "version": "3.1.2+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "71e0ce2931b3467422b17fd49b181698a7ed79ca8cb92d112fc50ad2fced105e"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-content-registries-v0": {
+        "version": "15.0.4+74ed1ea55d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "e83273ce3a8d06e08c00f31bdc38497d653f678af3693a2fc3ba094537fa8879"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-convention-tags-v2": {
+        "version": "4.10.3+6b5b47fd5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "96fa76cd74df23aa2332980b0577eb88ec3ef8a2ab7c0eb0c99810bbc6390fe9"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-crash-report-info-v1": {
+        "version": "1.0.7+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "8c89611954926210a9d7c388a2566a61ffbaec4a9d87d64a3f7eb86c8aff9a5a"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-creative-tab-api-v1": {
+        "version": "5.0.21+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "415e659be69014edac017bc384a96c4f2da5ce8fa2093e7d488593e05f03a0b6"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-data-attachment-api-v1": {
+        "version": "2.2.30+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "916e1b1046113d5289920fb4058d26ac184e2581f2403b3a482848a2e1dcf7cc"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-data-generation-api-v1": {
+        "version": "27.2.4+427eab975d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "2c22049cd3a75ddd59bbdcf7f8468637d18a75b6a7917420814920d05a19193c"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-debug-api-v1": {
+        "version": "1.0.4+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "1ef63bc24f6319cc43d2d4add8a2df5e8c3986b5bd1f39b920a5bd7738ec52e3"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-dimensions-v1": {
+        "version": "5.1.19+47f74c985d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "1b2d1d92f0e32719b571a51de70acc363b388f888bd8abf0882580a9a0a4f4d5"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-entity-events-v1": {
+        "version": "6.0.4+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "a5a9e382e4f9875f7450dbf0d45221ca70afc00cf84aa02023104bb15a530ade"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-events-interaction-v0": {
+        "version": "5.3.6+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "f57dd8df1d78cbcaf6ee1073aebd64e5c959cc7224002098e653832f0ecd7de8"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-game-rule-api-v1": {
+        "version": "4.0.10+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "58266b2e28d20444584f22f1940b99656437728bd45e1b226c4869637e704638"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-gametest-api-v1": {
+        "version": "4.0.32+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "1bd8282a95da3822a15d7468d3542f493b9186d214ef10f938b0006319409647"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-item-api-v1": {
+        "version": "14.7.0+cf6bc2db5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "aff8cffc3d6da5475f21060e45cd28307676974674c4e10504c0fcc89c7746c4"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-key-mapping-api-v1": {
+        "version": "2.0.8+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "6ec1d5560d333f443626837379e495aef614b30cee6ccb4b1eb3856830b49e16"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-lifecycle-events-v1": {
+        "version": "4.1.9+ffef5f675d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "b9ba49109cf21f968d0b44c26b2c930af74d54e2f71d9fdf505e1359275842e2"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-loot-api-v3": {
+        "version": "4.0.8+4068fd645d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "569540023c6d19e4b4854e14ea4bb99aed401946d5470f761ac1f1388cc7de2c"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-menu-api-v1": {
+        "version": "2.0.27+ed66f0a35d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "2d406ae5995d2249b2f76faf3046e68683449a96d0214aabe7f8b16b35ec50e6"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-message-api-v1": {
+        "version": "7.0.10+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "967f819dc19e4e50e3adb145dbcd23fdab1329cd772d781fd38addc246eea8e6"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-model-loading-api-v1": {
+        "version": "8.0.35+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "4889e5947bb2f9d899f72c17676b27aaef7d2594ecaaf75e89626e1eea169711"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-networking-api-v1": {
+        "version": "6.3.8+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "dfff56a878bba654646e986d90cf05913d7a914ad6c1292874de1ad505474544"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-object-builder-api-v1": {
+        "version": "24.1.9+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "3a5f0ccef440552828d9469420547dc3cdbe3e206af73fa98d0bfcfb5b75c1ba"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-particles-v1": {
+        "version": "5.0.24+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "0bf0c29bd7f1803eac7c5d4aec1af51bb25790ba41583108a2320740043cd0c2"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-permission-api-v1": {
+        "version": "1.0.8+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "a3a82771b3fd9f2eb36e1098c5f90759ac877982b9ac297831a1fce9b2185bf8"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-recipe-api-v1": {
+        "version": "10.0.8+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "7d63b44a449ddd84d4988ef17cec1894ef1890b2844079500ea47c3dc678d967"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-registry-sync-v0": {
+        "version": "8.0.1+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "039a5c3dee042ff156c52c4bec64a384e766e830a37cc9f6bf68f1e7dc3646b1"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-renderer-api-v1": {
+        "version": "17.0.15+79385d0b5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "2e4aaeb20f8615e8176f30bc82616cee25f8727323bfef7a70d5a6555ae8e9ee"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-renderer-indigo": {
+        "version": "9.1.23+b9d63e335d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "1e71ac3ddf0dd1d1657425e02f5d9eae383fd8cbc47d0def4980e41d8a8b9c93"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-rendering-fluids-v1": {
+        "version": "6.0.6+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "ce4c943f676d105275247800ce1a7ed4a6410c95b3b98ef1b39aba4dcf8a4264"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-rendering-v1": {
+        "version": "27.0.14+901a437c5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "749427999b4845b129683b1db268a04b524abb6ab351dcaf67cda9a3ab56b5c0"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-resource-conditions-api-v1": {
+        "version": "6.1.5+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "1d7d9bea7e90eacfb57ac9e6d1f09036c8f118fc5ab50328f55c4d0b8519782c"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-resource-loader-v0": {
+        "version": "3.3.26+4fc5413f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "18afa6466d69ff68e1eeb74088d210a55004d11380ec14aad6ea66faa7da1922"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-resource-loader-v1": {
+        "version": "3.0.4+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "2d2fb907728c895640c1261ff3dd115b5087913d88d1ba1d9f3a8a4cfd1ca87e"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-screen-api-v1": {
+        "version": "5.2.4+48607d035d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "6d0660544189cee8ed9a0d7a668ff69c30068799de633e4813924c0b6d3d49ed"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-serialization-api-v1": {
+        "version": "2.0.7+74ed1ea55d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "eb0799d38e825cb6e82fe40ce1dd80da2ed9f142d60952e04609ccbbba153691"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-sound-api-v1": {
+        "version": "2.0.7+3434d6d95d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "d2c61f4bc044025112c9f3c18a1adfe72e15a4d29c856033a7bd8cbdeb0fede5"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-tag-api-v1": {
+        "version": "2.1.10+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "6c2fa7a4d870ee33305c946e5dce6870f92f7f909fa0aa84011d976527e1b3cb"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-transfer-api-v1": {
+        "version": "8.0.25+fcdff87f5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "599f69de9e7e693b4b8ca2f2792f129d8bd2e17fced9ae7b66f7e20b5a674db6"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabric-transitive-access-wideners-v1": {
+        "version": "8.1.16+52268a0e5d",
+        "kind": "PATH",
+        "archiveSha256": [
+          "8bb488c84c37af37c6a07d383fdf81a30da404654208e5d66e10068c0a72b641"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "fabricloader": {
+        "version": "0.19.5",
+        "kind": "PATH",
+        "archiveSha256": [
+          "93044e4dd46de5d8136701292f05e868da096d2c9fddb4793e4fdbcc63efc695"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "java": {
+        "version": "25",
+        "kind": "PATH",
+        "archiveSha256": [],
+        "directorySha256": [
+          "3185aa6b9312a61b895b7226978259a0c3061f94d008926f8c70862a065dd8a4"
+        ],
+        "coverage": "hashed"
+      },
+      "minecraft": {
+        "version": "26.3",
+        "kind": "PATH",
+        "archiveSha256": [
+          "36e2f86c21c10a6872bbb7794d5b31a551d0abe5553769e54ee8af788034a40c",
+          "75183ea63aa3ca8c9e130dccaa36f1669c262031ebbc3916b02a382f485c1394"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      },
+      "mixinextras": {
+        "version": "0.5.5",
+        "kind": "PATH",
+        "archiveSha256": [
+          "5da883dc4bfb16e4ceca3f16d8c4ad937bdfb1ce337ed5ba15472d4d81dd6242"
+        ],
+        "directorySha256": [],
+        "coverage": "hashed"
+      }
+    },
+    "qaHarness": {
+      "sourceSha256": "09bae2958e3e23e2d344fb9a65af15a763ed73420d5c5ffaa7536ae4c44d69df",
+      "classSha256": "1a353ae703b3d7fd3b12d86d5f59a4c22d6eb6742e12a3ccc9fe8a8be7283c88",
+      "scope": "Executed early ocean entry point, route, recording, timing, window diagnostics, Voxy startup probe and registered QA mixins; unrelated component fixtures excluded; QA metadata version excluded",
+      "classScope": "Original compiled class resources for listed outer classes and all their nested classes, before mixin transformation",
+      "sourceNormalization": "UTF-8 CRLF normalized to LF; fabric.mod.json parsed with version removed",
+      "sourceFileSha256": {
+        "src/gametest/java/dev/overhead/qa/EarlyOceanEvidenceIdentity.java": "c9c49c5b01de0a29f37e0e3fd6b7d21cd95d20a5f3d25916646f74e3fcffbc1f",
+        "src/gametest/java/dev/overhead/qa/LivingOceanVisualFixture.java": "d1560e9f850c160ea49644b44f6eeed91d8a6e32f4c3462709b7528513b07f3b",
+        "src/gametest/java/dev/overhead/qa/NativeFrameProfiler.java": "78879e17d0e7470cd63b61e0ea72d07e2fb2a82e885bbb8c0aad5effcc6b0f89",
+        "src/gametest/java/dev/overhead/qa/NativeGameplayRecorder.java": "67b7aa9d92772111b13d16aa37831e7417e4e5b1e3392e1c5f203ef2381e8821",
+        "src/gametest/java/dev/overhead/qa/NativeWindowDiagnostics.java": "7c50c24a9465bfb7416d4788060a565458189efd517bbc36b2d4ff7a4a2699b4",
+        "src/gametest/java/dev/overhead/qa/OverheadVisualGameTest.java": "c2d7e42a094d1fef942097dd13970a489d9503f1467e02816d235a3c5a117b01",
+        "src/gametest/java/dev/overhead/qa/VoxyInitializationProbe.java": "63e50dc7f60a64c99ac44fd628cf784a09089d7c29e61b15fb8c42c3359aacbb",
+        "src/gametest/java/dev/overhead/qa/mixin/FixedIrisTimerMixin.java": "a5196e80252212972eb64356dfdbb0957dc5c54149d615e2620209eb37e280f6",
+        "src/gametest/java/dev/overhead/qa/mixin/ProfileFramerateMixin.java": "ad40723578f18b71d7f9395627e6b6cf846eca1b9edc72bbb5a8b2b6e1a9e468",
+        "src/gametest/java/dev/overhead/qa/mixin/ProfileGeometryMixin.java": "8a9df090c8b45e947ac8118303515bbef4c2bd95d39e7345a5cc22691a24f14f",
+        "src/gametest/java/dev/overhead/qa/mixin/ProfileWorldRenderMixin.java": "32a89f1c90a4956cb25ed95210485657afa10098b7d59222c95ebf899e99aeb7",
+        "src/gametest/resources/fabric.mod.json": "4941e9ef2baaf0a94656b793a4a10acda64122e55e3283bae8b3498847f3a3f5",
+        "src/gametest/resources/overhead.qa.mixins.json": "60be31f0e4d0a2c1f4ca6b53c82a5c974efc920cd15b9085b178898c628b4a17"
+      },
+      "classFileSha256": {
+        "dev/overhead/qa/EarlyOceanEvidenceIdentity$1.class": "512d633e092780f4890d63f118081f92e3cbb3243fcd2dccc1b0d11a8ab9735a",
+        "dev/overhead/qa/EarlyOceanEvidenceIdentity.class": "fcbc129b2f55c48312a92fa899765415e99202a79b67219c9b6e29db9e70a75a",
+        "dev/overhead/qa/LivingOceanVisualFixture$Driver.class": "461e815055f74466836e646cf7cff2242f7305b18ded27efb78cba510c372316",
+        "dev/overhead/qa/LivingOceanVisualFixture$Route.class": "7b74e69f52791481faadb073bec3cf042820c6ff1fc50975cec687c8163b931c",
+        "dev/overhead/qa/LivingOceanVisualFixture$SwarmBridge$1.class": "01bedcccbe362b4b01e65d336145857260fd7d08b83f313b5c41ba5df356a909",
+        "dev/overhead/qa/LivingOceanVisualFixture$SwarmBridge.class": "1fe6dfa25e45c1aba63b11b4e88e1d8840f37143a8c6275d1858c1d04d1d8b8b",
+        "dev/overhead/qa/LivingOceanVisualFixture.class": "9faf229592ba384f97314d996481637edcae8895b966d1674bb982e281ce4df9",
+        "dev/overhead/qa/NativeFrameProfiler.class": "51bb87f598dcad58d5cf08aa3f412ad5a12c77163c6f85cdbdca0750caf7013e",
+        "dev/overhead/qa/NativeGameplayRecorder$Frame.class": "bb6ba1c65fdaf35587cb78f8dbce77d73c09d685bb95662aacdbb144a1ec77ee",
+        "dev/overhead/qa/NativeGameplayRecorder.class": "5863cf995c14e35ea86a518e59b029a52fb83380fb2ac32582bd53ee790fa986",
+        "dev/overhead/qa/NativeWindowDiagnostics.class": "e29da7d962b1b6563b551fb0b509b0aea1c281ab5fb573d93a7e5eba9037d405",
+        "dev/overhead/qa/OverheadVisualGameTest.class": "ec2ae02b1908dc4ac37773d4f1024bae43029d84cf5512ed5ecf029821fdbace",
+        "dev/overhead/qa/VoxyInitializationProbe.class": "5e951fb7c22418b11fa6b877ea32dedab9fd40ce178228dbe4ae895d7344f835",
+        "dev/overhead/qa/mixin/FixedIrisTimerMixin.class": "36c91f7b667a304cc3267a9370154ed445d30772eb1eb853f1bcda6dd27418ae",
+        "dev/overhead/qa/mixin/ProfileFramerateMixin.class": "b8aed52640496b13858f8a0ec7cfebe91afdec5c874954302d0b87572dd0644a",
+        "dev/overhead/qa/mixin/ProfileGeometryMixin.class": "9cfe859f07f0df2543e489264b00805d0bf9ed5828e5e56fc8c5716ec009e2a7",
+        "dev/overhead/qa/mixin/ProfileWorldRenderMixin.class": "565d6d79ef799523a7bebdf3fc04cb7d31c2709ad10bb92268568fc19395048f"
+      }
+    },
+    "java": {
+      "vendor": "Eclipse Temurin",
+      "version": "25.0.3+9-LTS",
+      "vm": "OpenJDK 64-Bit Server VM",
+      "executableSha256": "d5f1b9e03e298ebfb04d2326ecc1e2af3e6817f9b4d7f9f151fe856d56975650"
+    },
+    "graphics": {
+      "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "vendor": "NVIDIA Corporation",
+      "driver": "3.3.0 NVIDIA 595.97",
+      "backend": "OpenGL",
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    "cleanExits": true
+  },
+  "captureProtocol": {
+    "gameplayFramerateCap": 60,
+    "nominalRecordingFps": 10,
+    "recordingClientTickStep": 2,
+    "nativeFramesPerView": 320,
+    "encodedSamplesPerVideo": 321,
+    "encodedDurationSeconds": 32.04,
+    "finalSample": "The concat input explicitly repeats native frame 319 to honor the final duration; this is not a new captured source frame.",
+    "continuity": "Native indices 0 through 319 are contiguous and all client-tick differences equal 2. No source-frame gap is inferred from rounded encoded fps.",
+    "sampling": "Predetermined PNG indices 10, 30, 50, ..., 310; original unedited pixels.",
+    "performanceComparable": false
+  },
+  "builds": {
+    "before": {
+      "version": "0.2.1+mc26.3",
+      "jarSha256": "b0fe6ae5f523a0ebc6436921823e2e5875edc1a31199670be62a4e123d99c246",
+      "runtimeProductionClassesMatched": 129,
+      "runtimeMatchScope": "Every production class from the selected JAR matched the running classpath bytes.",
+      "loadedInventory": {
+        "fabric-advancement-api-v1": "1.0.0+38c7a2d55d",
+        "fabric-api": "0.161.0+26.3",
+        "fabric-api-base": "2.0.6+fcdff87f5d",
+        "fabric-api-lookup-api-v1": "2.0.24+3434d6d95d",
+        "fabric-biome-api-v1": "20.0.9+74ed1ea55d",
+        "fabric-block-api-v1": "3.1.0+0ae6f9115d",
+        "fabric-block-getter-api-v2": "2.0.9+3434d6d95d",
+        "fabric-client-gametest-api-v1": "6.0.7+4be74c3f5d",
+        "fabric-command-api-v2": "3.1.2+fcdff87f5d",
+        "fabric-content-registries-v0": "15.0.4+74ed1ea55d",
+        "fabric-convention-tags-v2": "4.10.3+6b5b47fd5d",
+        "fabric-crash-report-info-v1": "1.0.7+fcdff87f5d",
+        "fabric-creative-tab-api-v1": "5.0.21+fcdff87f5d",
+        "fabric-data-attachment-api-v1": "2.2.30+3434d6d95d",
+        "fabric-data-generation-api-v1": "27.2.4+427eab975d",
+        "fabric-debug-api-v1": "1.0.4+3434d6d95d",
+        "fabric-dimensions-v1": "5.1.19+47f74c985d",
+        "fabric-entity-events-v1": "6.0.4+3434d6d95d",
+        "fabric-events-interaction-v0": "5.3.6+3434d6d95d",
+        "fabric-game-rule-api-v1": "4.0.10+3434d6d95d",
+        "fabric-gametest-api-v1": "4.0.32+3434d6d95d",
+        "fabric-item-api-v1": "14.7.0+cf6bc2db5d",
+        "fabric-key-mapping-api-v1": "2.0.8+3434d6d95d",
+        "fabric-lifecycle-events-v1": "4.1.9+ffef5f675d",
+        "fabric-loot-api-v3": "4.0.8+4068fd645d",
+        "fabric-menu-api-v1": "2.0.27+ed66f0a35d",
+        "fabric-message-api-v1": "7.0.10+3434d6d95d",
+        "fabric-model-loading-api-v1": "8.0.35+fcdff87f5d",
+        "fabric-networking-api-v1": "6.3.8+fcdff87f5d",
+        "fabric-object-builder-api-v1": "24.1.9+3434d6d95d",
+        "fabric-particles-v1": "5.0.24+3434d6d95d",
+        "fabric-permission-api-v1": "1.0.8+fcdff87f5d",
+        "fabric-recipe-api-v1": "10.0.8+fcdff87f5d",
+        "fabric-registry-sync-v0": "8.0.1+fcdff87f5d",
+        "fabric-renderer-api-v1": "17.0.15+79385d0b5d",
+        "fabric-renderer-indigo": "9.1.23+b9d63e335d",
+        "fabric-rendering-fluids-v1": "6.0.6+3434d6d95d",
+        "fabric-rendering-v1": "27.0.14+901a437c5d",
+        "fabric-resource-conditions-api-v1": "6.1.5+3434d6d95d",
+        "fabric-resource-loader-v0": "3.3.26+4fc5413f5d",
+        "fabric-resource-loader-v1": "3.0.4+fcdff87f5d",
+        "fabric-screen-api-v1": "5.2.4+48607d035d",
+        "fabric-serialization-api-v1": "2.0.7+74ed1ea55d",
+        "fabric-sound-api-v1": "2.0.7+3434d6d95d",
+        "fabric-tag-api-v1": "2.1.10+fcdff87f5d",
+        "fabric-transfer-api-v1": "8.0.25+fcdff87f5d",
+        "fabric-transitive-access-wideners-v1": "8.1.16+52268a0e5d",
+        "fabricloader": "0.19.5",
+        "java": "25",
+        "minecraft": "26.3",
+        "mixinextras": "0.5.5",
+        "overhead": "0.2.1+mc26.3",
+        "overhead-qa": "1.0.0"
+      },
+      "projectedCoverage": [
+        {
+          "view": "surface",
+          "clientTicks": 640,
+          "routeDistanceBlocks": 512.0,
+          "sampleIntervalTicks": 4,
+          "effectCoverageFraction": 1.0,
+          "animalCoverageFraction": 1.0,
+          "longestEmptyGapSeconds": 0.0,
+          "peakBlockReads": 512,
+          "peakQuads": 1732,
+          "sampleCount": 160,
+          "projectedQuadDistribution": {
+            "minimum": 307,
+            "p10": 381,
+            "median": 469,
+            "maximum": 649
+          },
+          "projectedAnimalDistribution": {
+            "minimum": 4,
+            "p10": 9,
+            "median": 14,
+            "maximum": 21
+          },
+          "measurementScope": "Projected geometry/animal candidates; this does not count actual illuminated pixels, prove terrain occlusion or replace recognizable-body review."
+        },
+        {
+          "view": "underwater",
+          "clientTicks": 640,
+          "routeDistanceBlocks": 512.0,
+          "sampleIntervalTicks": 4,
+          "effectCoverageFraction": 1.0,
+          "animalCoverageFraction": 0.9875,
+          "longestEmptyGapSeconds": 0.0,
+          "peakBlockReads": 512,
+          "peakQuads": 1732,
+          "sampleCount": 160,
+          "projectedQuadDistribution": {
+            "minimum": 194,
+            "p10": 308,
+            "median": 374,
+            "maximum": 562
+          },
+          "projectedAnimalDistribution": {
+            "minimum": 0,
+            "p10": 7,
+            "median": 12,
+            "maximum": 21
+          },
+          "measurementScope": "Projected geometry/animal candidates; this does not count actual illuminated pixels, prove terrain occlusion or replace recognizable-body review."
+        }
+      ],
+      "videos": [
+        {
+          "releaseAssetFilename": "ocean-preview1-before-surface.mp4",
+          "view": "surface",
+          "bytes": 17506839,
+          "sha256": "4192c5bf3e2d0df2f3418b0ef813ae1be0cdbe77ab2ceefe0582777c85fb31a8",
+          "dimensions": [
+            1920,
+            1080
+          ],
+          "nativeTimestampDurationSeconds": 31.9009597,
+          "largestSourceFrameGapSeconds": 0.1070000000000002,
+          "encodedSamplesStsz": 321,
+          "encodedSamplesStts": 321,
+          "encodedDurationSeconds": 32.04,
+          "concatFileRecords": 321,
+          "uniqueSourceFiles": 320,
+          "finalSourceFrameRepeated": true
+        },
+        {
+          "releaseAssetFilename": "ocean-preview1-before-underwater.mp4",
+          "view": "underwater",
+          "bytes": 14026973,
+          "sha256": "80d2d436ae0a369a109f7c1ab74e664b4af9929609a430df3fd1754c784b8761",
+          "dimensions": [
+            1920,
+            1080
+          ],
+          "nativeTimestampDurationSeconds": 31.8999489,
+          "largestSourceFrameGapSeconds": 0.1089424000000001,
+          "encodedSamplesStsz": 321,
+          "encodedSamplesStts": 321,
+          "encodedDurationSeconds": 32.04,
+          "concatFileRecords": 321,
+          "uniqueSourceFiles": 320,
+          "finalSourceFrameRepeated": true
+        }
+      ],
+      "predeterminedPngSha256": [
+        {
+          "filename": "early-native-surface-frames/frame-000010.png",
+          "index": 10,
+          "sha256": "b27dc101ce46fefb891ef23bfe9ecc0ae2329e519249c7978a8b1ae57433a6b0"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000030.png",
+          "index": 30,
+          "sha256": "1418fe76468ece1b54e5518f1a6cb4cd7bffa39ea0ebae23fee1920d6911fe51"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000050.png",
+          "index": 50,
+          "sha256": "f41bfbf251d1a8851377e6594d95729f85adfa3d5a86102306eda1c7609072e9"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000070.png",
+          "index": 70,
+          "sha256": "26daec27c7241658ada8221c531e4c476c4bf3bde9f8200b2d8198d434de9835"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000090.png",
+          "index": 90,
+          "sha256": "3dac8c55e90bfc261bec5f7184707495fe6aa137b7bce0f16b46b92d1ff4ae8c"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000110.png",
+          "index": 110,
+          "sha256": "139c5e32cfa3d81cbd355ed3f3f646a5d0ecab0e1b0033a27d44b4369013cddd"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000130.png",
+          "index": 130,
+          "sha256": "38523e68685f4cc38939d9c74dc4e6551bc45e20567a9109bac67cde8813b328"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000150.png",
+          "index": 150,
+          "sha256": "1cb939ee4dbc851ef525fed4b69a79d98256808f3d69bc4a87fae5c6cda8f8e1"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000170.png",
+          "index": 170,
+          "sha256": "e3ce4cc4354c8fc6855b3defbb1dbe259d4c99b4a1e29ad502d343c4bc011c27"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000190.png",
+          "index": 190,
+          "sha256": "3d40211dad71d2ff363e586240fa37e30389d98d00242481f57f942eb282ce8f"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000210.png",
+          "index": 210,
+          "sha256": "6b06ec369c2a6d53b8bdc934c0909d16cb73557126e7a4313979f9c4d1f2a813"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000230.png",
+          "index": 230,
+          "sha256": "ed91edb4cb30611b9f70748420bebfe672fd8b8c3aad30fe3bd781a06ce62b74"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000250.png",
+          "index": 250,
+          "sha256": "57c0fb2ed604bc04981e24ef0a0f06ad7447763ccc1aa5156ee4d559c9f1d51b"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000270.png",
+          "index": 270,
+          "sha256": "ae57cffa51834c529d5770f6cdee477197fb757d7e3dab7ff20474fa380afa54"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000290.png",
+          "index": 290,
+          "sha256": "267b835bdbee3e151ad1beabb6e515474c001d9fc77be32665f05b93d4f0af56"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000310.png",
+          "index": 310,
+          "sha256": "dd68e001026d8e0e3660bced2c17b9e3616e3a3dbd6489c129cae85cd449dd42"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000010.png",
+          "index": 10,
+          "sha256": "6838ad1afde685265ac0b3c6c0c68ffb4d5deca232e8ff4190e4d4845f289d38"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000030.png",
+          "index": 30,
+          "sha256": "d8b824bc57507d5bf41e54b341c2bb722c36b88e1a479769132fbe703ac229af"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000050.png",
+          "index": 50,
+          "sha256": "179c4eca5f51157fabf87345a058f4cf8f3282fafee887af3d13bfb5d0152f40"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000070.png",
+          "index": 70,
+          "sha256": "b72a7fc63bf5986fbba96f1dfbfb5eaefe52d70a1ad4aebc3b8ff17d61244a4b"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000090.png",
+          "index": 90,
+          "sha256": "e4a0616c1c6b5d09b16c130e1caf6053368e82091ce57164e721bbb773eac77b"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000110.png",
+          "index": 110,
+          "sha256": "69e3e441e5f57f160ae5aced6290614e54aa20fd2bd9180d8d99037ae8cc4efb"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000130.png",
+          "index": 130,
+          "sha256": "75d05b18d05cbc655568eb455a34f6c4f10de616dacf10497c8a5c68fb07d7a7"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000150.png",
+          "index": 150,
+          "sha256": "8e4cccfee441b2b388cace668668dbd1bd8b1db836cce2d023b0e27d74b2d654"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000170.png",
+          "index": 170,
+          "sha256": "f79f5463e7b304d81343084b9e8432cd249151680658d4c38e803fcaa747e556"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000190.png",
+          "index": 190,
+          "sha256": "0592d4030c4ba24d015fc40db8378351b74fbd6636bfe9afa8a8abeae4b12c72"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000210.png",
+          "index": 210,
+          "sha256": "9187e482114521bce096b1cd7133ae6ccbe32438d6805e4c1ccd624627262905"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000230.png",
+          "index": 230,
+          "sha256": "fca19db6cf9ac256564b19f4ef7c474e41cf85cd60cfccc6db21a937ce65fd6e"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000250.png",
+          "index": 250,
+          "sha256": "7529bec6389d9a656a463c0c4cc21fb31b28429c6f905d34f712c93ff276f165"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000270.png",
+          "index": 270,
+          "sha256": "64e086afe99712810e0d9816c690e248cf8aa6e1dd6e28af6be933741483c9bd"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000290.png",
+          "index": 290,
+          "sha256": "0060cb531d73445f095db90247f97b77f9684b021b703f94984e03cf4a9093ee"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000310.png",
+          "index": 310,
+          "sha256": "ec898133988bbfce729e66385eeac400b4e29db0b8ff4d5b4e4dc8a5b27879fa"
+        }
+      ]
+    },
+    "after": {
+      "version": "0.3.0-preview.1+mc26.3",
+      "jarSha256": "6581ec3972acc4fc4a04e51a8033871224989869d2d801a32bcb496fa9fffd7d",
+      "runtimeProductionClassesMatched": 148,
+      "runtimeMatchScope": "Every production class from the selected JAR matched the running classpath bytes.",
+      "loadedInventory": {
+        "fabric-advancement-api-v1": "1.0.0+38c7a2d55d",
+        "fabric-api": "0.161.0+26.3",
+        "fabric-api-base": "2.0.6+fcdff87f5d",
+        "fabric-api-lookup-api-v1": "2.0.24+3434d6d95d",
+        "fabric-biome-api-v1": "20.0.9+74ed1ea55d",
+        "fabric-block-api-v1": "3.1.0+0ae6f9115d",
+        "fabric-block-getter-api-v2": "2.0.9+3434d6d95d",
+        "fabric-client-gametest-api-v1": "6.0.7+4be74c3f5d",
+        "fabric-command-api-v2": "3.1.2+fcdff87f5d",
+        "fabric-content-registries-v0": "15.0.4+74ed1ea55d",
+        "fabric-convention-tags-v2": "4.10.3+6b5b47fd5d",
+        "fabric-crash-report-info-v1": "1.0.7+fcdff87f5d",
+        "fabric-creative-tab-api-v1": "5.0.21+fcdff87f5d",
+        "fabric-data-attachment-api-v1": "2.2.30+3434d6d95d",
+        "fabric-data-generation-api-v1": "27.2.4+427eab975d",
+        "fabric-debug-api-v1": "1.0.4+3434d6d95d",
+        "fabric-dimensions-v1": "5.1.19+47f74c985d",
+        "fabric-entity-events-v1": "6.0.4+3434d6d95d",
+        "fabric-events-interaction-v0": "5.3.6+3434d6d95d",
+        "fabric-game-rule-api-v1": "4.0.10+3434d6d95d",
+        "fabric-gametest-api-v1": "4.0.32+3434d6d95d",
+        "fabric-item-api-v1": "14.7.0+cf6bc2db5d",
+        "fabric-key-mapping-api-v1": "2.0.8+3434d6d95d",
+        "fabric-lifecycle-events-v1": "4.1.9+ffef5f675d",
+        "fabric-loot-api-v3": "4.0.8+4068fd645d",
+        "fabric-menu-api-v1": "2.0.27+ed66f0a35d",
+        "fabric-message-api-v1": "7.0.10+3434d6d95d",
+        "fabric-model-loading-api-v1": "8.0.35+fcdff87f5d",
+        "fabric-networking-api-v1": "6.3.8+fcdff87f5d",
+        "fabric-object-builder-api-v1": "24.1.9+3434d6d95d",
+        "fabric-particles-v1": "5.0.24+3434d6d95d",
+        "fabric-permission-api-v1": "1.0.8+fcdff87f5d",
+        "fabric-recipe-api-v1": "10.0.8+fcdff87f5d",
+        "fabric-registry-sync-v0": "8.0.1+fcdff87f5d",
+        "fabric-renderer-api-v1": "17.0.15+79385d0b5d",
+        "fabric-renderer-indigo": "9.1.23+b9d63e335d",
+        "fabric-rendering-fluids-v1": "6.0.6+3434d6d95d",
+        "fabric-rendering-v1": "27.0.14+901a437c5d",
+        "fabric-resource-conditions-api-v1": "6.1.5+3434d6d95d",
+        "fabric-resource-loader-v0": "3.3.26+4fc5413f5d",
+        "fabric-resource-loader-v1": "3.0.4+fcdff87f5d",
+        "fabric-screen-api-v1": "5.2.4+48607d035d",
+        "fabric-serialization-api-v1": "2.0.7+74ed1ea55d",
+        "fabric-sound-api-v1": "2.0.7+3434d6d95d",
+        "fabric-tag-api-v1": "2.1.10+fcdff87f5d",
+        "fabric-transfer-api-v1": "8.0.25+fcdff87f5d",
+        "fabric-transitive-access-wideners-v1": "8.1.16+52268a0e5d",
+        "fabricloader": "0.19.5",
+        "java": "25",
+        "minecraft": "26.3",
+        "mixinextras": "0.5.5",
+        "overhead": "0.3.0-preview.1+mc26.3",
+        "overhead-qa": "1.0.0"
+      },
+      "projectedCoverage": [
+        {
+          "view": "surface",
+          "clientTicks": 640,
+          "routeDistanceBlocks": 512.0,
+          "sampleIntervalTicks": 4,
+          "effectCoverageFraction": 1.0,
+          "animalCoverageFraction": 1.0,
+          "longestEmptyGapSeconds": 0.0,
+          "peakBlockReads": 512,
+          "peakQuads": 1733,
+          "sampleCount": 160,
+          "projectedQuadDistribution": {
+            "minimum": 316,
+            "p10": 375,
+            "median": 469,
+            "maximum": 657
+          },
+          "projectedAnimalDistribution": {
+            "minimum": 4,
+            "p10": 9,
+            "median": 14,
+            "maximum": 21
+          },
+          "measurementScope": "Projected geometry/animal candidates; this does not count actual illuminated pixels, prove terrain occlusion or replace recognizable-body review."
+        },
+        {
+          "view": "underwater",
+          "clientTicks": 640,
+          "routeDistanceBlocks": 512.0,
+          "sampleIntervalTicks": 4,
+          "effectCoverageFraction": 1.0,
+          "animalCoverageFraction": 1.0,
+          "longestEmptyGapSeconds": 0.0,
+          "peakBlockReads": 512,
+          "peakQuads": 1743,
+          "sampleCount": 160,
+          "projectedQuadDistribution": {
+            "minimum": 245,
+            "p10": 305,
+            "median": 373,
+            "maximum": 560
+          },
+          "projectedAnimalDistribution": {
+            "minimum": 2,
+            "p10": 7,
+            "median": 12,
+            "maximum": 21
+          },
+          "measurementScope": "Projected geometry/animal candidates; this does not count actual illuminated pixels, prove terrain occlusion or replace recognizable-body review."
+        }
+      ],
+      "videos": [
+        {
+          "releaseAssetFilename": "ocean-preview1-after-surface.mp4",
+          "view": "surface",
+          "bytes": 17595297,
+          "sha256": "44bb4eff91009c191fcf1514b0b713447b46b2341939ddb41f8ffb317dbd4f72",
+          "dimensions": [
+            1920,
+            1080
+          ],
+          "nativeTimestampDurationSeconds": 31.9050745,
+          "largestSourceFrameGapSeconds": 0.11031290000000027,
+          "encodedSamplesStsz": 321,
+          "encodedSamplesStts": 321,
+          "encodedDurationSeconds": 32.04,
+          "concatFileRecords": 321,
+          "uniqueSourceFiles": 320,
+          "finalSourceFrameRepeated": true
+        },
+        {
+          "releaseAssetFilename": "ocean-preview1-after-underwater.mp4",
+          "view": "underwater",
+          "bytes": 14369676,
+          "sha256": "6d7fad779e3df967cdc0f0f6938e3b8de076cb5b00654d7263310de0630daf0a",
+          "dimensions": [
+            1920,
+            1080
+          ],
+          "nativeTimestampDurationSeconds": 31.9013701,
+          "largestSourceFrameGapSeconds": 0.10685610000000167,
+          "encodedSamplesStsz": 321,
+          "encodedSamplesStts": 321,
+          "encodedDurationSeconds": 32.04,
+          "concatFileRecords": 321,
+          "uniqueSourceFiles": 320,
+          "finalSourceFrameRepeated": true
+        }
+      ],
+      "predeterminedPngSha256": [
+        {
+          "filename": "early-native-surface-frames/frame-000010.png",
+          "index": 10,
+          "sha256": "f7cd1a1ce8434037d13b20c79b76c70c49ed5e786fb09ee697777f823b15b3f1"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000030.png",
+          "index": 30,
+          "sha256": "ced43bc3195c9cc62c8e5c144daeb6908674facfb73ea3a9e4508d58433c9f15"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000050.png",
+          "index": 50,
+          "sha256": "73a36a83dcb48b92fe65c28f2423f7fbb3fa891d6749b3a25563dee48a35f68d"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000070.png",
+          "index": 70,
+          "sha256": "e416b7b309d404126ac64e09d5eb26494adf2056be17881f79a2f393e866e246"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000090.png",
+          "index": 90,
+          "sha256": "be2e0d497774707bff6dbed6ae289c5ba41b981699514506f2ec04251280244c"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000110.png",
+          "index": 110,
+          "sha256": "6b4881e899a2f4206d25dfa05465a1f9284a6378b883b02d607bb06f678a14ef"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000130.png",
+          "index": 130,
+          "sha256": "c867e15c5f84a88cc61cdaa52d00279525fffd17eedf028ed43a88c6eebfcf9b"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000150.png",
+          "index": 150,
+          "sha256": "3bd5861161882e6f837c620a9d01538fc278062f4e89d8da2d4b28f482d5fb9f"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000170.png",
+          "index": 170,
+          "sha256": "ab49414dcdd6178c2161534ac3da4afaa28466b39e324df6f7e92212bb406c7b"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000190.png",
+          "index": 190,
+          "sha256": "8aa8ff062b953da0b9bf2648f4c5c8c10a464dcf21ec58fdd27b76a3c95f2ab7"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000210.png",
+          "index": 210,
+          "sha256": "a720ce7975bafb348104e368c4af02be7415496649c060f5efbccc6165fb969d"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000230.png",
+          "index": 230,
+          "sha256": "41006e8c778dd8fe31c9b58846855296c74d5f9ae5394e80a1c116bc3f75cb05"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000250.png",
+          "index": 250,
+          "sha256": "46f2d21066d19db0e45c16dd6a3de2787a5b36da119a7cec373764d78d153471"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000270.png",
+          "index": 270,
+          "sha256": "afe86a3c34fba6f79eb46187d406f9d44f5c069f397cad4ca341b12df0341659"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000290.png",
+          "index": 290,
+          "sha256": "cdbac297319cd44d2d9b19becda0b89333ecb747f4ad6daec0dbe94d70db1666"
+        },
+        {
+          "filename": "early-native-surface-frames/frame-000310.png",
+          "index": 310,
+          "sha256": "4adba6541cc748527a7cbfe7ed57271fcd72476e647cec4e656065afcb1efb57"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000010.png",
+          "index": 10,
+          "sha256": "25a767d8692cfc923fb1abfd252e4b7907e12d328f10d3c2c4298128befa49c7"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000030.png",
+          "index": 30,
+          "sha256": "dcbc47412facfb6c0311d0160db0add435aca1ca94b9be7b061c1bbfd3abfeb0"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000050.png",
+          "index": 50,
+          "sha256": "8ba20831027b70e5fe2986c812845f3ad09173f0cbbe21e6cf2e374a4bd72277"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000070.png",
+          "index": 70,
+          "sha256": "9842c153b2c989c8899f06666d6547a35adf9e4b0b114854e45287ffc9f58e97"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000090.png",
+          "index": 90,
+          "sha256": "228c38c60f03daa938a95d8f8f7d9dcdb1dc7fc7b01820ec680df7aa257857f5"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000110.png",
+          "index": 110,
+          "sha256": "b5b2c58fef8b6660582ccb70531f2064c8b1cf7bb80466f1739a03c353cae6aa"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000130.png",
+          "index": 130,
+          "sha256": "e65effc73b1406f805b43971d02042e3db2265fdcf9cb668a24977ed3dd6baae"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000150.png",
+          "index": 150,
+          "sha256": "8bcd036e020b8529dc85bc87bbaaeb05f78394ff57795c0d8383a53e2eee70e7"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000170.png",
+          "index": 170,
+          "sha256": "8608c22f5582c9e244397128286193b07a210624642839c2388807c4dccba1bf"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000190.png",
+          "index": 190,
+          "sha256": "df23bb2b621956ca79a753c4868af9f94611f07a96772611cfb4fb1872e8ac3a"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000210.png",
+          "index": 210,
+          "sha256": "c28bce274217cdf52e8058bcd4819346c503b3efb4e0016310e5e4ea59bcba17"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000230.png",
+          "index": 230,
+          "sha256": "74073a5736277d5507a9c5576e587a34b1261ba79be455992f3e124fc8fa5203"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000250.png",
+          "index": 250,
+          "sha256": "b4fa934ff025457843f877598ab73d500793314dbdf3315865d0f1e7da6d09ba"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000270.png",
+          "index": 270,
+          "sha256": "817e02a2b0a2ace8eef2553127670c0e09f6c3bb144bab3bdc5d0d23d1739ee5"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000290.png",
+          "index": 290,
+          "sha256": "13913f84992f9ccf4a2263a18efe68ce0226e957e49c0a27d35c9cc59584e67c"
+        },
+        {
+          "filename": "early-native-underwater-frames/frame-000310.png",
+          "index": 310,
+          "sha256": "ad6a47092e1d54f3beafb26c25719597e6be7b7ba3a688dd5657ffdc351b2f19"
+        }
+      ]
+    }
+  },
+  "visualReview": {
+    "method": "Maintainer review of the 16 predetermined underwater native PNGs for recognizable fish body or jellyfish structure. Ambiguous samples count as failures.",
+    "requiredFraction": 0.8,
+    "before": {
+      "identifiable": 14,
+      "samples": 16,
+      "fraction": 0.875,
+      "ambiguousFrameIndices": [
+        10,
+        250
+      ],
+      "narrowPresencePass": true
+    },
+    "after": {
+      "identifiable": 14,
+      "samples": 16,
+      "fraction": 0.875,
+      "ambiguousFrameIndices": [
+        10,
+        250
+      ],
+      "narrowPresencePass": true
+    },
+    "overallRichnessImprovementEstablished": false,
+    "allVisualAcceptanceGatesPassed": false,
+    "remainingIssues": [
+      "Flat fish silhouettes at several angles.",
+      "Repeated ranks and similar spacing of schools.",
+      "Glow can dominate creature bodies and tentacle structure.",
+      "Dark navy rectangular or square accents remain visible."
+    ]
+  },
+  "performance": {
+    "matchedFootagePairIsTimingBenchmark": false,
+    "initialTimingDiagnosticsComparable": false,
+    "initialTimingLimitations": [
+      "Initial diagnostic processes used different Minecraft payload bytes.",
+      "Initial recording failed and cannot supply a valid matched visual pair."
+    ],
+    "fiveInterleavedRunBenchmark": "pending",
+    "extractionCpuReductionAndAllocationTargets": "pending",
+    "simulationSubmissionAndGpuBudgets": "pending",
+    "sodiumUnderwaterOutlierInvestigation": "pending",
+    "compatibilityMatrix": "pending; native/Sodium/OIT, all eight Iris packs and separate DH/Voxy combinations remain release gates"
+  },
+  "mediaPrivacy": {
+    "videoBytes": "Original encoded MP4 bytes preserved without post-capture reencoding, cropping or color edits.",
+    "pngMetadata": "All 1,280 PNG sources contain only IHDR, IDAT and IEND; no ancillary text/EXIF chunks.",
+    "mp4Metadata": "Standard MP4 brands and FFmpeg encoder/VideoHandler fields only; movie/track timestamps are zero; no UUID, personal name, path, title, author or location tags found.",
+    "sourceMaterial": "Only these whitelisted aggregates, runtime hashes and media hashes are published. Raw local reports, timelines, concat inputs, logs and media directories remain private."
+  },
+  "remainingReleaseGates": [
+    "Further visual cohesion and recognizable wildlife detail.",
+    "Identical-scene five-run performance comparison after warmup with VSync disabled and uncapped rendering.",
+    "Complete separate DH/Voxy/Iris/Sodium compatibility and lifecycle matrix.",
+    "Actual light-pixel measurements and terrain-occlusion controls beyond projected candidates.",
+    "Extended exploration, disposable-world multiplayer and isolated full-modpack testing."
+  ]
+}

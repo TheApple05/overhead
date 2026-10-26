@@ -4,6 +4,7 @@ Usage: python tools/compare_ocean_performance.py BEFORE AFTER --output build/rep
 Inputs are early-ocean-report.json files from separate exact-release processes. No image/video edits.
 """
 import argparse
+import hashlib
 import json
 import statistics
 from pathlib import Path
@@ -32,16 +33,24 @@ def reduced_by(metric, percent):
     return metric['changePercent'] is not None and metric['changePercent'] <= -percent
 
 
+def canonical_route_identity(report):
+    route = report.get('route')
+    if not isinstance(route, dict) or not route:
+        raise ValueError('Complete route contents are required; a reported hash alone is insufficient')
+    canonical = json.dumps(route, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+
+
 COMPARISON_MOD_EXCLUSIONS = {'overhead', 'overhead-qa'}
 ORIGIN_IDENTITY_FIELDS = ('kind', 'archiveSha256', 'directorySha256', 'inaccessibleOrigins',
                           'readFailureTypes', 'coverage')
-HARNESS_IDENTITY_FIELDS = ('scope', 'sourceSha256', 'classSha256', 'sourceFiles', 'classFiles')
+HARNESS_IDENTITY_FIELDS = ('scope', 'sourceSha256', 'classSha256', 'sourceFiles', 'classFiles', 'runtimeResources')
 
 
 def complete_identity(report):
     identity = report['runtimeIdentity']
-    if identity.get('identitySchemaVersion') != 2:
-        raise ValueError('Complete loaded-mod/archive and early QA harness identity is required')
+    if identity.get('identitySchemaVersion') != 3:
+        raise ValueError('Complete loaded-mod/archive, early QA harness and processed resource identity v3 is required')
     versions = {id_: version for id_, version in identity['versions'].items()
                 if id_ not in COMPARISON_MOD_EXCLUSIONS}
     reported_origins = identity.get('modOrigins', {})
@@ -60,12 +69,16 @@ def complete_identity(report):
     harness = identity.get('qaHarness', {})
     if any(not harness.get(field) for field in HARNESS_IDENTITY_FIELDS):
         raise ValueError('Both source and compiled-class identity of the executed early QA harness are required')
+    for name in ('resources/overhead.qa.mixins.json', 'resources/fabric.mod.json'):
+        if harness['runtimeResources'].get(name) != harness['sourceFiles'].get(name):
+            raise ValueError('Runtime QA resource differs from the executed harness source')
     return versions, origins, {field: harness[field] for field in HARNESS_IDENTITY_FIELDS}
 
 
 def compare(before, after):
-    if before['routeSha256'] != after['routeSha256']:
-        raise ValueError('Route identity differs; these are not matching before/after traversals')
+    route_identity = canonical_route_identity(before)
+    if before['route'] != after.get('route') or route_identity != canonical_route_identity(after):
+        raise ValueError('Complete route identity differs; these are not matching before/after traversals')
     if not before.get('uncappedRequested') or not after.get('uncappedRequested'):
         raise ValueError('Both reports must request uncapped timing with VSync disabled')
     for key in ('settings',):
@@ -101,16 +114,18 @@ def compare(before, after):
     }
     result = {
         'status': 'early_comparison_requires_visual_review_and_final_interleaved_benchmarks',
-        'routeSha256': before['routeSha256'],
+        'routeSha256': route_identity,
+        'reportedRouteHashes': {'before': before.get('routeSha256'), 'after': after.get('routeSha256')},
+        'routeIdentityMethod': 'Complete parsed route objects must match, including every terrain sample; SHA256 uses recursively sorted keys and compact UTF-8 JSON. Original reports remain unchanged.',
         'baselineJarSha256': before['runtimeIdentity']['evidenceJarSha256'],
         'candidateJarSha256': after['runtimeIdentity']['evidenceJarSha256'],
         'dependencyVersions': dependencies,
         'dependencyOrigins': before_origins,
-        'qaHarness': {key: before_harness[key] for key in ('scope', 'sourceSha256', 'classSha256')},
+        'qaHarness': {key: before_harness[key] for key in ('scope', 'sourceSha256', 'classSha256', 'runtimeResources')},
         'scope': 'Median repeated-pass summaries on the same route and runtime. Candidate minus effects-off controls estimates incremental GPU cost; percentile subtraction is not a measured distribution of per-frame incremental GPU cost. This early milestone does not certify the full compatibility/performance release gates.',
         'views': {},
-        'coverageBefore': before['coverageAcceptance'],
-        'coverageAfter': after['coverageAcceptance'],
+        'coverageBefore': before.get('coverageAcceptance', {'status': 'not_collected_timing_only'}),
+        'coverageAfter': after.get('coverageAcceptance', {'status': 'not_collected_timing_only'}),
         'newPopulationCapsAllowedWithinMeasuredBudget': True,
         'finalFiveInterleavedReleaseGate': 'not established by separate early baseline/candidate reports',
         'nativeVideos': {'before': before.get('nativeGameplayVideos', []), 'after': after.get('nativeGameplayVideos', [])},

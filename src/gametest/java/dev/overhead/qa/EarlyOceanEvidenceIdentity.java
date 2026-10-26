@@ -24,11 +24,18 @@ final class EarlyOceanEvidenceIdentity {
             "dev/overhead/qa/NativeFrameProfiler",
             "dev/overhead/qa/NativeGameplayRecorder",
             "dev/overhead/qa/NativeWindowDiagnostics",
+            "dev/overhead/qa/SimulationStageProfiler",
             "dev/overhead/qa/VoxyInitializationProbe",
             "dev/overhead/qa/mixin/FixedIrisTimerMixin",
             "dev/overhead/qa/mixin/ProfileFramerateMixin",
             "dev/overhead/qa/mixin/ProfileGeometryMixin",
-            "dev/overhead/qa/mixin/ProfileWorldRenderMixin");
+            "dev/overhead/qa/mixin/ProfileWorldRenderMixin",
+            "dev/overhead/qa/mixin/StageSceneMixin",
+            "dev/overhead/qa/mixin/StageEnvironmentMixin",
+            "dev/overhead/qa/mixin/StageCloudMixin",
+            "dev/overhead/qa/mixin/StageBookMixin",
+            "dev/overhead/qa/mixin/StageClientMixin",
+            "dev/overhead/qa/mixin/StageOceanMixin");
 
     private EarlyOceanEvidenceIdentity() { }
 
@@ -41,7 +48,7 @@ final class EarlyOceanEvidenceIdentity {
             versions.put(id, mod.getMetadata().getVersion().getFriendlyString());
             origins.put(id, origin(mod));
         }
-        return Map.of("identitySchemaVersion", 2, "versions", versions, "modOrigins", origins,
+        return Map.of("identitySchemaVersion", 3, "versions", versions, "modOrigins", origins,
                 "qaHarness", harness(loader));
     }
 
@@ -102,18 +109,32 @@ final class EarlyOceanEvidenceIdentity {
         for (String name : CLASSES) required.add("java/" + name + ".java");
         required.add("resources/overhead.qa.mixins.json"); required.add("resources/fabric.mod.json");
         for (String relative : required) {
-            String text = Files.readString(sourceRoot.resolve(relative), StandardCharsets.UTF_8).replace("\r\n", "\n");
-            if (relative.equals("resources/fabric.mod.json")) {
-                var metadata = JsonParser.parseString(text).getAsJsonObject();
-                metadata.remove("version"); text = metadata.toString();
-            }
+            String text = normalizedSource(relative, Files.readString(sourceRoot.resolve(relative), StandardCharsets.UTF_8));
             sources.put(relative, sha256(text.getBytes(StandardCharsets.UTF_8)));
         }
-        return Map.of("scope", "Executed early ocean entry point, route, recording, timing, window diagnostics, Voxy startup probe and registered QA mixins; unrelated component fixtures excluded; QA metadata version excluded",
+        var runtimeResources = new TreeMap<String, String>();
+        for (String name : List.of("overhead.qa.mixins.json", "fabric.mod.json")) {
+            String relative = "resources/" + name;
+            Path runtime = mod.findPath(name).orElseThrow(() -> new IllegalStateException("Missing runtime QA resource: " + name));
+            String hash = sha256(normalizedSource(relative, Files.readString(runtime, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));
+            if (!hash.equals(sources.get(relative))) throw new IllegalStateException("Runtime QA resource differs from scoped source; process QA resources before launch: " + name);
+            runtimeResources.put(relative, hash);
+        }
+        return Map.of("scope", "Executed early ocean entry point, route, recording, frame/stage profiling, window diagnostics, Voxy startup probe and registered QA mixins; unrelated component fixtures excluded; QA metadata version excluded",
                 "sourceSha256", treeSha256(sources), "classSha256", treeSha256(classes),
                 "sourceFiles", sources, "classFiles", classes,
+                "runtimeResources", runtimeResources,
                 "sourceNormalization", "UTF-8 CRLF normalized to LF; fabric.mod.json parsed with version removed",
                 "classScope", "Original compiled class resources for listed outer classes and all their nested classes, before mixin transformation");
+    }
+
+    private static String normalizedSource(String relative, String text) {
+        text = text.replace("\r\n", "\n");
+        if (relative.equals("resources/fabric.mod.json")) {
+            var metadata = JsonParser.parseString(text).getAsJsonObject();
+            metadata.remove("version"); return metadata.toString();
+        }
+        return text;
     }
 
     private static Path sourceRoot(Path gameDir) {
