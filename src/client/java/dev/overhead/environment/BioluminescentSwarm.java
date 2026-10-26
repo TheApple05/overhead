@@ -43,6 +43,7 @@ public final class BioluminescentSwarm {
     private SceneSettings settings;
     private Vec3d previousCamera;
     private Vec3d wind = Vec3d.ZERO;
+    private OceanDetailSelector.View detailView = OceanDetailSelector.unknownView();
     private List<AmbientQuad> snapshot = List.of();
     private List<VisibleAnimal> visibleAnimals = List.of();
     private List<VisibleEffect> visibleEffects = List.of();
@@ -104,6 +105,7 @@ public final class BioluminescentSwarm {
         animals.clear(); habitats.clear(); attempted.clear(); blocks.clear(); chunks.clear();
         emptySnapshot(); level = null; previousCamera = null; observation = null; settings = null;
         ticks = 0; reads = 0; readLimit = 0; searchCursor = 0; wind = Vec3d.ZERO; previewMode = false;
+        detailView = OceanDetailSelector.unknownView();
     }
     private void emptySnapshot() {
         snapshot = List.of(); visibleAnimals = List.of(); visibleEffects = List.of();
@@ -154,7 +156,18 @@ public final class BioluminescentSwarm {
     private void begin(Minecraft minecraft, Observation observed, SceneSettings requested, Vec3d sharedWind) {
         level = minecraft.level; observation = observed; settings = requested.sanitized(); previousCamera = observed.camera();
         wind = sharedWind != null && sharedWind.isFinite() ? sharedWind : Vec3d.ZERO;
+        detailView = captureDetailView(minecraft, observed.camera());
         blocks.clear(); chunks.clear(); reads = 0; readLimit = readBudget(settings.performance());
+    }
+    /** Copy camera values once on the client tick; no game camera/window is retained by the selector. */
+    private static OceanDetailSelector.View captureDetailView(Minecraft minecraft, Vec3d position) {
+        if (minecraft.gameRenderer == null || minecraft.getWindow() == null) return OceanDetailSelector.unknownView();
+        var camera = minecraft.gameRenderer.mainCamera();
+        if (camera == null || !camera.isInitialized()) return OceanDetailSelector.unknownView();
+        var forward = camera.forwardVector(); var up = camera.upVector();
+        return OceanDetailSelector.view(position, new Vec3d(forward.x(), forward.y(), forward.z()),
+                new Vec3d(up.x(), up.y(), up.z()), camera.getFov(),
+                minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight());
     }
     public static int readBudget(SceneSettings.Performance performance) { return 256 + performance.ordinal() * 256; }
     private double range() { return Math.min(80 + settings.performance().ordinal() * 32, Math.max(24, observation.renderDistance() - 8)); }
@@ -274,23 +287,30 @@ public final class BioluminescentSwarm {
         ArrayList<Animal> admission=new ArrayList<>();
         int largest=grouped.values().stream().mapToInt(List::size).max().orElse(0);
         for(int member=0;member<largest;member++)for(List<Animal> group:grouped.values())if(member<group.size())admission.add(group.get(member));
+        // Detail allocation may prefer the current view, but whole animals keep the original
+        // school round-robin admission and water-read order. Development previews retain their old selector.
+        ArrayList<AnimalPose> poses = null;
+        OceanDetailSelector.Selection detailSelection = null;
+        if (detailView.known() && !previewMode) {
+            poses = new ArrayList<>(admission.size());
+            ArrayList<OceanDetailSelector.Candidate> candidates = new ArrayList<>(admission.size());
+            for (Animal animal : admission) {
+                AnimalPose pose = pose(animal, advance); poses.add(pose);
+                candidates.add(new OceanDetailSelector.Candidate(pose.position, .5 * animal.size, animal.detailPreferred, pose.alpha > 0));
+            }
+            detailSelection = OceanDetailSelector.select(detailView, candidates);
+        }
         int animalGeometryLimit=MAX_QUADS,detailedCount=0;
-        for(Animal animal:admission) {
-            int age=(int)Math.min(Integer.MAX_VALUE,ticks-animal.school.born);
-            Vec3d candidate=advance?positionAt(animal.anchor,animal.school.phase,animal.phase,animal.offset,age,animal.jelly,wind)
-                    .add(animal.school.motionOffset):animal.position;
-            Vec3d delta=candidate.subtract(animal.position);
-            if(delta.lengthSquared()>.0025)candidate=animal.position.add(delta.normalized().multiply(.05));
-            Vec3d movement=candidate.subtract(animal.position);
-            double yaw=movement.x()*movement.x()+movement.z()*movement.z()>1e-9?Math.atan2(movement.z(),movement.x()):animal.yaw;
-            double distance=candidate.distanceTo(observation.camera());
-            double fade=Math.min(Math.clamp(age/60.0,0,1),Math.clamp((animal.school.lifetime-age)/80.0,0,1));
-            fade*=Math.clamp((Math.min(72,range())-distance)/16,0,1);
-            fade*=animal.school.preview?.8:nightVisibility(observation.dayFraction());
-            int alpha=(int)Math.round(230*fade*(.88+.12*Math.sin(age*.035+animal.phase)));
+        for(int index=0; index<admission.size(); index++) {
+            Animal animal=admission.get(index);
+            AnimalPose pose = poses == null ? pose(animal, advance) : poses.get(index);
+            Vec3d candidate=pose.position; double yaw=pose.yaw, distance=pose.distance;
+            int age=pose.age, alpha=pose.alpha;
             if(alpha<=0)continue;
-            animal.detailPreferred = detailedAtDistance(distance, animal.detailPreferred);
-            boolean detailed=animal.detailPreferred && detailedCount<6 && extracted.size()<MAX_QUADS-128;
+            animal.detailPreferred = detailSelection == null ? detailedAtDistance(distance, animal.detailPreferred)
+                    : detailSelection.preferred(index);
+            boolean detailed=(detailSelection == null ? animal.detailPreferred : detailSelection.selected(index))
+                    && detailedCount<OceanDetailSelector.MAX_DETAILED_ANIMALS && extracted.size()<MAX_QUADS-128;
             List<AmbientQuad> mesh=OceanWildlifeGeometry.mesh(candidate,yaw,animal.size,age*.15+animal.phase,animal.jelly,animal.color,alpha,detailed);
             if(extracted.size()+mesh.size()>animalGeometryLimit)continue;
             if(!verified(mesh,animal.position,candidate)) {
@@ -314,6 +334,22 @@ public final class BioluminescentSwarm {
             if(detailed)detailedCount++;
         }
         snapshot=List.copyOf(extracted);visibleAnimals=List.copyOf(creatures);visibleEffects=List.copyOf(effects);
+    }
+    private record AnimalPose(Vec3d position, double yaw, double distance, int age, int alpha) { }
+    private AnimalPose pose(Animal animal, boolean advance) {
+        int age=(int)Math.min(Integer.MAX_VALUE,ticks-animal.school.born);
+        Vec3d candidate=advance?positionAt(animal.anchor,animal.school.phase,animal.phase,animal.offset,age,animal.jelly,wind)
+                .add(animal.school.motionOffset):animal.position;
+        Vec3d delta=candidate.subtract(animal.position);
+        if(delta.lengthSquared()>.0025)candidate=animal.position.add(delta.normalized().multiply(.05));
+        Vec3d movement=candidate.subtract(animal.position);
+        double yaw=movement.x()*movement.x()+movement.z()*movement.z()>1e-9?Math.atan2(movement.z(),movement.x()):animal.yaw;
+        double distance=candidate.distanceTo(observation.camera());
+        double fade=Math.min(Math.clamp(age/60.0,0,1),Math.clamp((animal.school.lifetime-age)/80.0,0,1));
+        fade*=Math.clamp((Math.min(72,range())-distance)/16,0,1);
+        fade*=animal.school.preview?.8:nightVisibility(observation.dayFraction());
+        int alpha=(int)Math.round(230*fade*(.88+.12*Math.sin(age*.035+animal.phase)));
+        return new AnimalPose(candidate,yaw,distance,age,alpha);
     }
     private void extractHabitats(ArrayList<AmbientQuad> out,ArrayList<VisibleEffect> effects) {
         double night=nightVisibility(observation.dayFraction());

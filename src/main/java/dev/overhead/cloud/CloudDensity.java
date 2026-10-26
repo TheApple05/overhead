@@ -221,19 +221,17 @@ public final class CloudDensity {
             }
             return shapedMesh(coarse, cx, cy, cz, origin, size * 2, maxQuads);
         }
-        java.util.Map<Vec3d, Vec3d> corners = new java.util.HashMap<>();
         float[] opticalDepth = columnDepth(cells, nx, ny, nz, size);
-        java.util.Map<Vec3d, Double> lighting = new java.util.HashMap<>();
+        java.util.Map<Vec3d, CornerData> corners = new java.util.HashMap<>();
         List<Face> shaped = new ArrayList<>(split.size());
-        for (Face f : split) shaped.add(new Face(
-                relax(f.a(), cells, nx, ny, nz, origin, size, corners),
-                relax(f.b(), cells, nx, ny, nz, origin, size, corners),
-                relax(f.c(), cells, nx, ny, nz, origin, size, corners),
-                relax(f.d(), cells, nx, ny, nz, origin, size, corners), f.direction(), f.coverage(),
-                new VertexLighting(cornerDepth(f.a(), opticalDepth, cells, nx, ny, nz, origin, size, lighting),
-                        cornerDepth(f.b(), opticalDepth, cells, nx, ny, nz, origin, size, lighting),
-                        cornerDepth(f.c(), opticalDepth, cells, nx, ny, nz, origin, size, lighting),
-                        cornerDepth(f.d(), opticalDepth, cells, nx, ny, nz, origin, size, lighting))));
+        for (Face f : split) {
+            CornerData a = cornerData(f.a(), opticalDepth, cells, nx, ny, nz, origin, size, corners);
+            CornerData b = cornerData(f.b(), opticalDepth, cells, nx, ny, nz, origin, size, corners);
+            CornerData c = cornerData(f.c(), opticalDepth, cells, nx, ny, nz, origin, size, corners);
+            CornerData d = cornerData(f.d(), opticalDepth, cells, nx, ny, nz, origin, size, corners);
+            shaped.add(new Face(a.position, b.position, c.position, d.position, f.direction(), f.coverage(),
+                    new VertexLighting(a.depth, b.depth, c.depth, d.depth)));
+        }
         return new Mesh(shaped, occupied, 0);
     }
 
@@ -250,7 +248,7 @@ public final class CloudDensity {
             for (int y = ny - 1; y >= 0; y--) {
                 int i = index(x, y, z, nx, nz);
                 if (cells[i] != 0) {
-                    // Store the cell-center distance. cornerDepth evaluates it at the
+                    // Store the cell-center distance. cornerData evaluates it at the
                     // actual lattice height, so 32 blocks shade alike at 8/12/16-block LOD.
                     depth[i] = (float) (above + size * .5);
                     above = Math.min(MAX_OPTICAL_DEPTH + size, above + size);
@@ -260,26 +258,34 @@ public final class CloudDensity {
         return depth;
     }
 
-    /** The same original lattice corner always receives the same averaged lighting. */
-    private static double cornerDepth(Vec3d point, float[] opticalDepth, byte[] cells, int nx, int ny, int nz,
-                                      Vec3d origin, double size, java.util.Map<Vec3d, Double> cache) {
-        return cache.computeIfAbsent(point, key -> {
-            int x = (int) Math.round((point.x() - origin.x()) / size);
-            int y = (int) Math.round((point.y() - origin.y()) / size);
-            int z = (int) Math.round((point.z() - origin.z()) / size);
-            double total = 0;
-            int count = 0;
-            for (int oy = -1; oy <= 0; oy++) for (int oz = -1; oz <= 0; oz++) for (int ox = -1; ox <= 0; ox++) {
-                int cx = x + ox, cy = y + oy, cz = z + oz;
-                if (cx < 0 || cy < 0 || cz < 0 || cx >= nx || cy >= ny || cz >= nz) continue;
-                int cell = index(cx, cy, cz, nx, nz);
-                if (cells[cell] != 0) {
-                    total += Math.clamp(opticalDepth[cell] + (cy + .5 - y) * size, 0, MAX_OPTICAL_DEPTH);
-                    count++;
-                }
+    private record CornerData(Vec3d position, double depth) { }
+
+    /** Position and lighting share one generation-local lookup and the same eight neighbors. */
+    private static CornerData cornerData(Vec3d point, float[] opticalDepth, byte[] cells, int nx, int ny, int nz,
+                                         Vec3d origin, double size, java.util.Map<Vec3d, CornerData> cache) {
+        CornerData cached = cache.get(point);
+        if (cached != null) return cached;
+        int x = (int) Math.round((point.x() - origin.x()) / size);
+        int y = (int) Math.round((point.y() - origin.y()) / size);
+        int z = (int) Math.round((point.z() - origin.z()) / size);
+        double dx = 0, dy = 0, dz = 0, total = 0;
+        int count = 0;
+        // Keep each sum's original oy/oz/ox order and arithmetic for exact mesh equivalence.
+        for (int oy = -1; oy <= 0; oy++) for (int oz = -1; oz <= 0; oz++) for (int ox = -1; ox <= 0; ox++) {
+            int cx = x + ox, cy = y + oy, cz = z + oz;
+            if (cx < 0 || cy < 0 || cz < 0 || cx >= nx || cy >= ny || cz >= nz) continue;
+            int cell = index(cx, cy, cz, nx, nz);
+            if (cells[cell] != 0) {
+                dx += ox + .5; dy += oy + .5; dz += oz + .5;
+                total += Math.clamp(opticalDepth[cell] + (cy + .5 - y) * size, 0, MAX_OPTICAL_DEPTH);
+                count++;
             }
-            return count == 0 ? 0 : total / count;
-        });
+        }
+        Vec3d position = count == 0 ? point : point.add(dx / count * size * .46,
+                dy / count * size * .46, dz / count * size * .46);
+        CornerData result = new CornerData(position, count == 0 ? 0 : total / count);
+        cache.put(point, result);
+        return result;
     }
 
     /** Resolve the ambiguous diagonal occupancy around a lattice edge before shaping its corners. */
@@ -300,26 +306,6 @@ public final class CloudDensity {
                 || cells[b] != 0 && cells[c] != 0 && cells[a] == 0 && cells[d] == 0;
         if (diagonal) cells[a] = cells[b] = cells[c] = cells[d] = 1;
         return diagonal;
-    }
-
-    private static Vec3d relax(Vec3d point, byte[] cells, int nx, int ny, int nz, Vec3d origin,
-                               double size, java.util.Map<Vec3d, Vec3d> cache) {
-        return cache.computeIfAbsent(point, key -> {
-            int x = (int) Math.round((point.x() - origin.x()) / size);
-            int y = (int) Math.round((point.y() - origin.y()) / size);
-            int z = (int) Math.round((point.z() - origin.z()) / size);
-            double dx = 0, dy = 0, dz = 0;
-            int count = 0;
-            for (int oy = -1; oy <= 0; oy++) for (int oz = -1; oz <= 0; oz++) for (int ox = -1; ox <= 0; ox++) {
-                int cx = x + ox, cy = y + oy, cz = z + oz;
-                if (cx >= 0 && cy >= 0 && cz >= 0 && cx < nx && cy < ny && cz < nz
-                        && cells[index(cx, cy, cz, nx, nz)] != 0) {
-                    dx += ox + .5; dy += oy + .5; dz += oz + .5; count++;
-                }
-            }
-            return count == 0 ? point : point.add(dx / count * size * .46,
-                    dy / count * size * .46, dz / count * size * .46);
-        });
     }
 
     private static List<Face> greedy(byte[] cells, int nx, int ny, int nz, Vec3d origin, double size, int budget) {
