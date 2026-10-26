@@ -3,6 +3,6 @@
   "package": "dev.overhead.mixin",
   "plugin": "dev.overhead.mixin.LodMixinPlugin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["DhRenderParamMixin"],
+  "client": ["DhRenderParamMixin", "DhDepthClearMixin", "DhDepthCompleteMixin"],
   "injectors": { "defaultRequire": 0 }
 }

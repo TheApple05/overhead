@@ -1,6 +1,7 @@
 package dev.overhead.render;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
@@ -17,6 +18,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
@@ -25,6 +28,8 @@ import net.minecraft.client.renderer.oit.OitPipelineSet;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
 import org.joml.Matrix4f;
 
 import java.util.List;
@@ -40,6 +45,9 @@ public final class OverheadRenderer implements AutoCloseable {
             .addAttribute("Position", GpuFormat.RGB32_FLOAT).addAttribute("Color", GpuFormat.RGBA8_UNORM)
             .addAttribute("UV0", GpuFormat.RG32_FLOAT).build();
     private static final IrisCompat IRIS = IrisCompat.discover();
+    private static volatile FrameState frameState;
+    private static volatile RenderCapabilities capabilities = RenderCapabilities.from(0, "", IrisCompat.INACTIVE, LodCompat.status(), false);
+    private static boolean lifecycleRegistered;
     private final RenderStateDataKey<SceneGeometry> frame = RenderStateDataKey.create(() -> "overhead:frame");
     private static final RenderType BIRDS = RenderType.create("overhead_birds",
             RenderSetup.builder(RenderPipelines.register(pipeline("birds", true).build()))
@@ -179,6 +187,7 @@ public final class OverheadRenderer implements AutoCloseable {
     public void register() {
         if (registered) return;
         registered = true;
+        registerLifecycle();
         if (IRIS != null) IrisRenderTypes.initialize();
         if (LodCompat.installed()) LodRenderTypes.initialize();
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
@@ -198,24 +207,83 @@ public final class OverheadRenderer implements AutoCloseable {
 
     /** Used by native validation reports; does not change the selected shader pack. */
     public static String activeRenderPath() {
-        IrisCompat.State state = IRIS == null ? null : IRIS.state();
-        return state == null || !state.active() ? "vanilla-native" : state.particles()
-                ? "iris-kappa53-particles-translucent" : "iris-entities-translucent";
+        return switch (capabilities.shaderRoute()) {
+            case NONE -> "vanilla-native";
+            case KAPPA_53_PARTICLES -> "iris-kappa53-particles-translucent";
+            case ENTITIES -> "iris-entities-translucent";
+            case UNAVAILABLE -> "iris-api-pending";
+        };
     }
 
     public static LodCompat.Status lodStatus() { return LodCompat.status(); }
 
+    /** Read-only atmosphere ownership query; does not overwrite saved effect preferences. */
+    public static boolean shaderPackInUse() { return IRIS != null && IRIS.packInUse(); }
+
+    public static RenderCapabilities renderCapabilities() { return capabilities; }
+
+    /** Called once per actual game frame, before optional LOD rendering publishes its projection. */
+    public static void beginRenderFrame() {
+        LodCompat.beginFrame();
+        frameState = null;
+    }
+
+    public static void invalidateRenderState() {
+        LodCompat.invalidate();
+        frameState = null;
+        if (IRIS != null) IRIS.invalidate();
+    }
+
+    private static synchronized void registerLifecycle() {
+        if (lifecycleRegistered) return;
+        lifecycleRegistered = true;
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("render_capabilities"), new SimpleReloadListener<Boolean>() {
+            @Override protected Boolean prepare(PreparableReloadListener.SharedState state) {
+                invalidateRenderState();
+                return true;
+            }
+            @Override protected void apply(Boolean ignored, PreparableReloadListener.SharedState state) { invalidateRenderState(); }
+        });
+    }
+
+    private static FrameState currentFrameState() {
+        RenderFrameStamp stamp = LodCompat.currentFrame();
+        FrameState current = frameState;
+        if (current != null && current.stamp != null && current.stamp.matches(stamp)) return current;
+        IrisCompat.State iris = IRIS == null ? IrisCompat.INACTIVE : IRIS.state();
+        // A shadow camera can be visited before the main camera in this same frame. Do not let
+        // its projection or depth convention become the cached main-camera capabilities.
+        if (iris.shadowPass()) return new FrameState(stamp, iris, LodCompat.status(), null, false);
+        LodCompat.Status lod = LodCompat.inspect(iris.active());
+        var depth = !iris.active() && lod.depthPath().equals("dh-blaze-depth") ? LodCompat.depthHandle() : null;
+        boolean extended = !iris.active() && lod.nativeExtendedSky()
+                && (!lod.depthPath().equals("dh-blaze-depth") || depth != null);
+        current = new FrameState(stamp, iris, lod, depth, extended);
+        capabilities = RenderCapabilities.from(LodCompat.frameNumber(), RenderSystem.getBackendDescription(), iris, lod, extended);
+        frameState = current;
+        return current;
+    }
+
+    private record FrameState(RenderFrameStamp stamp, IrisCompat.State iris, LodCompat.Status lod,
+                              DepthHandle<com.mojang.renderpearl.api.textures.GpuTexture,
+                                      com.mojang.renderpearl.api.textures.GpuTextureView,
+                                      com.mojang.renderpearl.api.textures.GpuSampler> depth, boolean extended) { }
+
     private void submit(LevelRenderContext context) {
         if (closed) return;
-        IrisCompat.State iris = IRIS == null ? null : IRIS.state();
+        if (IRIS != null && IRIS.shadowPass()) return;
+        FrameState state = currentFrameState();
+        IrisCompat.State iris = state.iris;
         // Scenery is camera-relative at this stage and must never enter a shadow camera's pass.
-        if (iris != null && iris.active() && iris.shadowPass()) return;
-        boolean shaderPack = iris != null && iris.active();
-        LodCompat.Status lod = LodCompat.inspect(shaderPack);
-        Matrix4f lodTransform = !shaderPack && lod.depthPath().equals("dh-blaze-depth")
-                ? LodCompat.depthTransform(context.levelState().cameraRenderState.viewRotationMatrix) : null;
-        boolean extendedSky = !shaderPack && lod.nativeExtendedSky()
-                && (!lod.depthPath().equals("dh-blaze-depth") || lodTransform != null);
+        if (iris.shadowPass() || !iris.available()) return;
+        boolean shaderPack = iris.active();
+        LodCompat.Status lod = state.lod;
+        var borrowedDepth = state.depth;
+        Matrix4f lodTransform = borrowedDepth == null ? null
+                : borrowedDepth.transform(context.levelState().cameraRenderState.viewRotationMatrix);
+        boolean extendedSky = state.extended && (borrowedDepth == null || LodCompat.usable(borrowedDepth));
+        if (!extendedSky) lodTransform = null;
+        final Matrix4f depthTransform = lodTransform;
         int lodVariant = extendedSky ? LodRenderTypes.variant(lod) : 0;
         RenderType birds = shaderPack
                 ? (iris.particles()
@@ -232,9 +300,10 @@ public final class OverheadRenderer implements AutoCloseable {
         if (geometry.solid().vertexCount() > 0) {
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), birds,
                     (pose, vertices) -> {
+                        if (depthTransform != null && !LodCompat.usable(borrowedDepth)) return;
                         if (shaderPack && iris.particles()) geometry.solid().emitIrisParticle(vertices);
                         else if (shaderPack) geometry.solid().emitIrisEntity(vertices);
-                        else if (lodTransform != null) geometry.solid().emitLod(vertices, lodTransform);
+                        else if (depthTransform != null) geometry.solid().emitLod(vertices, depthTransform);
                         else geometry.solid().emit(vertices);
                     });
         }
@@ -243,9 +312,10 @@ public final class OverheadRenderer implements AutoCloseable {
             // three native OIT phases when improved transparency is enabled. No framebuffer hacks.
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), atmosphere,
                     (pose, vertices) -> {
+                        if (depthTransform != null && !LodCompat.usable(borrowedDepth)) return;
                         if (shaderPack && iris.particles()) geometry.translucent().emitIrisParticle(vertices);
                         else if (shaderPack) geometry.translucent().emitIrisEntity(vertices);
-                        else if (lodTransform != null) geometry.translucent().emitLod(vertices, lodTransform);
+                        else if (depthTransform != null) geometry.translucent().emitLod(vertices, depthTransform);
                         else geometry.translucent().emit(vertices);
                     });
         }
@@ -253,9 +323,10 @@ public final class OverheadRenderer implements AutoCloseable {
             // Surface foam must composite after translucent water. The native phase also
             // participates in all OIT stages; its depth test still hides solid obstructions.
             net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer draw = (pose, vertices) -> {
+                if (depthTransform != null && !LodCompat.usable(borrowedDepth)) return;
                 if (shaderPack && iris.particles()) geometry.surface().emitIrisParticle(vertices);
                 else if (shaderPack) geometry.surface().emitIrisEntity(vertices);
-                else if (lodTransform != null) geometry.surface().emitLod(vertices, lodTransform);
+                else if (depthTransform != null) geometry.surface().emitLod(vertices, depthTransform);
                 else geometry.surface().emit(vertices);
             };
             var collector = context.submitNodeCollector().order(0);
