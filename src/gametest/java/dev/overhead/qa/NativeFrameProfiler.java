@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class NativeFrameProfiler {
     private static GpuQueryPool pool;
     private static CommandEncoder encoder;
-    private static boolean active, pending, recording;
+    private static boolean active, pending, recording, prepared, stoppedAtBoundary;
     private static long cpuStart, pendingCpu, pendingExtraction, pendingExtractionBytes, pendingExtractionCalls,
             lastWorldStart, pendingFrameInterval, lastWorldFrameInterval;
     private static int warmup, target;
@@ -31,6 +31,12 @@ public final class NativeFrameProfiler {
     private NativeFrameProfiler() { }
 
     public static void begin(int samples) {
+        prepare(samples);
+        startPrepared();
+    }
+
+    /** Allocate GPU query resources outside a deterministic benchmark's warm/measurement boundaries. */
+    public static void prepare(int samples) {
         close();
         pool = RenderSystem.getDevice().createTimestampQueryPool(2);
         cpu.clear(); gpu.clear(); geometry.clear(); frameIntervals.clear(); geometryBytes.clear(); geometryCalls.clear();
@@ -39,7 +45,18 @@ public final class NativeFrameProfiler {
         allGeometry.clear(); allGeometryBytes.clear(); allGeometryCalls.clear(); allFrameWarmup = 120;
         observedWorldFrames = 0; deferredGpuWorldFrames = 0; submittedTimestampPairs = 0; resolvedTimestampPairs = 0;
         lastWorldStart = 0; lastWorldFrameInterval = 0;
-        warmup = 120; target = samples; active = true;
+        warmup = 120; target = samples; prepared = true; stoppedAtBoundary = false;
+    }
+
+    public static void startPrepared() {
+        if (!prepared || active || recording || pending) throw new IllegalStateException("Native profiler start is not balanced with preparation");
+        active = true;
+    }
+
+    /** Stop new observations at an END_CLIENT_TICK boundary; retain submitted resources until close. */
+    public static void stopCollection() {
+        if (!active || recording || stoppedAtBoundary) throw new IllegalStateException("Native profiler stop is not at a balanced world-frame boundary");
+        active = false; stoppedAtBoundary = true;
     }
 
     public static boolean done() { return cpu.size() >= target; }
@@ -117,7 +134,10 @@ public final class NativeFrameProfiler {
                         "cpu", stats(allGeometry), "allocatedBytes", counts(allGeometryBytes), "extractionCalls", counts(allGeometryCalls)),
                 "overheadGeometryAllocation", Map.of("available", allocationObserved, "bytesPerAcceptedWorldFrame", counts(geometryBytes),
                         "extractionsPerAcceptedWorldFrame", counts(geometryCalls),
-                        "scope", "ThreadMXBean allocated-byte deltas around actual SceneGeometry.extract calls; test-only instrumentation, not whole-process allocation"));
+                        "scope", "ThreadMXBean allocated-byte deltas around actual SceneGeometry.extract calls; test-only instrumentation, not whole-process allocation"),
+                "collectionBoundary", Map.of("stoppedAtLiveTickBoundary", stoppedAtBoundary,
+                        "unresolvedTailTimestampPair", pending,
+                        "scope", "A final asynchronous GPU query may remain unresolved at the tick boundary; no post-boundary samples or new queries are accepted, and resources remain owned until cleanup"));
     }
 
     public static Map<String, Object> framePacing() {
@@ -144,7 +164,7 @@ public final class NativeFrameProfiler {
     }
 
     public static void close() {
-        active = false; recording = false; pending = false; encoder = null;
+        active = false; recording = false; pending = false; prepared = false; encoder = null;
         if (pool != null) { pool.close(); pool = null; }
     }
 }

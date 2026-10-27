@@ -2,6 +2,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+import copy
 
 spec = importlib.util.spec_from_file_location('ocean_compare', Path(__file__).resolve().parents[1] / 'compare_ocean_performance.py')
 module = importlib.util.module_from_spec(spec)
@@ -51,6 +52,53 @@ def report(candidate=False):
 
 
 class OceanComparisonTests(unittest.TestCase):
+    @staticmethod
+    def controlled(candidate=False):
+        value = report(candidate)
+        value['timingOnly'] = True
+        value['sourceSceneWarmupMode'] = module.BENCHMARK_SCENE_MODE
+        for index, phase in enumerate(value['timingPasses']):
+            phase['name'] = f'phase-{index}'
+            phase['clientTicks'] = 640
+            phase['routeDistanceBlocks'] = 512.0
+            counts = {key: 0 for key in module.BENCHMARK_COUNT_KEYS}
+            identity = {'mode': module.BENCHMARK_SCENE_MODE, 'sceneSeed': 0x4f76657268656164,
+                        'environmentSeed': 0x4f76657268656164, 'warmupTicks': 140, 'routeTicks': 640,
+                        'startCallbacks': 1, 'stopCallbacks': 1}
+            control = {'identity': identity}
+            for name, age in (('reset', 0), ('start', 140), ('end', 780)):
+                control[name] = {'ageTicks': age, 'sceneTimeSeconds': age * .05, 'environmentTicks': age,
+                                 'counts': counts.copy(), 'recordedUtc': 'before' if not candidate else 'after'}
+            phase['benchmarkControls'] = control
+            phase['samples'] = [{'tick': tick, 'benchmarkSceneCounts': counts.copy()} for tick in range(4, 641, 4)]
+        return value
+
+    def test_controlled_scene_timestamps_can_differ_but_seeds_ticks_and_counts_match(self):
+        result = module.compare(self.controlled(), self.controlled(True))
+        self.assertTrue(result['benchmarkSceneControls']['matched'])
+        self.assertEqual(result['sourceSceneWarmupMode'], module.BENCHMARK_SCENE_MODE)
+
+    def test_controlled_scene_rejects_rng_clock_extra_tick_or_population_change(self):
+        mutations = (
+            lambda p: p['benchmarkControls']['identity'].update(sceneSeed=7),
+            lambda p: p['benchmarkControls']['end'].update(sceneTimeSeconds=39.05),
+            lambda p: p['benchmarkControls']['end'].update(sceneTimeSeconds=float('nan')),
+            lambda p: p.update(clientTicks=641),
+            lambda p: p['benchmarkControls']['identity'].update(stopCallbacks=2),
+            lambda p: p['benchmarkControls']['start']['counts'].update(cloudQuads=12),
+            lambda p: p['samples'][40]['benchmarkSceneCounts'].update(birds=1),
+            lambda p: p['samples'].append(copy.deepcopy(p['samples'][-1])),
+        )
+        for mutate in mutations:
+            candidate = self.controlled(True); mutate(candidate['timingPasses'][0])
+            with self.assertRaisesRegex(ValueError, 'Benchmark|benchmark'):
+                module.compare(self.controlled(), candidate)
+
+    def test_legacy_preliminary_reports_are_labelled_and_cannot_mix_with_controlled(self):
+        self.assertIn('legacy_uncontrolled', module.compare(report(), report(True))['sourceSceneWarmupMode'])
+        with self.assertRaisesRegex(ValueError, 'Benchmark scene controls'):
+            module.compare(report(), self.controlled(True))
+
     def test_matching_release_runs_compare_active_passes_against_off_controls(self):
         result = module.compare(report(), report(True))
         view = result['views']['underwater']

@@ -19,6 +19,7 @@ import java.util.TreeMap;
 final class EarlyOceanEvidenceIdentity {
     private static final List<String> CLASSES = List.of(
             "dev/overhead/qa/EarlyOceanEvidenceIdentity",
+            "dev/overhead/qa/BenchmarkSceneReset",
             "dev/overhead/qa/LivingOceanVisualFixture",
             "dev/overhead/qa/OverheadVisualGameTest",
             "dev/overhead/qa/NativeFrameProfiler",
@@ -121,7 +122,7 @@ final class EarlyOceanEvidenceIdentity {
             if (!hash.equals(sources.get(relative))) throw new IllegalStateException("Runtime QA resource differs from scoped source; process QA resources before launch: " + name);
             runtimeResources.put(relative, hash);
         }
-        return Map.of("scope", "Executed early ocean entry point, route, recording, frame/stage profiling, window diagnostics, Voxy startup probe and registered QA mixins; unrelated component fixtures excluded; QA metadata version excluded",
+        return Map.of("scope", "Executed early ocean entry point, route, recording, frame/stage profiling, deterministic benchmark scene reset/live boundaries, window diagnostics, Voxy startup probe and registered QA mixins; unrelated component fixtures excluded; QA metadata version excluded",
                 "sourceSha256", treeSha256(sources), "classSha256", treeSha256(classes),
                 "sourceFiles", sources, "classFiles", classes,
                 "runtimeResources", runtimeResources,

@@ -239,6 +239,17 @@ java {
 test { useJUnitPlatform() }
 sourceSets.test.compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+// CPU-only replay/identity checks against the real compiled QA and production runtime.
+// This entry point never starts Minecraft or creates a native graphics context.
+tasks.register('benchmarkResetRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify deterministic benchmark scene reset and live tick boundaries on compiled runtime classes.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.BenchmarkSceneResetRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
 tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps = false
     reproducibleFileOrder = true

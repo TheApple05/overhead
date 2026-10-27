@@ -333,6 +333,7 @@ public final class LivingOceanVisualFixture {
         report.put("repeatsPerView", repeats); report.put("uncappedRequested", uncapped);
         report.put("footageOnly", footageOnly); report.put("allocationOnly", allocationOnly);
         report.put("timingOnly", timingOnly);
+        if (timingOnly || allocationOnly) report.put("sourceSceneWarmupMode", BenchmarkSceneReset.MODE);
         report.put("settings", DEFAULTS); report.put("expandedSettings", ExpandedSettings.defaults());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Driver driver = driverRef.get();
@@ -382,12 +383,24 @@ public final class LivingOceanVisualFixture {
                 var restored = context.computeOnClient(NativeWindowDiagnostics::restore);
                 context.waitTicks(10);
                 Driver driver = new Driver(integrated, route, underwater);
-                driver.integrated = true; driver.collectProjected = false; driverRef.set(driver);
-                context.waitTicks(SETTLE_TICKS); driver.failureCheck();
-                var start = context.computeOnClient(client -> {
-                    driver.measuring = true; driver.moving = true; NativeFrameProfiler.begin(100_000);
-                    return NativeWindowDiagnostics.read(client);
-                });
+                driver.integrated = true; driver.collectProjected = false;
+                Map<String, Object> start;
+                if (timingOnly) {
+                    context.runOnClient(client -> {
+                        NativeFrameProfiler.prepare(100_000);
+                        driver.armBenchmark(NativeFrameProfiler::startPrepared, NativeFrameProfiler::stopCollection);
+                        driverRef.set(driver);
+                    });
+                    context.waitFor(client -> driver.benchmarkStarted || driver.failure != null, 2_400); driver.failureCheck();
+                    start = driver.benchmarkWindowStart;
+                } else {
+                    driverRef.set(driver);
+                    context.waitTicks(SETTLE_TICKS); driver.failureCheck();
+                    start = context.computeOnClient(client -> {
+                        driver.measuring = true; driver.moving = true; NativeFrameProfiler.begin(100_000);
+                        return NativeWindowDiagnostics.read(client);
+                    });
+                }
                 writeEarlyProgress(output, report, name, "timing");
                 context.waitFor(client -> driver.finished || driver.failure != null, 2_400); driver.failureCheck();
                 context.runOnClient(client -> { driver.moving = false; driver.measuring = false; });
@@ -395,7 +408,8 @@ public final class LivingOceanVisualFixture {
                 phase.put("effectsEnabled", enabled);
                 phase.put("nativeWorldTiming", context.computeOnClient(client -> NativeFrameProfiler.result()));
                 phase.put("windowRestore", restored); phase.put("windowAtStart", start);
-                var end = context.computeOnClient(NativeWindowDiagnostics::read); phase.put("windowAtEnd", end);
+                var end = timingOnly ? driver.benchmarkWindowEnd : context.computeOnClient(NativeWindowDiagnostics::read);
+                phase.put("windowAtEnd", end);
                 phase.put("performanceValid", performanceWindowValid(start) && performanceWindowValid(end)
                         && (!uncapped || !Boolean.TRUE.equals(start.get("vsync"))
                         && ((Number) start.get("configuredFpsLimit")).intValue() == 260));
@@ -493,8 +507,7 @@ public final class LivingOceanVisualFixture {
         teleport(world, route, 0, true); context.waitTicks(6);
         world.getConnection().waitForChunksRender(false);
         Driver driver = new Driver(integrated, route, true);
-        driver.integrated = true; driver.collectProjected = false; driverRef.set(driver);
-        context.waitTicks(SETTLE_TICKS); driver.failureCheck();
+        driver.integrated = true; driver.collectProjected = false;
         context.runOnClient(client -> SimulationStageProfiler.prepare());
         Path destination = output.resolve("allocation-underwater.jfr");
         try (Recording recording = new Recording()) {
@@ -504,14 +517,20 @@ public final class LivingOceanVisualFixture {
             recording.enable("jdk.ExecutionSample").withStackTrace().withPeriod(Duration.ofMillis(10));
             recording.start();
             context.runOnClient(client -> {
-                SimulationStageProfiler.start(); driver.measuring = true; driver.moving = true;
+                driver.armBenchmark(SimulationStageProfiler::start, () -> {
+                    SimulationStageProfiler.stop();
+                    recording.stop(); // After the exact last stage tick, before Driver publishes finished.
+                });
+                driverRef.set(driver);
             });
+            context.waitFor(client -> driver.benchmarkStarted || driver.failure != null, 2_400); driver.failureCheck();
             writeEarlyProgress(output, report, "allocation-only-underwater", "jfr_diagnostic_no_timing_or_video");
             context.waitFor(client -> driver.finished || driver.failure != null, 2_400); driver.failureCheck();
             context.runOnClient(client -> {
                 driver.measuring = false; driver.moving = false; SimulationStageProfiler.stop();
             });
-            recording.stop(); recording.dump(destination);
+            require(recording.getState() == jdk.jfr.RecordingState.STOPPED, "Diagnostic recording did not stop at the live route boundary");
+            recording.dump(destination);
         }
         driverRef.set(null);
         var traversal = driver.report("allocation-only-underwater"); traversal.remove("simulationCpu");
@@ -519,7 +538,10 @@ public final class LivingOceanVisualFixture {
         report.put("simulationStages", context.computeOnClient(client -> SimulationStageProfiler.result()));
         report.put("diagnosticRecording", Map.of("file", destination.toString(),
                 "events", List.of("jdk.ObjectAllocationSample 200/s with stack traces", "jdk.ExecutionSample 10ms with stack traces"),
-                "scope", "Separate warmed natural underwater route; native timing profiler, projected-face sampling, framebuffer readback and video disabled. Weighted allocation and CPU stack attribution only; no benchmark or video acceptance."));
+                "scope", "Recording resources start before reset/warmup. Analyze global JFR samples only within allocationRoute.benchmarkControls.start/end UTC boundaries; simulation-stage collection is exactly the640 live route ticks. No native timing, projected-face sampling, readback, video or performance acceptance.",
+                "routeIntervalUtc", Map.of("start", driver.benchmarkStartState.get("recordedUtc"),
+                        "end", driver.benchmarkEndState.get("recordedUtc")), "containsResetAndWarmupOutsideRouteInterval", true,
+                "recordingStoppedInDriverEndCallback", true));
         report.put("timingStatus", "not_collected_separate_jfr_diagnostic");
         report.put("videoStatus", "not_collected_separate_jfr_diagnostic");
         report.put("status", "allocation_and_cpu_diagnostic_completed_no_performance_acceptance");
@@ -638,10 +660,34 @@ public final class LivingOceanVisualFixture {
         double distance;
         int tick, recordingTick, peakReads, peakQuads, peakSharedReads, peakSharedQuads;
         NativeGameplayRecorder recorder;
+        BenchmarkSceneReset.TickBoundary benchmarkBoundary;
+        BenchmarkSceneReset.Session benchmarkSession;
+        Runnable benchmarkStart, benchmarkStop;
+        volatile boolean benchmarkStarted;
+        Map<String, Object> benchmarkStartState, benchmarkEndState, benchmarkWindowStart, benchmarkWindowEnd;
         Driver(SwarmBridge bridge, Route route, boolean underwater) { this.bridge = bridge; this.route = route; this.underwater = underwater; }
+        void armBenchmark(Runnable start, Runnable stop) {
+            require(benchmarkBoundary == null && !moving && !measuring && recorder == null && integrated && !collectProjected,
+                    "Controlled benchmark arm is not a fresh timing/allocation driver");
+            benchmarkBoundary = new BenchmarkSceneReset.TickBoundary(); benchmarkStart = start; benchmarkStop = stop;
+        }
         void step(Minecraft client, AtomicReference<List<AmbientQuad>> renderData) {
             if (failure != null || client.level == null || client.player == null) return;
             try {
+                if (benchmarkBoundary != null) {
+                    var boundary = benchmarkBoundary.liveTick();
+                    if (boundary == BenchmarkSceneReset.TickBoundary.Step.DONE) return;
+                    if (boundary == BenchmarkSceneReset.TickBoundary.Step.RESET) {
+                        benchmarkSession = BenchmarkSceneReset.resetClient(); return;
+                    }
+                    if (boundary == BenchmarkSceneReset.TickBoundary.Step.WARMUP) return;
+                    if (boundary == BenchmarkSceneReset.TickBoundary.Step.START) {
+                        benchmarkStartState = benchmarkSession.checkpoint(BenchmarkSceneReset.WARMUP_TICKS);
+                        benchmarkWindowStart = NativeWindowDiagnostics.read(client);
+                        benchmarkStart.run(); measuring = true; moving = true; benchmarkStarted = true;
+                        return;
+                    }
+                }
                 if (moving) {
                     distance = Math.min(route.length, distance + SPEED);
                     Vec3d p = route.at(distance, underwater);
@@ -681,6 +727,7 @@ public final class LivingOceanVisualFixture {
                         sample.put("projectedQuads", count); sample.put("projectedAnimals", collectProjected ? bridge.projectedAnimals(projected) : 0);
                         sample.put("projectedEffects", collectProjected ? bridge.projectedEffects(projected) : Map.of());
                         sample.put("blockReads", bridge.reads()); sample.put("diagnostics", bridge.diagnostics());
+                        if (benchmarkSession != null) sample.put("benchmarkSceneCounts", benchmarkSession.counts());
                         samples.add(sample);
                     }
                 }
@@ -688,8 +735,22 @@ public final class LivingOceanVisualFixture {
                     recorder.capture(client, recordingTick, distance);
                     recorder.failureCheck();
                 }
-                if (moving && distance >= route.length) finished = true;
-            } catch (Throwable error) { failure = error; }
+                if (moving && distance >= route.length) {
+                    if (benchmarkBoundary != null) {
+                        require(tick == BenchmarkSceneReset.ROUTE_TICKS, "Controlled route did not finish at640 live ticks");
+                        benchmarkEndState = benchmarkSession.checkpoint(BenchmarkSceneReset.WARMUP_TICKS + BenchmarkSceneReset.ROUTE_TICKS);
+                        benchmarkStop.run(); moving = false; measuring = false;
+                        benchmarkBoundary.finish(); benchmarkWindowEnd = NativeWindowDiagnostics.read(client);
+                    }
+                    finished = true;
+                }
+            } catch (Throwable error) {
+                if (benchmarkBoundary != null) {
+                    moving = false; measuring = false;
+                    if (benchmarkStarted && !finished) try { benchmarkStop.run(); } catch (Throwable cleanup) { error.addSuppressed(cleanup); }
+                }
+                failure = error;
+            }
         }
         void failureCheck() { if (failure != null) throw new RuntimeException("Living ocean live-tick driver failed", failure); }
         Map<String, Object> report(String name) {
@@ -710,6 +771,9 @@ public final class LivingOceanVisualFixture {
             result.put("projectedQuadDistribution", distribution(quads)); result.put("projectedAnimalDistribution", distribution(animals));
             result.put("simulationCpu", timing(simulationNanos)); result.put("peakBlockReads", peakReads); result.put("peakQuads", peakQuads);
             result.put("samples", samples);
+            if (benchmarkBoundary != null) result.put("benchmarkControls", Map.of("identity", benchmarkBoundary.identity(),
+                    "reset", benchmarkSession.reset, "start", benchmarkStartState, "end", benchmarkEndState,
+                    "scope", "Only Overhead simulation RNG/clocks reset in place. Natural live ticks and loaded-world validation retained; no world seed access, forced actors or footage changes. Minecraft/chunk/particle nondeterminism is not claimed controlled."));
             result.put("projectedSampling", collectProjected);
             if (!collectProjected) {
                 result.remove("effectCoverageFraction"); result.remove("animalCoverageFraction");

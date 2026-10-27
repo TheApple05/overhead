@@ -6,6 +6,7 @@ Inputs are early-ocean-report.json files from separate exact-release processes. 
 import argparse
 import hashlib
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -45,6 +46,50 @@ COMPARISON_MOD_EXCLUSIONS = {'overhead', 'overhead-qa'}
 ORIGIN_IDENTITY_FIELDS = ('kind', 'archiveSha256', 'directorySha256', 'inaccessibleOrigins',
                           'readFailureTypes', 'coverage')
 HARNESS_IDENTITY_FIELDS = ('scope', 'sourceSha256', 'classSha256', 'sourceFiles', 'classFiles', 'runtimeResources')
+BENCHMARK_SCENE_MODE = 'constructor-seeded-in-place-real-ticks-v1'
+BENCHMARK_COUNT_KEYS = {'birds', 'trails', 'aircraft', 'meteors', 'rainbows', 'auroras', 'cloudCells',
+                        'cloudQuads', 'environmentQuads', 'oceanQuads', 'oceanAnimals', 'bookQuads'}
+
+
+def benchmark_scene_controls(report):
+    mode = report.get('sourceSceneWarmupMode')
+    if mode is None:
+        if any('benchmarkControls' in phase for phase in report['timingPasses']):
+            raise ValueError('Benchmark scene controls lack an explicit source warmup mode')
+        return None
+    if mode != BENCHMARK_SCENE_MODE or not report.get('timingOnly'):
+        raise ValueError('Unsupported benchmark scene warmup mode')
+    result = {}
+    expected = {'mode': mode, 'sceneSeed': 0x4f76657268656164, 'environmentSeed': 0x4f76657268656164,
+                'warmupTicks': 140, 'routeTicks': 640, 'startCallbacks': 1, 'stopCallbacks': 1}
+    def counts(value):
+        if set(value) != BENCHMARK_COUNT_KEYS or any(type(v) is not int or v < 0 for v in value.values()):
+            raise ValueError('Incomplete benchmark population/cloud count evidence')
+        return value
+    for phase in report['timingPasses']:
+        if phase.get('clientTicks') != 640 or phase.get('routeDistanceBlocks') != 512:
+            raise ValueError('Benchmark phase contains an incomplete route or extra live ticks')
+        control = phase.get('benchmarkControls', {})
+        if control.get('identity') != expected:
+            raise ValueError('Benchmark scene seed, live ticks or callback balance differs')
+        key = phase.get('name')
+        if not key or key in result:
+            raise ValueError('Benchmark phases need unique names')
+        state = {'identity': expected, 'view': phase['view'], 'effectsEnabled': phase['effectsEnabled']}
+        for label, age in (('reset', 0), ('start', 140), ('end', 780)):
+            point = control.get(label, {})
+            time = point.get('sceneTimeSeconds', -1)
+            if (point.get('ageTicks') != age or point.get('environmentTicks') != age
+                    or not isinstance(time, (float, int)) or not math.isfinite(time) or abs(time - age * .05) > 1e-8):
+                raise ValueError('Benchmark scene clock differs from its exact live tick boundary')
+            state[label] = {k: point[k] for k in ('ageTicks', 'environmentTicks', 'sceneTimeSeconds')}
+            state[label]['counts'] = counts(point.get('counts', {}))
+        samples = phase.get('samples', [])
+        if len(samples) != 160 or [s.get('tick') for s in samples] != list(range(4, 641, 4)):
+            raise ValueError('Benchmark count samples do not cover640 contiguous live route ticks')
+        state['sampleCounts'] = [counts(s.get('benchmarkSceneCounts', {})) for s in samples]
+        result[key] = state
+    return result
 
 
 def complete_identity(report):
@@ -103,6 +148,9 @@ def compare(before, after):
         raise ValueError('Native graphics device/driver/backend identity differs')
     if before['runtimeIdentity']['evidenceJarSha256'] == after['runtimeIdentity']['evidenceJarSha256']:
         raise ValueError('Before and after identify the same release; this is not a candidate comparison')
+    before_scene, after_scene = benchmark_scene_controls(before), benchmark_scene_controls(after)
+    if before_scene != after_scene:
+        raise ValueError('Benchmark scene controls or population/cloud count sequence differ; pure-optimization comparison requires matching content')
     metrics = {
         'fullSimulationP95Ms': ('simulationCpu', 'p95Ms'),
         'geometryExtractionMeanMs': ('nativeWorldTiming', 'allWorldFrameGeometry', 'cpu', 'meanMs'),
@@ -122,6 +170,9 @@ def compare(before, after):
         'dependencyVersions': dependencies,
         'dependencyOrigins': before_origins,
         'qaHarness': {key: before_harness[key] for key in ('scope', 'sourceSha256', 'classSha256', 'runtimeResources')},
+        'sourceSceneWarmupMode': BENCHMARK_SCENE_MODE if before_scene is not None else 'legacy_uncontrolled_ambient_rng_and_age',
+        'benchmarkSceneControls': {'matched': True, 'phases': before_scene} if before_scene is not None else {
+            'matched': False, 'scope': 'Historical preliminary reports did not control ambient RNG or phase age; not retroactively certified'},
         'scope': 'Median repeated-pass summaries on the same route and runtime. Candidate minus effects-off controls estimates incremental GPU cost; percentile subtraction is not a measured distribution of per-frame incremental GPU cost. This early milestone does not certify the full compatibility/performance release gates.',
         'views': {},
         'coverageBefore': before.get('coverageAcceptance', {'status': 'not_collected_timing_only'}),

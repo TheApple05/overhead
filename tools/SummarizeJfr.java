@@ -2,7 +2,8 @@
  * Local-only JDK 25 profiling helper; no external dependencies or production hooks.
  * Compile: javac -d <private-tool-directory> tools/SummarizeJfr.java
  * Run: java -cp <private-tool-directory> SummarizeJfr --input <local.jfr> --output <new-local.json>
- * Optional suffix: --focus-method dev.overhead.cloud.CloudLayers.publish
+ * Optional suffixes: --focus-method dev.overhead.cloud.CloudLayers.publish
+ *                   --start-utc <inclusive-ISO-Instant> --end-utc <exclusive-ISO-Instant>
  * The output parent must already exist. Existing reports are never replaced.
  */
 import jdk.jfr.consumer.RecordedClass;
@@ -47,18 +48,24 @@ public final class SummarizeJfr {
                 System.out.println("JFR summarizer self-test passed; no recording was read or Java client started.");
                 return;
             }
-            if ((args.length != 4 && args.length != 6) || !args[0].equals("--input") || !args[2].equals("--output"))
-                throw new Rejected("Use --input <local.jfr> --output <new-local.json> [--focus-method <dev.overhead class.method>].");
-            String focus = "";
-            if (args.length == 6) {
-                if (!args[4].equals("--focus-method") || !args[5].startsWith(PREFIX)
-                        || !args[5].matches("[A-Za-z0-9_.$<>]+") || args[5].length() > MAX_NAME)
-                    throw new Rejected("Focus must be one explicit dev.overhead class.method name.");
-                focus = args[5];
+            if (args.length < 4 || args.length > 10 || args.length % 2 != 0
+                    || !args[0].equals("--input") || !args[2].equals("--output"))
+                throw new Rejected("Use --input <local.jfr> --output <new-local.json> with optional focus and paired UTC bounds.");
+            Map<String, String> options = new HashMap<>();
+            for (int i = 4; i < args.length; i += 2) {
+                if (!List.of("--focus-method", "--start-utc", "--end-utc").contains(args[i])
+                        || options.putIfAbsent(args[i], args[i + 1]) != null)
+                    throw new Rejected("Optional arguments must be recognized unique pairs.");
             }
+            String focus = options.getOrDefault("--focus-method", "");
+            if (options.containsKey("--focus-method")) {
+                if (!focus.startsWith(PREFIX) || !focus.matches("[A-Za-z0-9_.$<>]+") || focus.length() > MAX_NAME)
+                    throw new Rejected("Focus must be one explicit dev.overhead class.method name.");
+            }
+            Window window = Window.parse(options.get("--start-utc"), options.get("--end-utc"));
             Path input = checkedInput(Path.of(args[1]));
             Path output = checkedOutput(Path.of(args[3]));
-            Summary summary = summarize(input, focus);
+            Summary summary = summarize(input, focus, window);
             writeNewReport(output, summary.json());
             System.out.println("Streaming JFR diagnostic summary written; sample weights are not benchmark acceptance.");
         } catch (Rejected error) {
@@ -101,8 +108,25 @@ public final class SummarizeJfr {
         }
     }
 
-    private static Summary summarize(Path input, String focus) throws IOException {
-        Summary summary = new Summary(focus);
+    private record Window(Instant start, Instant end) {
+        static Window parse(String start, String end) {
+            if (start == null && end == null) return new Window(null, null);
+            if (start == null || end == null) throw new Rejected("UTC bounds must be supplied together.");
+            try {
+                Instant from = Instant.parse(start), to = Instant.parse(end);
+                if (!from.isBefore(to)) throw new Rejected("UTC bounds must describe a positive half-open interval.");
+                Duration.between(from, to).toNanos();
+                return new Window(from, to);
+            } catch (java.time.format.DateTimeParseException | ArithmeticException invalid) {
+                throw new Rejected("UTC bounds must be ISO Instants with a representable duration.");
+            }
+        }
+        boolean contains(Instant time) { return start == null || !time.isBefore(start) && time.isBefore(end); }
+        long durationNanos() { return start == null ? 0 : Duration.between(start, end).toNanos(); }
+    }
+
+    private static Summary summarize(Path input, String focus, Window window) throws IOException {
+        Summary summary = new Summary(focus, window);
         try (RecordingFile recording = new RecordingFile(input)) {
             while (recording.hasMoreEvents()) {
                 RecordedEvent event = recording.readEvent();
@@ -112,6 +136,7 @@ public final class SummarizeJfr {
                 boolean execution = type.equals("jdk.ExecutionSample");
                 boolean nativeSample = type.equals("jdk.NativeMethodSample");
                 if (!allocation && !execution && !nativeSample) continue;
+                if (!window.contains(event.getStartTime())) { summary.sampleEventsOutsideWindow++; continue; }
                 long weight = allocation ? event.getLong("weight") : 1;
                 if (weight < 0) throw new Rejected("A sampled allocation weight is invalid.");
                 if (allocation) {
@@ -237,21 +262,27 @@ public final class SummarizeJfr {
 
     private static final class Summary {
         final String focus;
+        final Window window;
         long totalEvents, allocationEvents, executionEvents, nativeMethodEvents;
+        long sampleEventsOutsideWindow;
         long allocationWeight, overheadAllocationEvents, overheadAllocationWeight, overheadCpuEvents;
         long eventsWithoutStacks, truncatedStacks, analysisCappedStacks;
         Instant first, last;
         final Top allocationLowest = new Top(AGGREGATE_CAPACITY), allocationInclusive = new Top(AGGREGATE_CAPACITY);
         final Top cpuLowest = new Top(AGGREGATE_CAPACITY), cpuInclusive = new Top(AGGREGATE_CAPACITY);
-        Summary(String focus) { this.focus = focus; }
+        Summary(String focus, Window window) { this.focus = focus; this.window = window; }
         void time(Instant value) {
             if (first == null || value.isBefore(first)) first = value;
             if (last == null || value.isAfter(last)) last = value;
         }
         String json() {
             StringBuilder out = new StringBuilder(32768);
-            out.append("{\"schemaVersion\":1,\"status\":\"local_streaming_jfr_diagnostic_not_benchmark\",")
+            out.append("{\"schemaVersion\":2,\"status\":\"local_streaming_jfr_diagnostic_not_benchmark\",")
                     .append("\"focusMethod\":"); string(out, focus);
+            out.append(",\"analysisWindow\":{\"bounded\":").append(window.start != null)
+                    .append(",\"durationNanos\":").append(window.durationNanos())
+                    .append(",\"sampleEventsExcluded\":").append(sampleEventsOutsideWindow)
+                    .append(",\"semantics\":\"sample start times in [start,end); absolute bounds remain private\"}");
             out.append(",\"topLimit\":").append(TOP).append(",\"maximumAnalyzedFramesPerEvent\":").append(MAX_FRAMES)
                     .append(",\"maximumClassOrMethodNameCharacters\":").append(MAX_NAME)
                     .append(",\"sampledEventSpanNanos\":").append(first == null ? 0 : Duration.between(first, last).toNanos())
@@ -277,7 +308,8 @@ public final class SummarizeJfr {
                     "Lowest means the first observed dev.overhead frame from stack top; it is not an exclusive wall-time attribution.",
                     "Inclusive method aggregates overlap and must not be added together. Repeated same-name frames count once per event; overload descriptors are intentionally merged.",
                     "Only sampled stacks containing dev.overhead frames enter Overhead aggregates; truncated or unavailable stacks may omit real callers.",
-                    "When focusMethod is nonempty, only stacks containing that exact observed method enter the selected Overhead aggregates; global input event counters remain unfiltered.",
+                    "Paired UTC bounds filter all sample aggregates to the half-open interval. totalEventsRead still counts every event in the file; allocation weights are sampled estimates even in a bounded window.",
+                    "When focusMethod is nonempty, only stacks containing that exact observed method enter the selected Overhead aggregates; interval-scoped input sample counters remain unfiltered by method.",
                     "Each table retains at most4096 weighted Space-Saving counters. Without evictions aggregates are exact sums of observed sample weights; after evictions the interval from upper bound minus error to upper bound encloses the tracked sampled weight.",
                     "Observed events since admission are lower-bound counts after an eviction; inspect aggregationExact and evictions before interpretation.",
                     "Top40 tables are partial rankings, not a complete call graph. Hidden VM suffixes are normalized and names over512 characters truncated.",
@@ -308,6 +340,19 @@ public final class SummarizeJfr {
     }
 
     private static void selfTest() {
+        Window unrestricted = Window.parse(null, null);
+        Instant start = Instant.parse("2020-01-01T00:00:00Z"), end = start.plusNanos(32);
+        Window boundedWindow = Window.parse(start.toString(), end.toString());
+        if (!unrestricted.contains(Instant.MIN) || !unrestricted.contains(Instant.MAX)
+                || boundedWindow.contains(start.minusNanos(1)) || !boundedWindow.contains(start)
+                || !boundedWindow.contains(end.minusNanos(1)) || boundedWindow.contains(end)
+                || boundedWindow.durationNanos() != 32) throw new IllegalStateException("Analysis-window boundaries failed");
+        for (String[] invalid : new String[][]{{start.toString(), null}, {null, end.toString()},
+                {start.toString(), start.toString()}, {end.toString(), start.toString()}, {"invalid", end.toString()},
+                {Instant.MIN.toString(), Instant.MAX.toString()}}) {
+            try { Window.parse(invalid[0], invalid[1]); throw new IllegalStateException("Invalid analysis-window accepted"); }
+            catch (Rejected expected) { }
+        }
         Top exact = new Top(4);
         Site a = new Site("dev.overhead.A.one", "float[]"), b = new Site("dev.overhead.B.two", "int[]");
         exact.add(a, 20); exact.add(b, 7); exact.add(a, 5);
