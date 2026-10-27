@@ -1,0 +1,193 @@
+{
+  "status": "single_candidate_narrow_still_gate_pass_not_matched_comparison",
+  "productionCommit": "a07d992205709b36ada261ff10b16fc2c9e1f1e2",
+  "jarSha256": "fa4892fd43336a0c38185e8f33928111144c10925e7aa85bd8785b6db949d69f",
+  "jarSizeBytes": 695351,
+  "javaTestsAtBuild": 254,
+  "qaSourceSha256": "2828da8210136eaec28027036fa6a6c2d3f3b0a36c69aa2019a2cbf16bdffc6d",
+  "reportSha256": "6efd94cf98df5e6b94c169222abcb6cddc861ccbb85324c15b747fd130926ac9",
+  "clearSamples": 13,
+  "ambiguousSamples": 3,
+  "absentSamples": 0,
+  "recognizableFraction": 0.8125,
+  "method": "All16 predetermined original underwater PNGs viewed at original detail. Four borderline frames independently reviewed. No crops, scaling, image edits or montages.",
+  "criterion": "Identifiable fish body with distinct tail, or jelly bell and hanging tentacles. Generic diamonds, tiny uncertain points and cropped-only fragments do not qualify.",
+  "samples": [
+    {
+      "frame": 10,
+      "sha256": "2050a6e1a3c81a8ebce6c5a21af96853808b062542cf83da0ab07ce2fccc412f",
+      "decision": "clear",
+      "reason": "Complete small purple/cyan horizontal fish body with separable tail; independently checked at original detail."
+    },
+    {
+      "frame": 30,
+      "sha256": "ed18ad2852b7d5c92c782b10cd239886cba2243080e9ca916bb48e1c4d116091",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 50,
+      "sha256": "932d516505f1beb9b532eab0765fc937213c7aec3a656d2a45246a05deb00608",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 70,
+      "sha256": "11e68b0b3cf6aa9fb033e1a59a88547f06b8d9bcd23cc088102bba10334801b0",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 90,
+      "sha256": "ccb8aa2cde41502d7f2ddee1f7e47c200e6170511161ac78c76af07c00b3e8e8",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 110,
+      "sha256": "c3e7432ffd79adf05b2900f37af61847e58d1a2aa1b614ccafd151f9d2fd146b",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 130,
+      "sha256": "ddba14736b601f2f50c80f746552fc35e32dc6955a5e3a033a00b97e7ab37895",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 150,
+      "sha256": "875b75b30a13bc78771bb27f23db0c818a05797d7fa87e9198edb777a608ec09",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 170,
+      "sha256": "f3508dd91f0c0bdc8c9027e326871006827bd9405840195389de34bd7b48088c",
+      "decision": "ambiguous",
+      "reason": "Nearest animals clipped at image edges; remaining silhouettes lack clear anatomy."
+    },
+    {
+      "frame": 190,
+      "sha256": "aafc2359a55336c9856790ec1f7dabb7c397fd215ee28c96a46e7b58767509e4",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 210,
+      "sha256": "285501d25d6ac10ed8082db32f229759e11b5f5363e755bd74c7cc8904aa3eef",
+      "decision": "ambiguous",
+      "reason": "Rhombi and thin appendages remain ambiguous diamond forms."
+    },
+    {
+      "frame": 230,
+      "sha256": "e5706d5f802889c036b1e4720ab99636734afd7e9a7e04d5e72153da74c98894",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 250,
+      "sha256": "b293ceebd9d092c21638a7062245567e0f0e00af4c47c4f1fb1f34fb8acc6e46",
+      "decision": "ambiguous",
+      "reason": "Nearest fish cropped at right edge; distant silhouettes too small or faint."
+    },
+    {
+      "frame": 270,
+      "sha256": "7320c31ce01182f762a929cc0f29b72f1d711fc4e481b16adb5758b2fbcf364b",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 290,
+      "sha256": "242fa1202df7eef53987209296059374a034eae36d2bc8ac356a81741888005c",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    },
+    {
+      "frame": 310,
+      "sha256": "39d3db43eb1b48a5c6fdb913dd3a9a5a267ab0a92571ad7324fc3fa48d2dce38",
+      "decision": "clear",
+      "reason": "Recognizable fish body/tail or jelly bell with hanging tentacles visible."
+    }
+  ],
+  "coverage": [
+    {
+      "view": "surface",
+      "clientTicks": 640,
+      "routeDistanceBlocks": 512.0,
+      "effectCoverageFraction": 1.0,
+      "animalCoverageFraction": 1.0,
+      "longestEmptyGapSeconds": 0.0,
+      "projectedQuadDistribution": {
+        "maximum": 781,
+        "median": 571,
+        "minimum": 365,
+        "p10": 430
+      },
+      "projectedAnimalDistribution": {
+        "maximum": 21,
+        "median": 14,
+        "minimum": 3,
+        "p10": 7
+      },
+      "peakBlockReads": 512,
+      "peakQuads": 1956
+    },
+    {
+      "view": "underwater",
+      "clientTicks": 640,
+      "routeDistanceBlocks": 512.0,
+      "effectCoverageFraction": 1.0,
+      "animalCoverageFraction": 1.0,
+      "longestEmptyGapSeconds": 0.0,
+      "projectedQuadDistribution": {
+        "maximum": 734,
+        "median": 497,
+        "minimum": 290,
+        "p10": 381
+      },
+      "projectedAnimalDistribution": {
+        "maximum": 21,
+        "median": 11,
+        "minimum": 2,
+        "p10": 6
+      },
+      "peakBlockReads": 512,
+      "peakQuads": 1967
+    }
+  ],
+  "videos": [
+    {
+      "view": "surface",
+      "artifact": "early-native-surface.mp4",
+      "sha256": "8612bbf9f0f285beffb3745dc2c42cad00240a63b40c2fb5e23664bc7e844f64",
+      "sizeBytes": 17431136,
+      "frames": 320,
+      "durationSeconds": 31.9093464,
+      "maximumFrameGapSeconds": 0.1115156000000006,
+      "firstRouteDistance": 1.6,
+      "lastRouteDistance": 512.0
+    },
+    {
+      "view": "underwater",
+      "artifact": "early-native-underwater.mp4",
+      "sha256": "b264f35bad49e43efbc3affc590b7401ad89d38ae3b17cf4476b16e19e2d3ed2",
+      "sizeBytes": 14855317,
+      "frames": 320,
+      "durationSeconds": 31.9013468,
+      "maximumFrameGapSeconds": 0.10825020000000052,
+      "firstRouteDistance": 1.6,
+      "lastRouteDistance": 512.0
+    }
+  ],
+  "cleanExit": true,
+  "forcedTermination": false,
+  "elapsedSeconds": 123.094,
+  "metadata": {
+    "pngsStructurallyChecked": 32,
+    "mp4sChecked": 2,
+    "allInputsUnchanged": true,
+    "expectedEncoderMetadataSeparatelyApproved": true
+  },
+  "scope": "Native OpenGL without shaders/LOD; one candidate capture only. No new baseline recognition percentage, before/after improvement, performance, continuous motion, distant occlusion or compatibility certification. Light-pixel controls remain pending."
+}

@@ -1,0 +1,344 @@
+{
+  "status": "controlled_native_allocation_diagnostic_valid_no_performance_acceptance",
+  "productionJarSha256": "5e0001aeca5d067fea6a1a1f0e76e2365d923f4fb4397cb31b682dbaf697772b",
+  "qaSourceSha256": "2828da8210136eaec28027036fa6a6c2d3f3b0a36c69aa2019a2cbf16bdffc6d",
+  "qaClassSha256": "e92a37a21153d91bcc8cd5c2fd50f8a217c8e1f2102f9792e72aa6ef678c0290",
+  "reportSha256": "2a1e4ec658ee620e4c64e1cca34bad3d25fd74c7c2ae373455e50ef11d509255",
+  "cleanExit": true,
+  "forcedTermination": false,
+  "fixedControls": {
+    "routeTicks": 640,
+    "stopCallbacks": 1,
+    "mode": "constructor-seeded-in-place-real-ticks-v1",
+    "startCallbacks": 1,
+    "environmentSeed": 5725875518300316004,
+    "warmupTicks": 140,
+    "sceneSeed": 5725875518300316004
+  },
+  "clocks": {
+    "reset": {
+      "ageTicks": 0,
+      "sceneTimeSeconds": 0.0,
+      "environmentTicks": 0,
+      "counts": {
+        "trails": 0,
+        "cloudQuads": 0,
+        "environmentQuads": 0,
+        "auroras": 0,
+        "oceanAnimals": 0,
+        "birds": 0,
+        "bookQuads": 0,
+        "cloudCells": 0,
+        "rainbows": 0,
+        "aircraft": 0,
+        "meteors": 0,
+        "oceanQuads": 0
+      }
+    },
+    "start": {
+      "ageTicks": 140,
+      "sceneTimeSeconds": 6.999999999999983,
+      "environmentTicks": 140,
+      "counts": {
+        "trails": 0,
+        "cloudQuads": 1390,
+        "environmentQuads": 1888,
+        "auroras": 0,
+        "oceanAnimals": 56,
+        "birds": 0,
+        "bookQuads": 0,
+        "cloudCells": 569,
+        "rainbows": 0,
+        "aircraft": 0,
+        "meteors": 0,
+        "oceanQuads": 1827
+      }
+    },
+    "end": {
+      "ageTicks": 780,
+      "sceneTimeSeconds": 38.99999999999992,
+      "environmentTicks": 780,
+      "counts": {
+        "trails": 0,
+        "cloudQuads": 1374,
+        "environmentQuads": 1865,
+        "auroras": 0,
+        "oceanAnimals": 56,
+        "birds": 0,
+        "bookQuads": 0,
+        "cloudCells": 577,
+        "rainbows": 0,
+        "aircraft": 0,
+        "meteors": 0,
+        "oceanQuads": 1716
+      }
+    }
+  },
+  "route": {
+    "measuredClientTicks": 640,
+    "distanceBlocks": 512.0,
+    "countSamples": 160,
+    "contiguousFourTickSamples4Through640": true,
+    "peakOceanQuads": 1945,
+    "peakOceanBlockReads": 512
+  },
+  "populationAndQuadCountsAcrossRoute": {
+    "aircraft": {
+      "minimum": 0,
+      "median": 0,
+      "p95": 0,
+      "maximum": 0
+    },
+    "auroras": {
+      "minimum": 0,
+      "median": 0,
+      "p95": 0,
+      "maximum": 0
+    },
+    "birds": {
+      "minimum": 0,
+      "median": 0,
+      "p95": 0,
+      "maximum": 0
+    },
+    "bookQuads": {
+      "minimum": 0,
+      "median": 0,
+      "p95": 0,
+      "maximum": 0
+    },
+    "cloudCells": {
+      "minimum": 431,
+      "median": 543,
+      "p95": 619,
+      "maximum": 627
+    },
+    "cloudQuads": {
+      "minimum": 1064,
+      "median": 1334,
+      "p95": 1486,
+      "maximum": 1500
+    },
+    "environmentQuads": {
+      "minimum": 1822,
+      "median": 1978,
+      "p95": 2052,
+      "maximum": 2086
+    },
+    "meteors": {
+      "minimum": 0,
+      "median": 0,
+      "p95": 0,
+      "maximum": 0
+    },
+    "oceanAnimals": {
+      "minimum": 56,
+      "median": 56,
+      "p95": 56,
+      "maximum": 56
+    },
+    "oceanQuads": {
+      "minimum": 1671,
+      "median": 1831,
+      "p95": 1902,
+      "maximum": 1931
+    },
+    "rainbows": {
+      "minimum": 0,
+      "median": 0,
+      "p95": 0,
+      "maximum": 0
+    },
+    "trails": {
+      "minimum": 0,
+      "median": 0,
+      "p95": 0,
+      "maximum": 0
+    }
+  },
+  "inclusiveStages": {
+    "OverheadClient.tick": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 1117104.0,
+        "p95": 1908024.0,
+        "mean": 1183846.4,
+        "max": 2089248.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 1.1507,
+        "p95": 2.0724,
+        "mean": 1.30717921875,
+        "max": 8.0428
+      }
+    },
+    "SceneManager.tick": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 928.0,
+        "p95": 928.0,
+        "mean": 925.2375,
+        "max": 1080.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 0.0159,
+        "p95": 0.0344,
+        "mean": 0.02106234375,
+        "max": 0.2769
+      }
+    },
+    "EnvironmentEffects.tick": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 933248.0,
+        "p95": 1008136.0,
+        "mean": 932279.825,
+        "max": 1061344.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 0.7082,
+        "p95": 1.0932,
+        "mean": 0.78550359375,
+        "max": 7.5042
+      }
+    },
+    "BioluminescentSwarm.tick core": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 823608.0,
+        "p95": 859664.0,
+        "mean": 818233.425,
+        "max": 882208.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 0.6125,
+        "p95": 0.9139,
+        "mean": 0.67183140625,
+        "max": 7.2743
+      }
+    },
+    "CloudLayers.tick": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 56536.0,
+        "p95": 854472.0,
+        "mean": 130625.8625,
+        "max": 973888.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 0.2463,
+        "p95": 0.9845,
+        "mean": 0.3211990625,
+        "max": 2.3629
+      }
+    },
+    "CloudLayers.publish": {
+      "allocationSamples": 54,
+      "allocatedBytes": {
+        "p50": 820568.0,
+        "p95": 893960.0,
+        "mean": 805612.0,
+        "max": 917608.0
+      },
+      "calls": 54,
+      "wallTimeMs": {
+        "p50": 0.7704,
+        "p95": 1.2874,
+        "mean": 0.8312722222222223,
+        "max": 2.1024
+      }
+    },
+    "EnchantedBookEffects.tick": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 624.0,
+        "p95": 944.0,
+        "mean": 752.15,
+        "max": 1280.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 0.0159,
+        "p95": 0.0403,
+        "mean": 0.02037875,
+        "max": 0.1346
+      }
+    },
+    "OverheadClient.publishScenery": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 118880.0,
+        "p95": 123248.0,
+        "mean": 118850.8,
+        "max": 126928.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 0.1162,
+        "p95": 0.1787,
+        "mean": 0.1250778125,
+        "max": 0.4176
+      }
+    }
+  },
+  "alignedTickRemainders": {
+    "clientOutsideNamedStages": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 416.0,
+        "p95": 416.0,
+        "mean": 412.525,
+        "max": 1872.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 0.0205,
+        "p95": 0.0532,
+        "mean": 0.03395765625,
+        "max": 5.0957
+      }
+    },
+    "environmentOutsideOcean": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 104592.0,
+        "p95": 157336.0,
+        "mean": 114046.4,
+        "max": 192320.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 0.0928,
+        "p95": 0.1714,
+        "mean": 0.1136721875,
+        "max": 6.5036
+      }
+    },
+    "cloudOutsidePublish": {
+      "allocationSamples": 640,
+      "allocatedBytes": {
+        "p50": 56472.0,
+        "p95": 131320.0,
+        "mean": 62652.35,
+        "max": 132024.0
+      },
+      "calls": 640,
+      "wallTimeMs": {
+        "p50": 0.2416,
+        "p95": 0.3271,
+        "mean": 0.25106046875,
+        "max": 0.929
+      }
+    }
+  },
+  "stageCallbacksBalanced": true,
+  "stageSpansOutsideOwnerOrNestedOrUnpaired": 0,
+  "nativeExtractionAndGpuTiming": "not_collected_allocation_only; no extraction/submission/GPU budget claim",
+  "profiledSimulationP95Above1ms": true,
+  "scope": "Single opt-in instrumented underwater diagnostic. Stage clocks/allocations include observer overhead; not five interleaved timing runs, not comparable to historical uncontrolled ambient RNG/age profiles, and not a visual or compatibility pass."
+}
