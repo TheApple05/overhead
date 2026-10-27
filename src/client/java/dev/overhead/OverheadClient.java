@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
 import dev.overhead.render.AmbientQuad;
+import dev.overhead.render.AmbientSceneSnapshot;
 
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.*;
 
@@ -47,6 +48,9 @@ public final class OverheadClient implements ClientModInitializer {
     private final CloudLayers clouds = new CloudLayers();
     private final EnchantedBookEffects books = new EnchantedBookEffects();
     private volatile List<AmbientQuad> scenery = List.of();
+    private volatile AmbientSceneSnapshot ambientSnapshot = AmbientSceneSnapshot.empty(0);
+    private final AmbientSceneSnapshot.CloudCache cloudGroups = new AmbientSceneSnapshot.CloudCache();
+    private long sceneryGeneration;
     private ClientLevel lastLevel;
     private Vec3d lastCamera;
     private long ticks, tickNanos;
@@ -58,6 +62,7 @@ public final class OverheadClient implements ClientModInitializer {
     public static EnvironmentEffects currentEnvironment() { return instance == null ? null : instance.environment; }
     public static EnchantedBookEffects currentBooks() { return instance == null ? null : instance.books; }
     public static List<AmbientQuad> currentScenery() { return instance == null ? List.of() : instance.scenery; }
+    public static AmbientSceneSnapshot currentAmbientSnapshot() { return instance == null ? null : instance.ambientSnapshot; }
     public static long lastSimulationNanos() { return instance == null ? 0 : instance.lastTickNanos; }
 
     @Override public void onInitializeClient() {
@@ -70,6 +75,7 @@ public final class OverheadClient implements ClientModInitializer {
         ArrowVisuals.initialize();
         OverheadRenderer renderer = new OverheadRenderer(scene::snapshot);
         renderer.setEnvironmentSupplier(() -> scenery);
+        renderer.setAmbientSnapshotSupplier(() -> ambientSnapshot);
         renderer.register();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> renderer.close());
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
@@ -135,9 +141,23 @@ public final class OverheadClient implements ClientModInitializer {
     }
 
     private void publishScenery() {
-        ArrayList<AmbientQuad> next = new ArrayList<>(environment.snapshot().size() + clouds.quadCount() + books.snapshot().size());
-        next.addAll(environment.snapshot()); next.addAll(clouds.snapshot()); next.addAll(books.snapshot());
-        scenery = List.copyOf(next);
+        var ocean = environment.ocean();
+        List<AmbientSceneSnapshot.Range> ranges = new ArrayList<>(ocean.visibleEffects().size() + ocean.visibleAnimals().size());
+        for (var effect : ocean.visibleEffects())
+            ranges.add(new AmbientSceneSnapshot.Range(effect.firstQuad(), effect.quadCount(), false));
+        for (var animal : ocean.visibleAnimals())
+            ranges.add(new AmbientSceneSnapshot.Range(animal.firstQuad(), animal.quadCount(), true));
+        // EnvironmentEffects reserves this exact Swarm prefix before incidental geometry.
+        var environmentBatch = AmbientSceneSnapshot.Batch.boundedPrefix(environment.snapshot(), ocean.snapshot().size(), ranges);
+        long previousCloudBuilds = cloudGroups.builds();
+        var cloudBatch = cloudGroups.get(clouds.snapshot());
+        boolean rebuiltClouds = cloudGroups.builds() != previousCloudBuilds;
+        var next = AmbientSceneSnapshot.compose(++sceneryGeneration, lastLevel,
+                List.of(environmentBatch, cloudBatch, AmbientSceneSnapshot.Batch.raw(books.snapshot())),
+                new AmbientSceneSnapshot.PublicationWork(environmentBatch.boundsEndpointVisits()
+                        + (rebuiltClouds ? cloudBatch.boundsEndpointVisits() : 0), rebuiltClouds ? 1 : 0));
+        scenery = next.rawFaces();
+        ambientSnapshot = next;
         CloudControl.setReplacingVanilla(clouds.replacingVanilla());
     }
 
@@ -148,6 +168,7 @@ public final class OverheadClient implements ClientModInitializer {
 
     private void clearScenery() {
         scene.clear(); environment.clear(); clouds.clear(); books.clear(); scenery = List.of();
+        cloudGroups.clear(); ambientSnapshot = AmbientSceneSnapshot.empty(++sceneryGeneration);
         CloudControl.setReplacingVanilla(false);
     }
 

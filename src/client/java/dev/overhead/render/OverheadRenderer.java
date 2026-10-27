@@ -66,6 +66,8 @@ public final class OverheadRenderer implements AutoCloseable {
                     .createRenderSetup());
     private final Supplier<SceneSnapshot> sceneSupplier;
     private Supplier<List<AmbientQuad>> environmentSupplier = List::of;
+    private Supplier<AmbientSceneSnapshot> ambientSnapshotSupplier;
+    private static volatile AmbientSceneSnapshot.FrameCounters ambientCounters = AmbientSceneSnapshot.FrameCounters.EMPTY;
     private volatile boolean closed;
     private boolean registered;
 
@@ -73,7 +75,12 @@ public final class OverheadRenderer implements AutoCloseable {
 
     public void setEnvironmentSupplier(Supplier<List<AmbientQuad>> supplier) {
         environmentSupplier = supplier == null ? List::of : supplier;
+        ambientSnapshotSupplier = null;
     }
+
+    /** Optional grouped publications; historical list-only fixture renderers retain their path. */
+    public void setAmbientSnapshotSupplier(Supplier<AmbientSceneSnapshot> supplier) { ambientSnapshotSupplier = supplier; }
+    public static AmbientSceneSnapshot.FrameCounters ambientExtractionCounters() { return ambientCounters; }
 
     private static RenderPipeline.Builder pipeline(String name, boolean depthWrite) {
         return pipeline(name, depthWrite, true);
@@ -197,9 +204,17 @@ public final class OverheadRenderer implements AutoCloseable {
             SceneSnapshot snapshot = sceneSupplier.get();
             if (snapshot == null) return;
             // All geometry is camera-relative only after subtracting double-precision world positions.
-            var geometry = SceneGeometry.extract(snapshot, List.copyOf(environmentSupplier.get()),
-                    camera, context.levelState().worldPartialTicks,
-                    context.levelState().skyRenderState.starBrightness);
+            AmbientSceneSnapshot ambient = ambientSnapshotSupplier == null ? null : ambientSnapshotSupplier.get();
+            SceneGeometry geometry;
+            if (ambient == null) {
+                geometry = SceneGeometry.extract(snapshot, List.copyOf(environmentSupplier.get()),
+                        camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness);
+                ambientCounters = AmbientSceneSnapshot.FrameCounters.EMPTY;
+            } else {
+                var extracted = SceneGeometry.extractSnapshot(snapshot, ambient, net.minecraft.client.Minecraft.getInstance().level,
+                        camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness);
+                geometry = extracted.geometry(); ambientCounters = extracted.counters();
+            }
             ((FabricRenderState) context.levelState()).setData(frame, geometry);
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(this::submit);
@@ -337,5 +352,5 @@ public final class OverheadRenderer implements AutoCloseable {
     }
 
     /** Event registrations are global; closed instances deliberately become no-ops. */
-    @Override public void close() { closed = true; environmentSupplier = List::of; }
+    @Override public void close() { closed = true; environmentSupplier = List::of; ambientSnapshotSupplier = null; }
 }

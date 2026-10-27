@@ -27,8 +27,21 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     private static final int[][] BODY_FACES = {{0,2,4},{0,4,3},{0,3,5},{0,5,2},
             {1,4,2},{1,3,4},{1,5,3},{1,2,5}};
 
+    record SnapshotExtraction(SceneGeometry geometry, AmbientSceneSnapshot.FrameCounters counters) { }
+
+    /** Keep exactly one profiled extract method; group preparation runs inside that method. */
+    static SnapshotExtraction extractSnapshot(SceneSnapshot scene, AmbientSceneSnapshot ambient, Object currentWorld,
+                                               CameraRenderState camera, float partialTicks, float starBrightness) {
+        var view = new AmbientSceneSnapshot.FaceView(ambient, currentWorld);
+        SceneGeometry geometry = extract(scene, view, camera, partialTicks, starBrightness);
+        return new SnapshotExtraction(geometry, view.counters);
+    }
+
     static SceneGeometry extract(SceneSnapshot scene, List<AmbientQuad> ambient,
                                  CameraRenderState cameraState, float partialTicks, float starBrightness) {
+        AmbientSceneSnapshot.Prepared grouped = ambient instanceof AmbientSceneSnapshot.FaceView view
+                ? view.prepare(cameraState.cullFrustum) : null;
+        if (grouped != null && grouped.trace.staleWorld) scene = SceneSnapshot.empty(0);
         Vec3d camera = new Vec3d(cameraState.pos.x(), cameraState.pos.y(), cameraState.pos.z());
         Context context = new Context(camera, cameraState.cullFrustum,
                 Math.max(64, cameraState.depthFar * .96), Math.clamp(partialTicks, 0, 1),
@@ -42,9 +55,15 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         for (var meteor : scene.meteors()) meteor(transparent, meteor, context);
         for (var rainbow : scene.rainbows()) rainbow(transparent, rainbow, context);
         for (var aurora : scene.auroras()) aurora(transparent, aurora, context);
-        for (int i = 0; i < Math.min(ambient.size(), 8_192) && transparent.size() + surfaces.size() < MAX_QUADS; i++) {
-            AmbientQuad q = ambient.get(i);
+        int ambientLimit = grouped == null ? Math.min(ambient.size(), 8_192) : grouped.size();
+        for (int i = 0; i < ambientLimit && transparent.size() + surfaces.size() < MAX_QUADS; i++) {
+            if (grouped != null) {
+                int next = grouped.skipAnimal(i, MAX_QUADS - transparent.size() - surfaces.size());
+                if (next > i) { i = next - 1; continue; }
+            }
+            AmbientQuad q = grouped == null ? ambient.get(i) : grouped.face(i);
             if (q == null) continue;
+            if (grouped != null) grouped.delivering(q);
             Vec3d a = q.a(context.partial), b = q.b(context.partial), c = q.c(context.partial), d = q.d(context.partial);
             if (!finite(a, b, c, d)) continue;
             int ca = q.argb(), cb = q.colorB(), cc = q.colorC(), cd = q.colorD();
@@ -67,7 +86,9 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         for (Quad quad : surfaces) {
             surface.quad(quad, camera);
         }
-        return new SceneGeometry(opaque.finish(), translucent.finish(), surface.finish());
+        SceneGeometry geometry = new SceneGeometry(opaque.finish(), translucent.finish(), surface.finish());
+        if (ambient instanceof AmbientSceneSnapshot.FaceView view) view.counters = grouped.trace.finish();
+        return geometry;
     }
 
     private static void bird(Builder out, SceneSnapshot.Bird bird, Context ctx) {
