@@ -1,6 +1,7 @@
 package dev.overhead.cloud;
 
 import dev.overhead.scene.Vec3d;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -82,6 +83,104 @@ public final class CloudDensity {
         for (int i = 0; i < Math.min(layerCount, LAYERS.size()); i++)
             density = union(density, sampleLayer(position, LAYERS.get(i), offsets[i], rain));
         return density;
+    }
+
+    static final int MAX_CACHED_BANKS_PER_LAYER = 128;
+
+    /** Fixed inputs and bounded bank constants for one incremental density generation. */
+    public static SamplingContext samplingContext(Vec3d[] offsets, int layerCount, double rain) {
+        return new SamplingContext(offsets, layerCount, rain);
+    }
+
+    public static final class SamplingContext {
+        private final Vec3d[] offsets;
+        private final double rain;
+        private final CachedLayer[] layers;
+        private SamplingContext(Vec3d[] offsets, int layerCount, double rain) {
+            this.offsets = offsets == null ? null : offsets.clone();
+            this.rain = rain;
+            layers = new CachedLayer[Math.max(0, Math.min(layerCount, LAYERS.size()))];
+            for (int i = 0; i < layers.length; i++) layers[i] = new CachedLayer(LAYERS.get(i), rain);
+        }
+        public double sample(Vec3d position) {
+            double density = 0;
+            for (int i = 0; i < layers.length; i++)
+                density = union(density, layers[i].sample(position, offsets[i], rain));
+            return density;
+        }
+        public int cachedBanks(int layer) { return layers[layer].banks.size(); }
+        public long fallbackProbes() {
+            long count = 0;
+            for (CachedLayer layer : layers) count += layer.fallbackProbes;
+            return count;
+        }
+    }
+
+    private record Bank(boolean active, double centerX, double centerZ, double rx, double rz,
+                        double ry, double verticalOffset) {
+        private static final Bank ABSENT = new Bank(false, 0, 0, 0, 0, 0, 0);
+    }
+
+    /** A bijection over signed 32-bit cell coordinates; no probe keys or Long wrappers are allocated. */
+    static long bankKey(int x, int z) { return (long) x << 32 ^ (z & 0xffffffffL); }
+
+    private static final class CachedLayer {
+        private final Layer layer;
+        private final double threshold;
+        private final Long2ObjectOpenHashMap<Bank> banks = new Long2ObjectOpenHashMap<>(64);
+        private long fallbackProbes;
+        private CachedLayer(Layer layer, double rain) {
+            this.layer = layer;
+            threshold = .76 + Math.clamp(rain, 0, 1) * .16;
+        }
+        private double sample(Vec3d position, Vec3d offset, double rain) {
+            if (Math.abs(position.y() - layer.height) > layer.halfHeight * 1.55 + 5) return 0;
+            double x = position.x() - offset.x(), z = position.z() - offset.z();
+            long cellX = (long) Math.floor(x / layer.scale), cellZ = (long) Math.floor(z / layer.scale);
+            // All nine neighbors must fit the primitive key. The legacy long-coordinate
+            // implementation retains its original overflow/nonfinite behavior outside it.
+            if (!Double.isFinite(x) || !Double.isFinite(z) || !Double.isFinite(position.y())
+                    || cellX <= Integer.MIN_VALUE || cellX >= Integer.MAX_VALUE
+                    || cellZ <= Integer.MIN_VALUE || cellZ >= Integer.MAX_VALUE) {
+                fallbackProbes++;
+                return sampleLayer(position, layer, offset, rain);
+            }
+            double density = 0;
+            for (long dz = -1; dz <= 1; dz++) for (long dx = -1; dx <= 1; dx++) {
+                long ix = cellX + dx, iz = cellZ + dz;
+                long key = bankKey((int) ix, (int) iz);
+                Bank bank = banks.get(key);
+                if (bank == null) {
+                    if (banks.size() == MAX_CACHED_BANKS_PER_LAYER) {
+                        // A fixed cache never grows or allocates uncached bank objects per probe.
+                        fallbackProbes++;
+                        return sampleLayer(position, layer, offset, rain);
+                    }
+                    bank = bank(ix, iz); banks.put(key, bank);
+                }
+                if (!bank.active) continue;
+                double px = x - bank.centerX, pz = z - bank.centerZ;
+                if (Math.abs(px) > layer.scale * .54 || Math.abs(pz) > layer.scale * .46) continue;
+                double rx = bank.rx, rz = bank.rz, ry = bank.ry;
+                // Preserve the two successive subtractions, not height+offset regrouping.
+                double py = position.y() - layer.height - bank.verticalOffset;
+                double value = ellipsoid(px + rx * .43, py + ry * .10, pz - rz * .10, rx * .86, ry * .83, rz);
+                value = union(value, ellipsoid(px - rx * .41, py - ry * .16, pz + rz * .08, rx, ry, rz * .91));
+                value = union(value, ellipsoid(px + rx * .03, py - ry * .49, pz + rz * .18, rx * .69, ry * .82, rz * .77));
+                density = union(density, value);
+            }
+            return density;
+        }
+        private Bank bank(long ix, long iz) {
+            if (unit(ix, iz, layer.salt) > threshold) return Bank.ABSENT;
+            double centerX = (ix + .5 + hash(ix, 1, iz, layer.salt) * .16) * layer.scale;
+            double centerZ = (iz + .5 + hash(ix, 2, iz, layer.salt) * .16) * layer.scale;
+            double rx = layer.scale * (.23 + unit(ix, iz, layer.salt + 11) * .075);
+            double rz = layer.scale * (.19 + unit(ix, iz, layer.salt + 12) * .075);
+            double ry = layer.halfHeight * (.85 + unit(ix, iz, layer.salt + 13) * .35);
+            double verticalOffset = hash(ix, 3, iz, layer.salt) * 4;
+            return new Bank(true, centerX, centerZ, rx, rz, ry, verticalOffset);
+        }
     }
 
     /** Fixed overlapping ellipsoids for visual QA; their anchor is captured once by CloudLayers.preview. */

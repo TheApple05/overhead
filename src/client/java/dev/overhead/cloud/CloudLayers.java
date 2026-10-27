@@ -32,7 +32,7 @@ public final class CloudLayers {
             for (int y = 0; y < build.height; y++) for (int z = 0; z < build.width; z++) {
                 Vec3d p = build.origin.add((build.x + .5) * build.voxel, (y + .5) * build.voxel, (z + .5) * build.voxel);
                 double density = build.preview == null
-                        ? CloudDensity.sample(p, build.offsets, build.layers, build.rain)
+                        ? build.sampling.sample(p)
                         : CloudDensity.preview(p, build.preview);
                 if (build.preview == null) {
                     // Only the extraction rim tapers: world-space puff centers remain unchanged.
@@ -122,15 +122,16 @@ public final class CloudLayers {
     private static final class Build {
         final int width, height, voxel, layers, cap;
         final Vec3d origin, preview;
-        final Vec3d[] offsets;
+        final CloudDensity.SamplingContext sampling;
         final double rain;
         final float[] density;
         int x;
         Build(Observation observation, SceneSettings settings, Vec3d[] offsets, Vec3d preview) {
-            this.preview = preview; this.offsets = offsets.clone(); rain = observation.rain();
+            this.preview = preview; rain = observation.rain();
             voxel = switch (settings.performance()) { case LOW -> 16; case BALANCED -> 12; case HIGH -> 8; };
             width = switch (settings.performance()) { case LOW -> 32; case BALANCED -> 36; case HIGH -> 40; };
             layers = settings.performance() == SceneSettings.Performance.LOW ? 2 : 3;
+            sampling = preview == null ? CloudDensity.samplingContext(offsets, layers, rain) : null;
             cap = switch (settings.performance()) { case LOW -> 2048; case BALANCED -> 3072; case HIGH -> MAX_QUADS; };
             double minimumY = preview == null ? 200 : preview.y() - 28;
             double maximumY = preview == null ? (layers == 2 ? 312 : 348) : preview.y() + 72;
