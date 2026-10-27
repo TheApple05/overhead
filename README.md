@@ -12,7 +12,7 @@ The current baseline is **0.2.1+mc26.3**. It runs on the client, adds no gamepla
 entities or world generation, and does not write world/server state or load extra
 terrain. Different clients have independently simulated scenery.
 
-This development branch prepares **0.3.0-preview.5** with shared ocean flow,
+This development branch prepares **0.3.0 previews** with shared ocean flow,
 independent book glyphs, atmosphere ownership, lower buffer costs and an ocean
 visual follow-up. See the
 [preview changes and outstanding validation](docs/public/0.3-PREVIEW.md) before
@@ -22,8 +22,9 @@ The latest [frozen preview.4 ocean comparison](docs/public/OCEAN_DETAIL_PREVIEW.
 includes matched natural gameplay captures and an independent still review:
 13/16 candidate underwater samples (81.25%) meet one recognition gate. A separate
 instrumented diagnostic misses the full-simulation p95 target. Further visual,
-performance and compatibility gates remain open. Current preview.5 snapshot and
-shader work is outside that frozen evidence and is not certified by it.
+performance and compatibility gates remain open. Later snapshot, cloud sampling
+and shader work is outside that frozen evidence and is not certified by it. See
+the [rendering work and verification scope](docs/public/RENDER_OPTIMIZATION_PREVIEW.md).
 
 ## Install
 

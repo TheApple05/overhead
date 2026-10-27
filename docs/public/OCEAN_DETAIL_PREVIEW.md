@@ -45,4 +45,4 @@ A separate instrumented preview.4 diagnostic, before the fast-PNG capture-toolin
 
 Five interleaved uncapped performance runs and final 0.2.1 regression checks, actual light-pixel controls, broader visual routes, temporal review, shader and separate DH/Voxy matrices, distant occlusion and lifecycle controls, extended exploration, multiplayer and isolated full-modpack testing remain open.
 
-Current development is `0.3.0-preview.5+mc26.3`. Later snapshot/rendering and shader work is outside this frozen preview.4 evidence and is not certified by it. Stable `0.3.0` is not accepted.
+Later development is documented in the [rendering work report](RENDER_OPTIMIZATION_PREVIEW.md). Snapshot/rendering, cloud sampling and shader changes are outside this frozen preview.4 evidence and are not certified by it. Stable `0.3.0` is not accepted.

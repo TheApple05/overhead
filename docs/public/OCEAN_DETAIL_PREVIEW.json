@@ -301,7 +301,7 @@
     "extended exploration, multiplayer and full-modpack testing"
   ],
   "developmentScope": {
-    "currentBranchVersion": "0.3.0-preview.5+mc26.3",
+    "laterDevelopmentReport": "docs/public/RENDER_OPTIMIZATION_PREVIEW.md",
     "laterSnapshotAndShaderWorkCovered": false,
     "stableReleaseAccepted": false
   }
