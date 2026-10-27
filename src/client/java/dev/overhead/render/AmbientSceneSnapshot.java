@@ -180,22 +180,32 @@ public final class AmbientSceneSnapshot {
     static final class FaceView extends AbstractList<AmbientQuad> implements RandomAccess {
         final AmbientSceneSnapshot snapshot;
         final Object currentWorld;
+        final RenderRangePolicy rangePolicy;
+        private final List<AmbientQuad> faces;
         FrameCounters counters = FrameCounters.EMPTY;
         FaceView(AmbientSceneSnapshot snapshot, Object currentWorld) {
+            this(snapshot, currentWorld, RenderRangePolicy.UNRESTRICTED);
+        }
+        FaceView(AmbientSceneSnapshot snapshot, Object currentWorld, RenderRangePolicy rangePolicy) {
             this.snapshot = snapshot; this.currentWorld = currentWorld;
+            this.rangePolicy = rangePolicy; faces = snapshot.rawFaces;
+        }
+        FaceView(List<AmbientQuad> faces, RenderRangePolicy rangePolicy) {
+            snapshot = null; currentWorld = null; this.faces = faces; this.rangePolicy = rangePolicy;
         }
         @Override public AmbientQuad get(int index) {
             if (index < 0 || index >= size()) throw new IndexOutOfBoundsException(index);
-            return snapshot.rawFaces.get(index);
+            return faces.get(index);
         }
-        @Override public int size() { return Math.min(snapshot.rawFaces.size(), SOURCE_QUAD_LIMIT); }
-        Prepared prepare(Frustum frustum) {
-            return snapshot.prepare(currentWorld, frustum,
-                    new Trace(snapshot.generation, Math.min(snapshot.rawFaces.size(), SOURCE_QUAD_LIMIT)));
+        @Override public int size() { return Math.min(faces.size(), SOURCE_QUAD_LIMIT); }
+        Prepared prepare(Frustum frustum, Vec3d camera) {
+            Trace trace = new Trace(snapshot == null ? 0 : snapshot.generation, size());
+            return snapshot == null ? new Prepared(faces.subList(0, size()), new BitSet(), List.of(), trace)
+                    : snapshot.prepare(currentWorld, frustum, camera, rangePolicy, trace);
         }
     }
 
-    private Prepared prepare(Object currentWorld, Frustum frustum, Trace trace) {
+    private Prepared prepare(Object currentWorld, Frustum frustum, Vec3d camera, RenderRangePolicy rangePolicy, Trace trace) {
         if (!matchesWorld(currentWorld)) {
             trace.staleWorld = true;
             return new Prepared(List.of(), new BitSet(), List.of(), trace);
@@ -213,13 +223,17 @@ public final class AmbientSceneSnapshot {
                     rejected.set(first, limit); trace.animalsRejectedBySourceCap++; continue;
                 }
                 if (group.wholeAnimal) animals.add(new Range(first, group.quadCount, true));
-                if (group.sweptBounds == null) { trace.unknownBoundsGroups++; continue; }
-                if (frustum != null) {
-                    trace.groupsTested++;
-                    if (!frustum.isVisible(group.sweptBounds)) {
-                        rejected.set(first, Math.min(limit, end)); trace.groupsRejected++;
-                        trace.facesRejectedByGroups += Math.min(limit, end) - first;
-                    }
+                if (group.sweptBounds == null) trace.unknownBoundsGroups++;
+                // An animal is admitted as a whole. Unknown bounds cannot prove it nearby;
+                // unrestricted extraction retains the historical per-face fallback.
+                boolean testRange = group.wholeAnimal && rangePolicy.nearbyOnly();
+                boolean testFrustum = group.sweptBounds != null && frustum != null;
+                if (testRange || testFrustum) trace.groupsTested++;
+                boolean outsideRange = testRange && !rangePolicy.allows(group.sweptBounds, camera);
+                boolean outsideFrustum = testFrustum && !frustum.isVisible(group.sweptBounds);
+                if (outsideRange || outsideFrustum) {
+                    rejected.set(first, Math.min(limit, end)); trace.groupsRejected++;
+                    trace.facesRejectedByGroups += Math.min(limit, end) - first;
                 }
             }
         }

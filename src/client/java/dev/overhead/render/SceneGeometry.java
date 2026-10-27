@@ -32,20 +32,34 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     /** Keep exactly one profiled extract method; group preparation runs inside that method. */
     static SnapshotExtraction extractSnapshot(SceneSnapshot scene, AmbientSceneSnapshot ambient, Object currentWorld,
                                                CameraRenderState camera, float partialTicks, float starBrightness) {
-        var view = new AmbientSceneSnapshot.FaceView(ambient, currentWorld);
+        return extractSnapshotWithinRange(scene, ambient, currentWorld, camera, partialTicks, starBrightness,
+                RenderRangePolicy.UNRESTRICTED);
+    }
+
+    static SnapshotExtraction extractSnapshotWithinRange(SceneSnapshot scene, AmbientSceneSnapshot ambient, Object currentWorld,
+                                                         CameraRenderState camera, float partialTicks, float starBrightness,
+                                                         RenderRangePolicy rangePolicy) {
+        var view = new AmbientSceneSnapshot.FaceView(ambient, currentWorld, rangePolicy);
         SceneGeometry geometry = extract(scene, view, camera, partialTicks, starBrightness);
         return new SnapshotExtraction(geometry, view.counters);
     }
 
+    static SceneGeometry extractWithinRange(SceneSnapshot scene, List<AmbientQuad> ambient, CameraRenderState camera,
+                                            float partialTicks, float starBrightness, RenderRangePolicy rangePolicy) {
+        return extract(scene, new AmbientSceneSnapshot.FaceView(ambient, rangePolicy), camera, partialTicks, starBrightness);
+    }
+
     static SceneGeometry extract(SceneSnapshot scene, List<AmbientQuad> ambient,
                                  CameraRenderState cameraState, float partialTicks, float starBrightness) {
-        AmbientSceneSnapshot.Prepared grouped = ambient instanceof AmbientSceneSnapshot.FaceView view
-                ? view.prepare(cameraState.cullFrustum) : null;
-        if (grouped != null && grouped.trace.staleWorld) scene = SceneSnapshot.empty(0);
         Vec3d camera = new Vec3d(cameraState.pos.x(), cameraState.pos.y(), cameraState.pos.z());
+        RenderRangePolicy rangePolicy = ambient instanceof AmbientSceneSnapshot.FaceView view
+                ? view.rangePolicy : RenderRangePolicy.UNRESTRICTED;
+        AmbientSceneSnapshot.Prepared grouped = ambient instanceof AmbientSceneSnapshot.FaceView view
+                ? view.prepare(cameraState.cullFrustum, camera) : null;
+        if (grouped != null && grouped.trace.staleWorld) scene = SceneSnapshot.empty(0);
         Context context = new Context(camera, cameraState.cullFrustum,
                 Math.max(64, cameraState.depthFar * .96), Math.clamp(partialTicks, 0, 1),
-                Math.max(.22f, 1 - starBrightness * 1.3f));
+                Math.max(.22f, 1 - starBrightness * 1.3f), rangePolicy);
         Builder opaque = new Builder(MAX_SOLID_VERTICES);
         ArrayList<Quad> transparent = new ArrayList<>();
         ArrayList<Quad> surfaces = new ArrayList<>();
@@ -62,7 +76,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 if (next > i) { i = next - 1; continue; }
             }
             AmbientQuad q = grouped == null ? ambient.get(i) : grouped.face(i);
-            if (q == null) continue;
+            if (q == null || !rangePolicy.allowsQuad(q, camera)) continue;
             if (grouped != null) grouped.delivering(q);
             Vec3d a = q.a(context.partial), b = q.b(context.partial), c = q.c(context.partial), d = q.d(context.partial);
             if (!finite(a, b, c, d)) continue;
@@ -71,7 +85,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 ca = shade(ca, context.daylight); cb = shade(cb, context.daylight);
                 cc = shade(cc, context.daylight); cd = shade(cd, context.daylight);
             }
-            addQuad(q.afterTerrain() ? surfaces : transparent, a, b, c, d, ca, cb, cc, cd, context, q.material(), q.frame());
+            addQuad(q.afterTerrain() ? surfaces : transparent, a, b, c, d, ca, cb, cc, cd, context, q.material(), q.frame(), true);
         }
         // Whole segments are sorted, not entire trails; crossed trails remain consistently ordered.
         transparent.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
@@ -92,6 +106,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     }
 
     private static void bird(Builder out, SceneSnapshot.Bird bird, Context ctx) {
+        if (!ctx.rangePolicy.allowsSpan(bird.previous(), bird.position(), bird.scale() * 3, ctx.camera)) return;
         Vec3d origin = bird.previous().lerp(bird.position(), ctx.partial);
         float alpha = bird.alpha() * ctx.fade(origin);
         if (alpha <= .002 || !ctx.visible(origin, origin, bird.scale() * 3)) return;
@@ -182,6 +197,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     }
 
     private static void aircraft(Builder out, SceneSnapshot.Aircraft aircraft, Context ctx) {
+        if (!ctx.rangePolicy.allowsSpan(aircraft.previous(), aircraft.position(), 7, ctx.camera)) return;
         Vec3d origin = aircraft.previous().lerp(aircraft.position(), ctx.partial);
         float opacity = aircraft.alpha() * ctx.fade(origin);
         if (opacity < .002 || !ctx.visible(origin, origin, 7)) return;
@@ -202,6 +218,12 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         var segments = trail.segments();
         int count = Math.min(segments.size(), 192);
         if (count < 2) return;
+        if (ctx.rangePolicy.nearbyOnly()) {
+            for (int i = 0; i < count; i++) {
+                var knot = segments.get(i);
+                if (!ctx.rangePolicy.allowsSpan(knot.previous(), knot.position(), knot.width() * 2, ctx.camera)) return;
+            }
+        }
         Vec3d[] points = new Vec3d[count];
         Vec3d[][] bands = new Vec3d[count][4];
         int[] colors = new int[count];
@@ -240,6 +262,8 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     }
 
     private static void meteor(List<Quad> out, SceneSnapshot.Meteor meteor, Context ctx) {
+        if (!ctx.rangePolicy.allowsSpan(meteor.previous(), meteor.position(), 4, ctx.camera)
+                || !ctx.rangePolicy.allowsSpan(meteor.tail(), meteor.tail(), 4, ctx.camera)) return;
         Vec3d head = meteor.previous().lerp(meteor.position(), ctx.partial);
         if (!ctx.visible(head, meteor.tail(), 4)) return;
         float opacity = meteor.alpha() * ctx.fade(head);
@@ -343,8 +367,13 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     }
     private static void addQuad(List<Quad> out, Vec3d a, Vec3d b, Vec3d c, Vec3d d,
                                 int ca, int cb, int cc, int cd, Context ctx, AmbientQuad.Material material, int frame) {
+        addQuad(out, a, b, c, d, ca, cb, cc, cd, ctx, material, frame, false);
+    }
+    private static void addQuad(List<Quad> out, Vec3d a, Vec3d b, Vec3d c, Vec3d d,
+                                int ca, int cb, int cc, int cd, Context ctx, AmbientQuad.Material material, int frame,
+                                boolean rangeValidated) {
         if (out.size() >= MAX_QUADS || (ca | cb | cc | cd) >>> 24 == 0 || !finite(a, b, c, d)) return;
-        if (!ctx.visible(a, b, c, d)) return;
+        if ((!rangeValidated && !ctx.rangePolicy.allowsQuad(a, b, c, d, ctx.camera)) || !ctx.visible(a, b, c, d)) return;
         double x = (a.x() + b.x() + c.x() + d.x()) * .25 - ctx.camera.x();
         double y = (a.y() + b.y() + c.y() + d.y()) * .25 - ctx.camera.y();
         double z = (a.z() + b.z() + c.z() + d.z()) * .25 - ctx.camera.z();
@@ -395,7 +424,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 | (int) (((color >>> 8) & 255) * factor) << 8 | (int) ((color & 255) * factor);
     }
 
-    private record Context(Vec3d camera, Frustum frustum, double far, double partial, float daylight) {
+    private record Context(Vec3d camera, Frustum frustum, double far, double partial, float daylight, RenderRangePolicy rangePolicy) {
         float fade(Vec3d point) { return fadeDistance(point.distanceTo(camera)); }
         float fadeDistance(double distance) {
             return (float) Math.clamp((far - distance) / (far * .22), 0, 1);

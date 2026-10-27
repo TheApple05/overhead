@@ -46,9 +46,10 @@ public final class OverheadRenderer implements AutoCloseable {
             .addAttribute("UV0", GpuFormat.RG32_FLOAT).build();
     private static final IrisCompat IRIS = IrisCompat.discover();
     private static volatile FrameState frameState;
+    private static volatile IrisCompat.State frameIris;
     private static volatile RenderCapabilities capabilities = RenderCapabilities.from(0, "", IrisCompat.INACTIVE, LodCompat.status(), false);
     private static boolean lifecycleRegistered;
-    private final RenderStateDataKey<SceneGeometry> frame = RenderStateDataKey.create(() -> "overhead:frame");
+    private final RenderStateDataKey<PreparedFrame> frame = RenderStateDataKey.create(() -> "overhead:frame");
     private static final RenderType BIRDS = RenderType.create("overhead_birds",
             RenderSetup.builder(RenderPipelines.register(pipeline("birds", true).build()))
                     .withTexture("Sampler0", MATERIALS).createRenderSetup());
@@ -199,23 +200,28 @@ public final class OverheadRenderer implements AutoCloseable {
         if (LodCompat.installed()) LodRenderTypes.initialize();
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
             if (closed) return;
+            if (IRIS != null && IRIS.shadowPass()) return;
             var camera = context.levelState().cameraRenderState;
             if (camera == null || !camera.initialized) return;
             SceneSnapshot snapshot = sceneSupplier.get();
             if (snapshot == null) return;
+            FrameState state = currentFrameState();
+            if (!RenderRangePolicy.mainPassAllowed(state.iris.shadowPass(), state.iris.available())) return;
+            ((FabricRenderState) context.levelState()).setData(frame, null);
+            RenderRangePolicy rangePolicy = state.capabilities.rangePolicy();
             // All geometry is camera-relative only after subtracting double-precision world positions.
             AmbientSceneSnapshot ambient = ambientSnapshotSupplier == null ? null : ambientSnapshotSupplier.get();
             SceneGeometry geometry;
             if (ambient == null) {
-                geometry = SceneGeometry.extract(snapshot, List.copyOf(environmentSupplier.get()),
-                        camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness);
+                geometry = SceneGeometry.extractWithinRange(snapshot, List.copyOf(environmentSupplier.get()),
+                        camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness, rangePolicy);
                 ambientCounters = AmbientSceneSnapshot.FrameCounters.EMPTY;
             } else {
-                var extracted = SceneGeometry.extractSnapshot(snapshot, ambient, net.minecraft.client.Minecraft.getInstance().level,
-                        camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness);
+                var extracted = SceneGeometry.extractSnapshotWithinRange(snapshot, ambient, net.minecraft.client.Minecraft.getInstance().level,
+                        camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness, rangePolicy);
                 geometry = extracted.geometry(); ambientCounters = extracted.counters();
             }
-            ((FabricRenderState) context.levelState()).setData(frame, geometry);
+            ((FabricRenderState) context.levelState()).setData(frame, new PreparedFrame(geometry, state));
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(this::submit);
     }
@@ -239,13 +245,20 @@ public final class OverheadRenderer implements AutoCloseable {
 
     /** Called once per actual game frame, before optional LOD rendering publishes its projection. */
     public static void beginRenderFrame() {
+        // Resolve the pass state once before extraction. A failed API probe must still
+        // advance the epoch, even if its fail-closed shadow flag is true. Recovery later
+        // in this frame cannot reuse the preceding frame's capabilities.
+        IrisCompat.State iris = IRIS == null ? IrisCompat.INACTIVE : IRIS.state();
+        if (!RenderRangePolicy.beginsMainEpoch(iris.shadowPass(), iris.available())) return;
         LodCompat.beginFrame();
         frameState = null;
+        frameIris = iris;
     }
 
     public static void invalidateRenderState() {
         LodCompat.invalidate();
         frameState = null;
+        frameIris = null;
         if (IRIS != null) IRIS.invalidate();
     }
 
@@ -265,16 +278,20 @@ public final class OverheadRenderer implements AutoCloseable {
         RenderFrameStamp stamp = LodCompat.currentFrame();
         FrameState current = frameState;
         if (current != null && current.stamp != null && current.stamp.matches(stamp)) return current;
-        IrisCompat.State iris = IRIS == null ? IrisCompat.INACTIVE : IRIS.state();
+        IrisCompat.State iris = frameIris;
+        if (iris == null) iris = IRIS == null ? IrisCompat.INACTIVE : IRIS.state();
         // A shadow camera can be visited before the main camera in this same frame. Do not let
         // its projection or depth convention become the cached main-camera capabilities.
-        if (iris.shadowPass()) return new FrameState(stamp, iris, LodCompat.status(), null, false);
+        if (iris.shadowPass() && iris.available()) return new FrameState(stamp, iris, LodCompat.status(), null, false, capabilities);
         LodCompat.Status lod = LodCompat.inspect(iris.active());
         var depth = !iris.active() && lod.depthPath().equals("dh-blaze-depth") ? LodCompat.depthHandle() : null;
         boolean extended = !iris.active() && lod.nativeExtendedSky()
                 && (!lod.depthPath().equals("dh-blaze-depth") || depth != null);
-        current = new FrameState(stamp, iris, lod, depth, extended);
-        capabilities = RenderCapabilities.from(LodCompat.frameNumber(), RenderSystem.getBackendDescription(), iris, lod, extended);
+        var client = net.minecraft.client.Minecraft.getInstance();
+        RenderCapabilities resolved = RenderCapabilities.from(LodCompat.frameNumber(), RenderSystem.getBackendDescription(),
+                iris, lod, extended, LodCompat.installed(), client.options.getEffectiveRenderDistance());
+        current = new FrameState(stamp, iris, lod, depth, resolved.extendedDepth(), resolved);
+        capabilities = resolved;
         frameState = current;
         return current;
     }
@@ -282,15 +299,28 @@ public final class OverheadRenderer implements AutoCloseable {
     private record FrameState(RenderFrameStamp stamp, IrisCompat.State iris, LodCompat.Status lod,
                               DepthHandle<com.mojang.renderpearl.api.textures.GpuTexture,
                                       com.mojang.renderpearl.api.textures.GpuTextureView,
-                                      com.mojang.renderpearl.api.textures.GpuSampler> depth, boolean extended) { }
+                                      com.mojang.renderpearl.api.textures.GpuSampler> depth, boolean extended, RenderCapabilities capabilities) { }
+
+    private record PreparedFrame(SceneGeometry geometry, FrameState state) { }
+
+    private static boolean stillUsable(FrameState state) {
+        boolean sameFrame = state.stamp != null && state.stamp.matches(LodCompat.currentFrame());
+        return RenderRangePolicy.maySubmit(sameFrame, state.extended,
+                state.depth == null || LodCompat.usable(state.depth));
+    }
 
     private void submit(LevelRenderContext context) {
         if (closed) return;
         if (IRIS != null && IRIS.shadowPass()) return;
-        FrameState state = currentFrameState();
+        PreparedFrame prepared = ((FabricRenderState) context.levelState()).getData(frame);
+        if (prepared == null) return;
+        FrameState state = prepared.state;
+        // Do not turn a distant extraction into ordinary-depth geometry after a resize,
+        // reload, world change or invalidated borrowed handle. The next extraction is bounded.
+        if (!stillUsable(state)) return;
         IrisCompat.State iris = state.iris;
         // Scenery is camera-relative at this stage and must never enter a shadow camera's pass.
-        if (iris.shadowPass() || !iris.available()) return;
+        if (!RenderRangePolicy.mainPassAllowed(iris.shadowPass(), iris.available())) return;
         boolean shaderPack = iris.active();
         LodCompat.Status lod = state.lod;
         var borrowedDepth = state.depth;
@@ -310,12 +340,11 @@ public final class OverheadRenderer implements AutoCloseable {
                     ? (iris.reverseZ() ? IrisRenderTypes.KAPPA_ATMOSPHERE_REVERSE : IrisRenderTypes.KAPPA_ATMOSPHERE_FORWARD)
                     : (iris.reverseZ() ? IrisRenderTypes.ATMOSPHERE_REVERSE : IrisRenderTypes.ATMOSPHERE_FORWARD))
                 : extendedSky ? LodRenderTypes.ATMOSPHERE[lodVariant] : ATMOSPHERE;
-        SceneGeometry geometry = ((FabricRenderState) context.levelState()).getData(frame);
-        if (geometry == null) return;
+        SceneGeometry geometry = prepared.geometry;
         if (geometry.solid().vertexCount() > 0) {
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), birds,
                     (pose, vertices) -> {
-                        if (depthTransform != null && !LodCompat.usable(borrowedDepth)) return;
+                        if (!stillUsable(state)) return;
                         if (shaderPack && iris.particles()) geometry.solid().emitIrisParticle(vertices);
                         else if (shaderPack) geometry.solid().emitIrisEntity(vertices);
                         else if (depthTransform != null) geometry.solid().emitLod(vertices, depthTransform);
@@ -327,7 +356,7 @@ public final class OverheadRenderer implements AutoCloseable {
             // three native OIT phases when improved transparency is enabled. No framebuffer hacks.
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), atmosphere,
                     (pose, vertices) -> {
-                        if (depthTransform != null && !LodCompat.usable(borrowedDepth)) return;
+                        if (!stillUsable(state)) return;
                         if (shaderPack && iris.particles()) geometry.translucent().emitIrisParticle(vertices);
                         else if (shaderPack) geometry.translucent().emitIrisEntity(vertices);
                         else if (depthTransform != null) geometry.translucent().emitLod(vertices, depthTransform);
@@ -338,7 +367,7 @@ public final class OverheadRenderer implements AutoCloseable {
             // Surface foam must composite after translucent water. The native phase also
             // participates in all OIT stages; its depth test still hides solid obstructions.
             net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer draw = (pose, vertices) -> {
-                if (depthTransform != null && !LodCompat.usable(borrowedDepth)) return;
+                if (!stillUsable(state)) return;
                 if (shaderPack && iris.particles()) geometry.surface().emitIrisParticle(vertices);
                 else if (shaderPack) geometry.surface().emitIrisEntity(vertices);
                 else if (depthTransform != null) geometry.surface().emitLod(vertices, depthTransform);
