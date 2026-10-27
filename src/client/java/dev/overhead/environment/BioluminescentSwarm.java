@@ -540,8 +540,11 @@ public final class BioluminescentSwarm {
         if(right.lengthSquared()<1e-10)right=new Vec3d(1,0,0);
         Vec3d up=new Vec3d(normal.y()*right.z(),normal.z()*right.x()-normal.x()*right.z(),-normal.y()*right.x()).normalized();
         right=right.multiply(radius);up=up.multiply(radius);
-        return new AmbientQuad(center.subtract(right).subtract(up),center.add(right).subtract(up),
-                center.add(right).add(up),center.subtract(right).add(up),argb,true,false,material);
+        // Keep both rounding steps per coordinate while allocating only the final four corners.
+        return new AmbientQuad(new Vec3d((center.x()-right.x())-up.x(),(center.y()-right.y())-up.y(),(center.z()-right.z())-up.z()),
+                new Vec3d((center.x()+right.x())-up.x(),(center.y()+right.y())-up.y(),(center.z()+right.z())-up.z()),
+                new Vec3d((center.x()+right.x())+up.x(),(center.y()+right.y())+up.y(),(center.z()+right.z())+up.z()),
+                new Vec3d((center.x()-right.x())+up.x(),(center.y()-right.y())+up.y(),(center.z()-right.z())+up.z()),argb,true,false,material);
     }
     private static AmbientQuad horizontal(Vec3d center,double rx,double rz,int argb,AmbientQuad.Material material,boolean afterTerrain) {
         return new AmbientQuad(center.add(-rx,0,-rz),center.add(rx,0,-rz),center.add(rx,0,rz),center.add(-rx,0,rz),argb,true,afterTerrain,material);

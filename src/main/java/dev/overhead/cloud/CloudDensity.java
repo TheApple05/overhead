@@ -309,7 +309,7 @@ public final class CloudDensity {
         for (byte cell : cells) if (cell != 0) occupied++;
         // Unit quads are deliberate. Moving only a merged rectangle's corners leaves its adjacent
         // unit-edge vertices off that edge, exposing holes and the far-side faces of an opaque puff.
-        List<Face> split = greedy(cells, nx, ny, nz, origin, size, maxQuads, 1);
+        List<Face> split = unitFaces(cells, nx, ny, nz, origin, size, maxQuads);
         if (split.size() > maxQuads) {
             // Coarsen the entire field, never drop faces or fall back to cracked merged geometry.
             int cx = (nx + 1) / 2, cy = (ny + 1) / 2, cz = (nz + 1) / 2;
@@ -405,6 +405,37 @@ public final class CloudDensity {
                 || cells[b] != 0 && cells[c] != 0 && cells[a] == 0 && cells[d] == 0;
         if (diagonal) cells[a] = cells[b] = cells[c] = cells[d] = 1;
         return diagonal;
+    }
+
+    /** The maxSpan=1 path needs neither slice masks nor rectangle merging/clearing. */
+    private static List<Face> unitFaces(byte[] cells, int nx, int ny, int nz, Vec3d origin, double size, int budget) {
+        int[] dims = {nx, ny, nz}, p = new int[3];
+        List<Face> faces = new ArrayList<>();
+        for (int axis = 0; axis < 3; axis++) {
+            int u = (axis + 1) % 3, v = (axis + 2) % 3;
+            double duX = u == 0 ? size : 0, duY = u == 1 ? size : 0, duZ = u == 2 ? size : 0;
+            double dvX = v == 0 ? size : 0, dvY = v == 1 ? size : 0, dvZ = v == 2 ? size : 0;
+            // Preserve the old axis/slice/j/i face order and both empty boundary slices.
+            for (int slice = -1; slice < dims[axis]; slice++) {
+                for (int j = 0; j < dims[v]; j++) for (int i = 0; i < dims[u]; i++) {
+                    p[axis] = slice; p[u] = i; p[v] = j;
+                    byte lower = slice >= 0 ? cells[index(p[0], p[1], p[2], nx, nz)] : 0;
+                    p[axis]++;
+                    byte upper = slice + 1 < dims[axis] ? cells[index(p[0], p[1], p[2], nx, nz)] : 0;
+                    int material = lower != 0 && upper == 0 ? lower : lower == 0 && upper != 0 ? -upper : 0;
+                    if (material == 0) continue;
+                    Vec3d a = origin.add(p[0] * size, p[1] * size, p[2] * size);
+                    // Keep the successive additions, including zero components, exactly as
+                    // a.add(du), b.add(dv), a.add(dv), without temporary direction vectors.
+                    Vec3d b = a.add(duX, duY, duZ), c = b.add(dvX, dvY, dvZ), d = a.add(dvX, dvY, dvZ);
+                    double coverage = Math.abs(material) / 4.0;
+                    faces.add(material > 0 ? new Face(a, b, c, d, axis * 2 + 1, coverage)
+                            : new Face(a, d, c, b, axis * 2, coverage));
+                    if (faces.size() > budget) return faces;
+                }
+            }
+        }
+        return faces;
     }
 
     private static List<Face> greedy(byte[] cells, int nx, int ny, int nz, Vec3d origin, double size, int budget) {
