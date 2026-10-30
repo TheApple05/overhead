@@ -41,6 +41,9 @@ The [compact-plankton candidate](docs/public/PERF_COMPACT_PLANKTON_PREVIEW22.md)
 reduces simulation allocations in one matched pair, with slightly higher frame
 costs. The simulation and release targets remain open.
 
+The [Photon routing follow-up](docs/public/SHADER_PHOTON_PREVIEW25.md) completes
+its runtime checks, while recognizable wildlife remains below the visual target.
+
 ## Install
 
 Use Minecraft **26.3**, Java **25+**, Fabric Loader **0.19.5+**, and a compatible
