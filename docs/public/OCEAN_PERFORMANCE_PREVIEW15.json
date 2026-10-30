@@ -105,7 +105,7 @@
     },
     "runsPerVersion": 1,
     "cleanExits": true,
-    "limits": "One sequential pair, not five interleaved release runs. Owned CPU/ThreadMX allocation cover Overhead Java entrypoints; native allocations, external dispatch and whole-process cost are outside that scope. GPU estimates are not certified."
+    "limits": "One sequential pair, not five interleaved release runs. Owned CPU/ThreadMX allocation cover Overhead Java entrypoints; native allocations, external dispatch and whole-process cost are outside that scope. GPU estimates are not certified. CPU-named timing fields are elapsed wall-clock durations inside owned Java callbacks, not scheduled-thread CPU counters."
   },
   "ambientQueuePreview14To15": {
     "comparisonKind": "pure-optimization",
@@ -194,7 +194,7 @@
     },
     "runsPerVersion": 1,
     "cleanExits": true,
-    "limits": "One sequential pair, not five interleaved release runs. Owned CPU/ThreadMX allocation cover Overhead Java entrypoints; native allocations, external dispatch and whole-process cost are outside that scope. GPU estimates are not certified."
+    "limits": "One sequential pair, not five interleaved release runs. Owned CPU/ThreadMX allocation cover Overhead Java entrypoints; native allocations, external dispatch and whole-process cost are outside that scope. GPU estimates are not certified. CPU-named timing fields are elapsed wall-clock durations inside owned Java callbacks, not scheduled-thread CPU counters."
   },
   "cloudAllocationDiagnosticPreview11To14": {
     "sameRouteSampleRecords": 160,
@@ -289,5 +289,36 @@
     "Multiple natural ocean locations and extended exploration/multiplayer",
     "Full Sodium, shader, DH/Voxy distant-occlusion and lifecycle matrix"
   ],
-  "queuedSkyFeatures": "Satellites and Starlink-style trains remain deferred until the current ocean/performance work is finished."
+  "queuedSkyFeatures": "Satellites and Starlink-style trains remain deferred until the current ocean/performance work is finished.",
+  "cleanExport": {
+    "schemaVersion": 1,
+    "sourceCommit": "f39a534bd70f00bedc3ecce35badedde4d1824ed",
+    "javaTests": {
+      "tests": 290,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "cpuQaMains": 7,
+    "goldenFixtures": 45,
+    "artifacts": [
+      {
+        "file": "overhead-0.3.0-preview.15+mc26.3.jar",
+        "sha256": "91dc48435c03ad3a5337eb60cff541399cde9d57a6e3f449b2b0b96aeedda876",
+        "sizeBytes": 708990
+      },
+      {
+        "file": "overhead-0.3.0-preview.15+mc26.3-sources.jar",
+        "sha256": "16cfcc136cc4925c8633eb7daf174c7fb26e57edd8f384a6e0a5c89cfe4e7998",
+        "sizeBytes": 470378
+      },
+      {
+        "file": "overhead-0.3.0-preview.15+mc26.3-project.zip",
+        "sha256": "3b77ed5ca023777a95e3aedff76059fe935c734b2a1bc0023e7c816acdd42240",
+        "sizeBytes": 3577490
+      }
+    ],
+    "productionJarByteIdentical": true,
+    "approvedFiles": 406
+  }
 }

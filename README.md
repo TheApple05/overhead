@@ -26,6 +26,7 @@ Simulation, surface light and the full compatibility/release gates remain open.
 See the [current measurements and limits](docs/public/OCEAN_PERFORMANCE_PREVIEW15.md)
 and [rendering verification scope](docs/public/RENDER_OPTIMIZATION_PREVIEW.md).
 Visual footage and earlier comparisons retain their own version-specific scope.
+An independent clean export reproduces the tested production JAR byte for byte.
 
 ## Install
 

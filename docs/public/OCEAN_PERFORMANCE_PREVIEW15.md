@@ -7,6 +7,14 @@ It passes 290 Java tests and seven CPU QA programs. The
 [aggregate measurements](OCEAN_PERFORMANCE_PREVIEW15.json) contain exact artifact,
 harness and route identities without raw logs, worlds, machine paths or media.
 
+A clean export of source commit `f39a534` independently passes the 290 tests and
+seven CPU programs and reproduces that production JAR byte for byte. Its approved
+406-file source archive is 3,577,490 bytes, SHA-256
+`3b77ed5ca023777a95e3aedff76059fe935c734b2a1bc0023e7c816acdd42240`.
+The source archive is pinned to that commit; this reproduction note is a later
+documentation addition. The clean-export sources JAR is also identified in the
+aggregate report.
+
 ## Changes and output checks
 
 Internal bloom tile edges now meet exactly. The transparent outer rim keeps its
@@ -71,7 +79,9 @@ do not establish a causal whole-simulation CPU gain.
 
 Owned frame measurements cover Overhead's Java setup, extraction, submission and
 queued emitters, with nested work counted once. They exclude external dispatch,
-native allocations and whole-process cost. GPU query coverage is partial; effects-off
+native allocations and whole-process cost. CPU-named timing fields measure elapsed
+wall-clock duration inside those callbacks, not scheduled-thread CPU counters.
+GPU query coverage is partial; effects-off
 subtractions can be negative. No GPU budget pass is inferred. Each comparison has
 one run/version, not the required five interleaved release runs against 0.2.1.
 
