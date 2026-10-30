@@ -268,6 +268,19 @@ tasks.register('satelliteQaRegression', JavaExec) {
     }
 }
 
+tasks.register('satelliteSurfaceQaRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify fixed ground/ocean station, source binding and cloud-ray candidate guards without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.SatelliteSurfaceEvidenceRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    doFirst {
+        def legacy = providers.gradleProperty('satelliteLegacyJar').orNull
+        setArgs(legacy == null ? [] : [legacy])
+    }
+}
+
 tasks.register('benchmarkLogicalFacesRegression', JavaExec) {
     group = 'verification'
     description = 'Verify exact logical ocean prefix observation, optional compact ABI and cumulative expansion counters without graphics.'

@@ -1,0 +1,710 @@
+{
+  "schemaVersion": 1,
+  "status": "two_fixed_surface_stations_reviewed_with_visibility_limits_not_release_acceptance",
+  "candidate": {
+    "version": "0.3.0-preview.24-sky+mc26.3",
+    "productionJar": "overhead-0.3.0-preview.24-sky+mc26.3.jar",
+    "bytes": 746123,
+    "sha256": "b2852861958af454a099d55b723bff947cfbeeb87d71c9943bd98dd20a099924",
+    "productionUnchanged": true,
+    "productionClassesMatchedAtRuntime": 196
+  },
+  "frozenQa": {
+    "policy": "natural-satellite-ground-ocean-station-v2-client-heightmap-availability",
+    "qaJarSha256": "bb12df1dcb9762a49c0c80ccc2566978353c8508ae8452c3b682e3a129efab42",
+    "sourceSha256": "d239d100460b5b68e13819005143b7b5ed18a78d7f7bb6a6ac61a05a2ba19dec",
+    "classSha256": "d07fb160378bd9de2a9d06a48264c1226a857ea8322fcf6086ea502617cb4f4a",
+    "sourceFiles": 11,
+    "runtimeClasses": 14,
+    "archiveMembers": 16,
+    "controllerSourceSha256": "d05fa15a8959ecc33f90e97efd2f51d1dd8a6673f49555e28377c9a59255a4db",
+    "qaManifestSha256": "10737aa108415b9820b040e71b2966ee583559e4bae8995618e04f3e4be55ec1",
+    "readonlyControllerHelperFiles": 12,
+    "packagedOriginalCpuGuards": 174,
+    "packagedSurfaceCpuGuards": 77,
+    "pythonTargetedTests": 23,
+    "javaFamilies": 9,
+    "registeredHooks": 3,
+    "qaBytes": 135628,
+    "readyReceiptSha256": "292a2f252a8fbb55f2df53d66f8318980c76937ea726963bee6462b6cf587a3e"
+  },
+  "priorProductionVerification": {
+    "javaTests": 362,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "packedFixtures": 45,
+    "cloudFixtures": 108,
+    "scope": "Previously verified unchanged P24 production; this QA-only follow-up does not claim a new production full-suite run."
+  },
+  "method": {
+    "worldSeed": "683015",
+    "worldPreset": "normal",
+    "timeOfDayTicks": 18000,
+    "weather": "clear",
+    "yawDegrees": 0,
+    "pitchDegrees": -35,
+    "fovDegrees": 90,
+    "realProductionTicksPerStation": 2400,
+    "recordedSourceFramesPerStation": 1200,
+    "predeterminedStillsPerStation": 12,
+    "naturalDefaultEffectsRetained": true,
+    "newSceneManagerPreviewManualTickPopulationRngOrSchedulerInjection": false,
+    "terrainEdits": false,
+    "cameraTrackingOrPopulationSelectedView": false,
+    "stationarySpectatorNotExploration": true,
+    "nativeFrameBinding": "latest-completed-world-return-no-GPU-fence-claim",
+    "cloudSampleBinding": "next-source-matching-extraction-not-png-depth-or-gpu-fence"
+  },
+  "runtime": {
+    "minecraft": "26.3",
+    "java": "25",
+    "fabricLoader": "0.19.5",
+    "fabricApi": "0.161.0+26.3",
+    "actualDeviceBackendName": "OpenGL",
+    "renderLibrary": "LWJGL version 3.4.3-snapshot",
+    "rawProductionCapabilityBackend": "OTHER",
+    "productionClassifierFixed": false,
+    "shaderRoute": "NONE",
+    "lodProvider": "NONE",
+    "sodium": false,
+    "iris": false,
+    "distantHorizons": false,
+    "voxy": false,
+    "modOriginsMatchedPerStation": 53
+  },
+  "clientHeightmapCorrection": {
+    "reportSchemaVersion": 2,
+    "serverSeafloor": "native OCEAN_FLOOR measurement retained; ocean requires38",
+    "clientSeafloor": {
+      "available": false,
+      "reason": "minecraft-26.3-OCEAN_FLOOR-LIVE_WORLD-not-transmitted-to-client"
+    },
+    "sharedAvailableFieldsStrictlyEqual": 11,
+    "productionMotionBlockingNoLeavesUnchanged": true,
+    "earlierGroundV1AttemptsRemainInvalid": true
+  },
+  "stations": {
+    "land": {
+      "camera": {
+        "yaw": 0.0,
+        "pitch": -35.0,
+        "worldSeed": "683015",
+        "fov": 90,
+        "foot": {
+          "x": -638.5,
+          "y": 89.0,
+          "z": -414.5
+        },
+        "worldPreset": "normal"
+      },
+      "habitat": {
+        "server": {
+          "loaded": true,
+          "waterAtSeaMinus1": false,
+          "ocean": false,
+          "footY": 89,
+          "waterAtSeaMinus8": false,
+          "blockAtFoot": "minecraft:air",
+          "worldSurfaceY": 89,
+          "deepOcean": false,
+          "seafloorY": 89,
+          "seaLevel": 63,
+          "openSky": true,
+          "biome": "minecraft:swamp"
+        },
+        "selection": "fixed-loaded-column-no-alternate-search",
+        "column": {
+          "x": -639,
+          "z": -415
+        },
+        "heightmap": "WORLD_SURFACE",
+        "mode": "land",
+        "client": {
+          "loaded": true,
+          "waterAtSeaMinus1": false,
+          "ocean": false,
+          "footY": 89,
+          "waterAtSeaMinus8": false,
+          "blockAtFoot": "minecraft:air",
+          "worldSurfaceY": 89,
+          "deepOcean": false,
+          "seafloorY": {
+            "reason": "minecraft-26.3-OCEAN_FLOOR-LIVE_WORLD-not-transmitted-to-client",
+            "available": false
+          },
+          "seaLevel": 63,
+          "openSky": true,
+          "biome": "minecraft:swamp"
+        },
+        "routePin": {
+          "status": "not_applicable_fixed_land_column"
+        }
+      },
+      "process": {
+        "elapsedSeconds": 157.03099999995902,
+        "exitCode": 0,
+        "forcedTermination": false,
+        "clean": true,
+        "renderEvidenceValid": true
+      },
+      "realTicks": 2400,
+      "sceneSeconds": 119.9999999999952,
+      "wallCaptureSeconds": 119.9880679,
+      "naturalPointSamples": 2225,
+      "projectedPointSamples": 1899,
+      "sampleDenominator": 2400,
+      "peakLights": 14,
+      "peakTrainPasses": 1,
+      "peakSinglePasses": 2,
+      "naturalPasses": [
+        {
+          "train": false,
+          "lights": 1,
+          "firstTick": 176,
+          "lastTick": 1441,
+          "minAlpha": 0.0,
+          "maxAlpha": 0.86
+        },
+        {
+          "train": true,
+          "lights": 12,
+          "firstTick": 456,
+          "lastTick": 1914,
+          "minAlpha": 0.0,
+          "maxAlpha": 0.86
+        },
+        {
+          "train": false,
+          "lights": 1,
+          "firstTick": 809,
+          "lastTick": 1968,
+          "minAlpha": 0.0,
+          "maxAlpha": 0.86
+        },
+        {
+          "train": false,
+          "lights": 1,
+          "firstTick": 1689,
+          "lastTick": 2400,
+          "minAlpha": 0.0,
+          "maxAlpha": 0.86
+        }
+      ],
+      "readiness": {
+        "sourceClockReset": false,
+        "productionTickSpan": 19,
+        "distinctProductionTicks": 20,
+        "consecutiveStableTicks": 10,
+        "nativeCameraWritten": false,
+        "polls": 20,
+        "maxPolls": 400,
+        "maxDistinctProductionTicks": 200,
+        "policy": "stable-native-satellite-camera-before-recording-v1",
+        "ready": true,
+        "requiredStableTicks": 10
+      },
+      "capturedCameraHashes": 1,
+      "capturedProjectionHashes": 1,
+      "cloudCandidates": {
+        "availableSourceMatchedObservations": 12,
+        "requestedTicks": [
+          200,
+          400,
+          600,
+          800,
+          1000,
+          1200,
+          1400,
+          1600,
+          1800,
+          2000,
+          2200,
+          2400
+        ],
+        "projectedPointObservations": 66,
+        "pointsWithCloudBeforeLight": 0,
+        "pointsWithCloudBehindLight": 31,
+        "terrainStatus": "unavailable_no_native_terrain_depth_readback",
+        "occlusionAcceptance": false
+      },
+      "recognizableTrainStills": 5,
+      "recognitionDenominator": 12,
+      "recognizableTrainTicks": [
+        600,
+        800,
+        1000,
+        1200,
+        1400
+      ],
+      "projectedTrainPointCountByPredeterminedStill": [
+        {
+          "tick": 200,
+          "points": 0
+        },
+        {
+          "tick": 400,
+          "points": 0
+        },
+        {
+          "tick": 600,
+          "points": 12
+        },
+        {
+          "tick": 800,
+          "points": 12
+        },
+        {
+          "tick": 1000,
+          "points": 12
+        },
+        {
+          "tick": 1200,
+          "points": 11
+        },
+        {
+          "tick": 1400,
+          "points": 7
+        },
+        {
+          "tick": 1600,
+          "points": 2
+        },
+        {
+          "tick": 1800,
+          "points": 0
+        },
+        {
+          "tick": 2000,
+          "points": 0
+        },
+        {
+          "tick": 2200,
+          "points": 0
+        },
+        {
+          "tick": 2400,
+          "points": 0
+        }
+      ],
+      "originalStills": [
+        {
+          "tick": 200,
+          "sha256": "22fbad08e8827af6fa07796d0a834ea262d42be8a61b55bd394db83d6220b860"
+        },
+        {
+          "tick": 400,
+          "sha256": "13f28702b41b45c8385aa35fc58138b4d0876be6199b5eb22c4108ce36c7d05c"
+        },
+        {
+          "tick": 600,
+          "sha256": "56670bf140a4625519b851239a537ab386ae91919b4b97d3c7cfbc927ddeba56"
+        },
+        {
+          "tick": 800,
+          "sha256": "242d457c04d8e2a5c350e7b68adbd49ddba95a62b8408c4eb54bd1ed4bc12140"
+        },
+        {
+          "tick": 1000,
+          "sha256": "82170d67b4568d80ee128c1cb496a4387766c346d587047882787de3f4328b55"
+        },
+        {
+          "tick": 1200,
+          "sha256": "6c8d5de061d798e280e4736138e93aac845d9cb1782e56f65f203a42d6637896"
+        },
+        {
+          "tick": 1400,
+          "sha256": "02972b46bc34ee2a705f26ffcbbe657b4d764ee5d905ec3fe05a7ccdfc4c7019"
+        },
+        {
+          "tick": 1600,
+          "sha256": "38b2da33fe9eed7181287c6762ff2ab595a3007004c6df1c173a79bca434dc83"
+        },
+        {
+          "tick": 1800,
+          "sha256": "64954a1fccaf6d654822c30773a1b61d57828182f4ad941daa5f68fe7e3e8277"
+        },
+        {
+          "tick": 2000,
+          "sha256": "57bd9975c7a24122edffeac5702cf29efa2c84b3665b0fdd550baa193f2c4e5b"
+        },
+        {
+          "tick": 2200,
+          "sha256": "b497d7cb6c25dfbd089a8dcccce29dd0ca6c1eea77fc7ea64223c91a306bb7c3"
+        },
+        {
+          "tick": 2400,
+          "sha256": "727f588ca51c3a6caed058720391c8c4734335ed60ba0baabb304b18d5362287"
+        }
+      ],
+      "endpointAttribution": {
+        "globalStableChangedPixels": 51,
+        "globalOffDriftPixels": 2666,
+        "endpointLogicalPoints": 1,
+        "endpointProjectedPoints": 1,
+        "allGlobalStablePixelsAttributedToSatellites": false,
+        "overheadSourceOtherSceneAmbientCameraProjectionHashesMatch": true,
+        "satellitePixelPositiveControl": true,
+        "attributedProjectedLights": 1,
+        "attributionRegionUnionPixels": 144,
+        "attributedStableBrightenedPixels": 12,
+        "regionOffDriftPixels": 0,
+        "unattributedGlobalStablePixels": 39,
+        "changedFootprintIncludingHaloPixels": {
+          "width": 4,
+          "height": 4
+        },
+        "brightCoreDimensionsMeasured": false,
+        "thresholds": {
+          "stableOnMinusBothOffAbsoluteMaxChannelAtLeast": 8,
+          "stableOffToOffMaxChannelAtMost": 2,
+          "offDriftMaxChannelGreaterThan": 2
+        },
+        "attributionAvailable": true
+      },
+      "video": {
+        "frames": 1200,
+        "durationSeconds": 119.8937836,
+        "containerMetadataStatus": "review_required",
+        "encodedVideoSha256": "825e2a2c6b559e6dfdb143753adfa46f2ba832bf65a8833c4940a03080d0c021"
+      },
+      "fullEncodedPlaybackReviewed": false,
+      "evidenceHashes": {
+        "rawReportSha256": "fd7f5ff16ce3e864e8bfa57dc5a006b2e35d3bf83b66d71cd7e099abc5e7bfce",
+        "outcomeSha256": "43b61bdcdfe328c9cbcc39a07af4883e16031eba9f1e0ee1e0e2d88fe37b36ca",
+        "launchAuditSha256": "6cec245d6ebc554ff60a6065092aa006c52fa835ede3aa25bb5c4db826c9f255",
+        "pixelComparisonSha256": "e8895f8ce833b5b861c22e86676f753cb093a1d17a6a7371106bb84f4d296526",
+        "recipeSha256": "cdfd5e2d845b5b329777a2fee51fbd5a703f866f4af12679d6f1a892ed2db3f0"
+      }
+    },
+    "ocean": {
+      "camera": {
+        "yaw": 0.0,
+        "pitch": -35.0,
+        "worldSeed": "683015",
+        "fov": 90,
+        "foot": {
+          "x": 0.5,
+          "y": 64.0,
+          "z": 0.5
+        },
+        "worldPreset": "normal"
+      },
+      "habitat": {
+        "server": {
+          "loaded": true,
+          "waterAtSeaMinus1": true,
+          "ocean": true,
+          "footY": 64,
+          "waterAtSeaMinus8": true,
+          "blockAtFoot": "minecraft:air",
+          "worldSurfaceY": 63,
+          "deepOcean": true,
+          "seafloorY": 38,
+          "seaLevel": 63,
+          "openSky": true,
+          "biome": "minecraft:deep_ocean"
+        },
+        "selection": "fixed-loaded-column-no-alternate-search",
+        "column": {
+          "x": 0,
+          "z": 0
+        },
+        "heightmap": "WORLD_SURFACE",
+        "mode": "ocean",
+        "client": {
+          "loaded": true,
+          "waterAtSeaMinus1": true,
+          "ocean": true,
+          "footY": 64,
+          "waterAtSeaMinus8": true,
+          "blockAtFoot": "minecraft:air",
+          "worldSurfaceY": 63,
+          "deepOcean": true,
+          "seafloorY": {
+            "reason": "minecraft-26.3-OCEAN_FLOOR-LIVE_WORLD-not-transmitted-to-client",
+            "available": false
+          },
+          "seaLevel": 63,
+          "openSky": true,
+          "biome": "minecraft:deep_ocean"
+        },
+        "routePin": {
+          "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+          "station": 0,
+          "reportSha256": "bda8dd54f974d26a805d2aa5a9bdd1dc649b3480399c346a02a22334c43423d1"
+        }
+      },
+      "process": {
+        "elapsedSeconds": 158.85899999999674,
+        "exitCode": 0,
+        "forcedTermination": false,
+        "clean": true,
+        "renderEvidenceValid": true
+      },
+      "realTicks": 2400,
+      "sceneSeconds": 119.9999999999952,
+      "wallCaptureSeconds": 119.9954906,
+      "naturalPointSamples": 2218,
+      "projectedPointSamples": 1556,
+      "sampleDenominator": 2400,
+      "peakLights": 12,
+      "peakTrainPasses": 1,
+      "peakSinglePasses": 2,
+      "naturalPasses": [
+        {
+          "train": false,
+          "lights": 1,
+          "firstTick": 183,
+          "lastTick": 1269,
+          "minAlpha": 0.0,
+          "maxAlpha": 0.86
+        },
+        {
+          "train": true,
+          "lights": 10,
+          "firstTick": 463,
+          "lastTick": 1916,
+          "minAlpha": 0.0,
+          "maxAlpha": 0.86
+        },
+        {
+          "train": false,
+          "lights": 1,
+          "firstTick": 1075,
+          "lastTick": 2124,
+          "minAlpha": 0.0,
+          "maxAlpha": 0.86
+        },
+        {
+          "train": false,
+          "lights": 1,
+          "firstTick": 1683,
+          "lastTick": 2400,
+          "minAlpha": 0.0,
+          "maxAlpha": 0.86
+        },
+        {
+          "train": false,
+          "lights": 1,
+          "firstTick": 2380,
+          "lastTick": 2400,
+          "minAlpha": 0.0,
+          "maxAlpha": 0.134375
+        }
+      ],
+      "readiness": {
+        "sourceClockReset": false,
+        "productionTickSpan": 12,
+        "distinctProductionTicks": 13,
+        "consecutiveStableTicks": 10,
+        "nativeCameraWritten": false,
+        "polls": 13,
+        "maxPolls": 400,
+        "maxDistinctProductionTicks": 200,
+        "policy": "stable-native-satellite-camera-before-recording-v1",
+        "ready": true,
+        "requiredStableTicks": 10
+      },
+      "capturedCameraHashes": 1,
+      "capturedProjectionHashes": 1,
+      "cloudCandidates": {
+        "availableSourceMatchedObservations": 12,
+        "requestedTicks": [
+          200,
+          400,
+          600,
+          800,
+          1000,
+          1200,
+          1400,
+          1600,
+          1800,
+          2000,
+          2200,
+          2400
+        ],
+        "projectedPointObservations": 9,
+        "pointsWithCloudBeforeLight": 0,
+        "pointsWithCloudBehindLight": 0,
+        "terrainStatus": "unavailable_no_native_terrain_depth_readback",
+        "occlusionAcceptance": false
+      },
+      "recognizableTrainStills": 0,
+      "recognitionDenominator": 12,
+      "recognizableTrainTicks": [],
+      "projectedTrainPointCountByPredeterminedStill": [
+        {
+          "tick": 200,
+          "points": 0
+        },
+        {
+          "tick": 400,
+          "points": 0
+        },
+        {
+          "tick": 600,
+          "points": 0
+        },
+        {
+          "tick": 800,
+          "points": 0
+        },
+        {
+          "tick": 1000,
+          "points": 0
+        },
+        {
+          "tick": 1200,
+          "points": 0
+        },
+        {
+          "tick": 1400,
+          "points": 0
+        },
+        {
+          "tick": 1600,
+          "points": 0
+        },
+        {
+          "tick": 1800,
+          "points": 0
+        },
+        {
+          "tick": 2000,
+          "points": 0
+        },
+        {
+          "tick": 2200,
+          "points": 0
+        },
+        {
+          "tick": 2400,
+          "points": 0
+        }
+      ],
+      "originalStills": [
+        {
+          "tick": 200,
+          "sha256": "a4d1047a1bba2f8bba774d3c3745dc6d160078f6ca25017d3b738f04fc54891a"
+        },
+        {
+          "tick": 400,
+          "sha256": "0f8a354b0505185f478cc00141e92df36fde91526180e3fab3a64c3ccf88b64f"
+        },
+        {
+          "tick": 600,
+          "sha256": "eb62874fd2455707294e6567472248258b0b752b300eb4fdddc6b08851c2e4a8"
+        },
+        {
+          "tick": 800,
+          "sha256": "8aec2e000abcfccf1ca3c0f64d61d5813af5139af0cede02db2d576ab32c5f15"
+        },
+        {
+          "tick": 1000,
+          "sha256": "f09bfa2c1f9c2ecf82314728323d2ffcaa3136e9b54b69c527384f70f8c6fd29"
+        },
+        {
+          "tick": 1200,
+          "sha256": "34a6e7cf0c529e08d8ac627ab0ae5198fbfa03e9f669fdaa4b30e848b8ffe95e"
+        },
+        {
+          "tick": 1400,
+          "sha256": "b4280df0d569ae7afc85bcdf82156a074c55aa5cb1ffb984ebaaadd08dc4e285"
+        },
+        {
+          "tick": 1600,
+          "sha256": "acf71be6604d575ce7387828d4fb2ac34e4d2c5682ccf9f72c29c1979c7d4561"
+        },
+        {
+          "tick": 1800,
+          "sha256": "7b65131fea5076cd50062542375730d425b0bc9e995bc8fd596a450de565b3cd"
+        },
+        {
+          "tick": 2000,
+          "sha256": "96aba63e5ea78f29ee4b598e9c59156f4d0341a6c68e4514932c4db577e03e55"
+        },
+        {
+          "tick": 2200,
+          "sha256": "12f5becd6e2c9e58ea64ed616ae91faf7e057029de55f5489bb947f2fea8a72e"
+        },
+        {
+          "tick": 2400,
+          "sha256": "67b598e834ad59c3137326acc5716a64d956045059467285d20bb2d228e930c9"
+        }
+      ],
+      "endpointAttribution": {
+        "globalStableChangedPixels": 142,
+        "globalOffDriftPixels": 37405,
+        "endpointLogicalPoints": 2,
+        "endpointProjectedPoints": 0,
+        "allGlobalStablePixelsAttributedToSatellites": false,
+        "overheadSourceOtherSceneAmbientCameraProjectionHashesMatch": true,
+        "satellitePixelPositiveControl": false,
+        "attributedProjectedLights": 0,
+        "attributionRegionUnionPixels": 0,
+        "attributedStableBrightenedPixels": null,
+        "regionOffDriftPixels": null,
+        "unattributedGlobalStablePixels": 142,
+        "changedFootprintIncludingHaloPixels": null,
+        "brightCoreDimensionsMeasured": false,
+        "thresholds": {
+          "stableOnMinusBothOffAbsoluteMaxChannelAtLeast": 8,
+          "stableOffToOffMaxChannelAtMost": 2,
+          "offDriftMaxChannelGreaterThan": 2
+        },
+        "attributionAvailable": false
+      },
+      "video": {
+        "frames": 1200,
+        "durationSeconds": 119.8998623,
+        "containerMetadataStatus": "review_required",
+        "encodedVideoSha256": "cb2883ac5390f7e1f00161dc58d6db212b4b092984f1ff51e0b83159b80a5a22"
+      },
+      "fullEncodedPlaybackReviewed": false,
+      "evidenceHashes": {
+        "rawReportSha256": "9f8deaa78a69c932ab2d5f6fd3c799b5b8e3b487dcdfe4ef250be6a9af8f19e4",
+        "outcomeSha256": "7845f8fe208a99e79470b693ae3612459579a666985afb12717fe523f1832f33",
+        "launchAuditSha256": "55303b0265087756166319a73862046678912073a485a6160ad3ed338888003c",
+        "pixelComparisonSha256": "a6f031a91f64896fd11a431bc758dc47f42b904a55872d864539e523958d5b9e",
+        "recipeSha256": "9af8f262677bfc5fa40ff69697594115782805938afa59661c9142ca41070f0c"
+      }
+    }
+  },
+  "independentReview": {
+    "authorProofSha256": "441226b9afafee459b56149fbfc17a49085b347bb2da9f01d1830fe2dac37652",
+    "independentProofSha256": "e46ba4b15d75dfb3b2e58ae8451d556ad0b64d6186e9592ed923d9e05b58a4a5",
+    "authorOriginalStillsViewed": 24,
+    "independentOriginalStillsViewed": 11,
+    "controlOriginalsPixelAudited": 6,
+    "originalPngsMetadataAndCrcChecked": 30,
+    "allVideoSourceFramesRescannedByReviewers": false,
+    "fullEncodedPlaybackReviewed": false,
+    "mp4MetadataStatus": "review_required",
+    "imageCropsOrEditsGenerated": false,
+    "rawMediaPublicationApproved": false
+  },
+  "acceptance": {
+    "naturalSourceAndNativeLedgerValid": true,
+    "ownedProcessLifecycleClean": true,
+    "visualRelease": false,
+    "performance": false,
+    "gpuCompletion": false,
+    "terrainOrCloudOcclusion": false,
+    "astronomicalDistance": false,
+    "shaderCompatibility": false,
+    "distantHorizonsOrVoxy": false,
+    "fullModpack": false,
+    "extendedExploration": false,
+    "dayTwilightWeather": false
+  },
+  "limits": [
+    "Source points, projected points, attributed light pixels and recognizable trains are separate measurements.",
+    "The land surface-height view shows recognizable trains in5of12 stills; the fixed ocean view does not show a train in any of its12 stills.",
+    "Two clipped land train points at1600 and single satellites at2200/2400 are not counted as recognizable trains.",
+    "Large global OFF drift remains in both controls; global stable changes are not all satellite pixels.",
+    "Ocean endpoint has no projected points or satellite-pixel positive control.",
+    "All sampled cloud intersections place clouds farther away than lights; no foreground-cloud occlusion positive control exists.",
+    "Unverified LOD depth continues to omit satellite geometry; no terrain, shader, LOD or performance certification follows."
+  ]
+}
