@@ -102,3 +102,21 @@ from source commit `97e28bf391de2404b9ed243d90ffb6d7b8c2d519`.
 The [sanitized aggregate record](PERF_COMPACT_PLANKTON_PREVIEW22.json) identifies
 both archives, the shared harness and evidence hashes. Preview22 remains an
 experimental allocation optimization; stable 0.3.0 acceptance is incomplete.
+
+A fresh manifest-only Git export of merged source commit
+`ac132d4e437c3dd043d4a6d7439e0ec2e8019cb7` independently passes all 340 Java tests,
+11 non-golden portable CPU programs, the 45 packed and 108 cloud fixtures,
+and 218 Python tests with one expected Windows symlink skip. The profiler
+summarizer self-test also passes. It reproduces the 738,629-byte production JAR
+byte for byte, with no QA classes in that JAR.
+
+The canonical committed-source archive contains exactly **462 approved files**,
+4,391,656 bytes, SHA-256
+`20e78ad557dba2762e320587011f4e698886d05ff7587d7bc85547aaade813c0`.
+Every archive member matches the clean export, and unpacking and repackaging it
+reproduces the archive byte for byte. The canonical sources JAR is 481,716 bytes,
+SHA-256 `fe1c71859332f5c6a7997a514e4dcf76b5c20313391c4956a6f4b09d4bb6bac4`.
+The aggregate record identifies the checks and artifacts. Runtime directories,
+worlds, caches and raw evidence were not copied into the source export. This later
+reproduction note is outside the pinned archive. Source reproducibility establishes
+no additional visual, performance, shader, LOD or stable-release acceptance.

@@ -429,5 +429,59 @@
       "The separate full512-block route supplies160matching aggregate samples, not full actor/cache traces.",
       "Passive copying and full legacy prefix materialization change workload; these probes establish no allocation, CPU, GPU, frame-cost, visual, shader, LOD or release pass."
     ]
+  },
+  "cleanSourceReproduction": {
+    "status": "manifest_only_git_export_reproduction_not_release_acceptance",
+    "sourceCommit": "ac132d4e437c3dd043d4a6d7439e0ec2e8019cb7",
+    "productionImplementationCommit": "97e28bf391de2404b9ed243d90ffb6d7b8c2d519",
+    "reviewedSourceFiles": 462,
+    "unitTests": {
+      "tests": 340,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "portableCpuProgramsIncludingGoldenPrograms": 13,
+    "nonGoldenPortableCpuPrograms": 11,
+    "packedFixtures": 45,
+    "cloudFixtures": 108,
+    "pythonCleanExportTests": {
+      "rootTests": 63,
+      "nestedTests": 155,
+      "expectedWindowsSymlinkSkips": 1,
+      "allPassed": true
+    },
+    "jfrSummarizerSelfTestPassed": true,
+    "productionReproducedByteForByte": true,
+    "releaseJarQaEntries": 0,
+    "sourceArchiveExactExportByteMatch": true,
+    "sourceArchiveUnpackRepackByteIdentical": true,
+    "sourceArchiveFixedMetadataChecked": true,
+    "canonicalFileHashMapSha256": "e8b58635cfeaebfc5cb44d4e2e1b43c628644596283d3f1537f37157f160dff8",
+    "artifacts": [
+      {
+        "file": "overhead-0.3.0-preview.22-perf+mc26.3.jar",
+        "bytes": 738629,
+        "sha256": "e2888c44b0916f0d771e9eadc7ab1ae4c2f221e4adcda04bed0d1f7722ec0db2"
+      },
+      {
+        "file": "overhead-0.3.0-preview.22-perf+mc26.3-sources.jar",
+        "bytes": 481716,
+        "sha256": "fe1c71859332f5c6a7997a514e4dcf76b5c20313391c4956a6f4b09d4bb6bac4"
+      },
+      {
+        "file": "overhead-0.3.0-preview.22-perf+mc26.3-project.zip",
+        "bytes": 4391656,
+        "sha256": "20e78ad557dba2762e320587011f4e698886d05ff7587d7bc85547aaade813c0"
+      }
+    ],
+    "privateReproductionProofSha256": "7b812e0ad2ec44bbdd63efa16ac5c27b1c15017235e99aaaee2e6027da50abff",
+    "noRuntimeCachesWorldsOrRawEvidenceCopiedIntoSourceExport": true,
+    "note": "Canonical committed-source bytes; this later documentation note is outside the pinned source archive.",
+    "performanceAcceptance": false,
+    "visualAcceptance": false,
+    "shaderCompatibilityAcceptance": false,
+    "lodCompatibilityAcceptance": false,
+    "stableReleaseAcceptance": false
   }
 }
