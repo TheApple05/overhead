@@ -85,7 +85,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 ca = shade(ca, context.daylight); cb = shade(cb, context.daylight);
                 cc = shade(cc, context.daylight); cd = shade(cd, context.daylight);
             }
-            addQuad(q.afterTerrain() ? surfaces : transparent, a, b, c, d, ca, cb, cc, cd, context, q.material(), q.frame(), true);
+            addQuad(q.afterTerrain() ? surfaces : transparent, a, b, c, d, ca, cb, cc, cd, context, q.material(), q.frame(), true, q.uvRect());
         }
         // Whole segments are sorted, not entire trails; crossed trails remain consistently ordered.
         transparent.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
@@ -372,6 +372,11 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     private static void addQuad(List<Quad> out, Vec3d a, Vec3d b, Vec3d c, Vec3d d,
                                 int ca, int cb, int cc, int cd, Context ctx, AmbientQuad.Material material, int frame,
                                 boolean rangeValidated) {
+        addQuad(out, a, b, c, d, ca, cb, cc, cd, ctx, material, frame, rangeValidated, null);
+    }
+    private static void addQuad(List<Quad> out, Vec3d a, Vec3d b, Vec3d c, Vec3d d,
+                                int ca, int cb, int cc, int cd, Context ctx, AmbientQuad.Material material, int frame,
+                                boolean rangeValidated, AmbientQuad.UvRect uvRect) {
         if (out.size() >= MAX_QUADS || (ca | cb | cc | cd) >>> 24 == 0 || !finite(a, b, c, d)) return;
         if ((!rangeValidated && !ctx.rangePolicy.allowsQuad(a, b, c, d, ctx.camera)) || !ctx.visible(a, b, c, d)) return;
         double x = (a.x() + b.x() + c.x() + d.x()) * .25 - ctx.camera.x();
@@ -384,7 +389,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         float fade = (float) Math.clamp((far - Math.sqrt(distanceSquared)) / (far * .22), 0, 1);
         if (fade < .002) return;
         out.add(new Quad(a, b, c, d, multiplyAlpha(ca, fade), multiplyAlpha(cb, fade),
-                multiplyAlpha(cc, fade), multiplyAlpha(cd, fade), distanceSquared, material, frame));
+                multiplyAlpha(cc, fade), multiplyAlpha(cd, fade), distanceSquared, material, frame, uvRect));
     }
 
     private static boolean finite(Vec3d a, Vec3d b, Vec3d c) {
@@ -446,7 +451,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         }
     }
     private record Quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int ca, int cb, int cc, int cd,
-                        double distanceSquared, AmbientQuad.Material material, int frame) { }
+                        double distanceSquared, AmbientQuad.Material material, int frame, AmbientQuad.UvRect uvRect) { }
 
     private static final class Transform {
         final Vec3d origin;
@@ -556,8 +561,11 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             triangle(a, b, c, ca, cb, cc, camera, material, 0, 0, 0, 1, 0, 0, 1);
         }
         void quad(Quad q, Vec3d camera) {
-            triangle(q.a, q.b, q.c, q.ca, q.cb, q.cc, camera, q.material, q.frame, 0, 0, 1, 0, 1, 1);
-            triangle(q.a, q.c, q.d, q.ca, q.cc, q.cd, camera, q.material, q.frame, 0, 0, 1, 1, 0, 1);
+            AmbientQuad.UvRect rect = q.uvRect;
+            float u0 = rect == null ? 0 : rect.u0(), v0 = rect == null ? 0 : rect.v0();
+            float u1 = rect == null ? 1 : rect.u1(), v1 = rect == null ? 1 : rect.v1();
+            triangle(q.a, q.b, q.c, q.ca, q.cb, q.cc, camera, q.material, q.frame, u0, v0, u1, v0, u1, v1);
+            triangle(q.a, q.c, q.d, q.ca, q.cc, q.cd, camera, q.material, q.frame, u0, v0, u1, v1, u0, v1);
         }
         void triangle(Vec3d a, Vec3d b, Vec3d c, int ca, int cb, int cc, Vec3d camera,
                       AmbientQuad.Material material, int frame, float au, float av, float bu, float bv, float cu, float cv) {

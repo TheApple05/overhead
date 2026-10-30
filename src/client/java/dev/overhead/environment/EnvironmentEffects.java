@@ -72,10 +72,12 @@ public final class EnvironmentEffects {
     private final List<Shaft> shafts = new ArrayList<>();
     private final List<Leaf> leaves = new ArrayList<>();
     private final List<OwnedParticle> particles = new ArrayList<>();
+    private final List<OwnedWaterMote> waterMotes = new ArrayList<>();
     private final BioluminescentSwarm swarm = new BioluminescentSwarm();
     private final Map<BlockPos, BlockState> blockCache = new HashMap<>();
     private final Map<Integer, Vec3d> entityPositions = new HashMap<>();
     private final LoadedView view = new LoadedView();
+    private final OwnedWaterMote.WaterCells waterMoteCells = this::fullWaterCell;
     private final boolean externalWakes = FabricLoader.getInstance().isModLoaded("wakes");
     private final boolean externalTidal = FabricLoader.getInstance().isModLoaded("tidal");
     private final boolean externalCritters = FabricLoader.getInstance().isModLoaded("cosycritters");
@@ -199,7 +201,7 @@ public final class EnvironmentEffects {
     public int lastBlockReads() { return reads + swarm.lastBlockReads(); }
     public int activeGlowingAnimals() { return swarm.activeAnimals(); }
     public BioluminescentSwarm ocean() { return swarm; }
-    public int activeParticles() { return particles.size() + leaves.size(); }
+    public int activeParticles() { return particles.size() + leaves.size() + waterMotes.size(); }
     public int activeWaves() { return waves.size(); }
     public int breakingWaveSections() {
         int count = 0;
@@ -209,8 +211,8 @@ public final class EnvironmentEffects {
     }
 
     public void clear() {
-        for (OwnedParticle owned : particles) owned.particle.remove();
-        particles.clear(); leaves.clear(); sites.clear(); marks.clear(); waves.clear(); flutters.clear(); glows.clear(); bubbles.clear(); gusts.clear(); shafts.clear();
+        clearOwnedParticles();
+        leaves.clear(); sites.clear(); marks.clear(); waves.clear(); flutters.clear(); glows.clear(); bubbles.clear(); gusts.clear(); shafts.clear();
         blockCache.clear(); waveBodies.clear(); entityPositions.clear(); snapshot = List.of(); previousPlayer = null; previousCamera = null;
         footDistance = 0; scanCursor = 0; reads = 0; emitted = 0; level = null;
         swarm.clear();
@@ -229,6 +231,7 @@ public final class EnvironmentEffects {
         updateParticles();
         enforceSettings();
         updateLeaves();
+        updateWaterMotes();
         updateWaves();
         updateFlutters();
         updateGlows();
@@ -253,10 +256,9 @@ public final class EnvironmentEffects {
         if (this.base.activity() <= 0) { clear(); return; }
         swarm.refreshFrozen(mc, obs, this.base, settings.bioluminescence(), wind);
         readLimit = Math.max(0, readLimit - swarm.lastBlockReads());
-        // Vanilla owns these particle clocks. Removing them prevents independent animation
-        // during a development freeze; no particles are emitted until ordinary ticking resumes.
-        for (OwnedParticle owned : particles) owned.particle.remove();
-        particles.clear();
+        // Native particle clocks run independently. Clear their owned soft-mote replacements
+        // too, keeping this whole incidental path absent until ordinary ticking resumes.
+        clearOwnedParticles();
         enforceSettings();
         for (Wave wave : waves) for (WaveSection section : wave.sections) refreshFrozenWave(section);
         flutters.removeIf(flutter -> !open(flutter.position));
@@ -314,13 +316,15 @@ public final class EnvironmentEffects {
         if (!settings.weather()) gusts.clear();
         if (!settings.lightShafts()) shafts.clear();
         if (!settings.fallingLeaves()) leaves.clear();
+        if (!settings.biomeMotes()) waterMotes.clear();
         while (marks.size() > markLimit) marks.removeFirst();
         while (flutters.size() > flutterLimit) flutters.removeFirst();
         while (glows.size() > 12 + base.performance().ordinal() * 16) glows.removeFirst();
         while (waves.size() > waveLimit()) waves.removeFirst();
         while (bubbles.size() > 8 + base.performance().ordinal() * 4) bubbles.removeFirst();
         while (activeParticles() > particleLimit) {
-            if (!leaves.isEmpty()) leaves.removeFirst();
+            if (!waterMotes.isEmpty()) waterMotes.removeFirst();
+            else if (!leaves.isEmpty()) leaves.removeFirst();
             else particles.removeFirst().particle.remove();
         }
     }
@@ -728,7 +732,9 @@ public final class EnvironmentEffects {
                 || observation.biome() == dev.overhead.scene.BiomeKind.COAST)) spawnGlow(at);
         if (settings.biomeMotes() && random.nextDouble() < .6 * base.activity()) {
             ParticleOptions mote = null;
-            if (underwater) mote = ParticleTypes.UNDERWATER;
+            // Only Overhead's extra water motes use the soft owned mesh. Vanilla's
+            // UNDERWATER provider and naturally emitted particles remain unchanged.
+            if (underwater) spawnWaterMote(at, wind.multiply(.012));
             else if (level.dimension() == Level.NETHER) {
                 String biome = level.getBiome(position).unwrapKey().map(key -> key.identifier().getPath()).orElse("");
                 mote = biome.contains("warped") ? ParticleTypes.WARPED_SPORE : biome.contains("crimson") ? ParticleTypes.CRIMSON_SPORE : ParticleTypes.ASH;
@@ -778,6 +784,35 @@ public final class EnvironmentEffects {
         }
     }
 
+    private void spawnWaterMote(Vec3d at, Vec3d velocity) {
+        if (emitted >= 2 + base.performance().ordinal() * 2 || activeParticles() >= particleLimit) return;
+        ParticleStatus density = minecraft.options.particles().get();
+        if (density == ParticleStatus.MINIMAL || (density == ParticleStatus.DECREASED && random.nextBoolean())) return;
+        if (at.distanceTo(observation.camera()) > 32) return;
+        OwnedWaterMote mote = new OwnedWaterMote(at, velocity);
+        if (!mote.validateInitial(ticks, waterMoteCells)) return;
+        waterMotes.add(mote);
+        emitted++;
+    }
+
+    private void updateWaterMotes() {
+        waterMotes.removeIf(mote -> !mote.advance(observation.camera(), ticks, waterMoteCells));
+    }
+
+    /** Native particles and replacement mesh motes share explicit world/freeze ownership clearing. */
+    private void clearOwnedParticles() {
+        for (OwnedParticle owned : particles) owned.particle.remove();
+        particles.clear();
+        waterMotes.clear();
+    }
+
+    private boolean fullWaterCell(int x, int y, int z) {
+        BlockPos position = new BlockPos(x, y, z);
+        BlockState state = read(position);
+        return state != null && state.is(Blocks.WATER) && state.getFluidState().isSource()
+                && state.getCollisionShape(view, position).isEmpty();
+    }
+
     private void updateParticles() {
         Iterator<OwnedParticle> iterator = particles.iterator();
         while (iterator.hasNext()) {
@@ -816,6 +851,7 @@ public final class EnvironmentEffects {
         for (Gust gust : gusts) drawGust(quads, gust);
         for (Shaft shaft : shafts) drawShaft(quads, shaft);
         for (Leaf leaf : leaves) drawLeaf(quads, leaf);
+        for (OwnedWaterMote mote : waterMotes) drawWaterMote(quads, mote);
         snapshot = List.copyOf(quads);
     }
 
@@ -953,6 +989,17 @@ public final class EnvironmentEffects {
         AmbientQuad face = ParticleSpriteGeometry.leaf(leaf.position, .14, leaf.phase, leaf.age,
                 argb, leaf.material, leaf.variant);
         if ((argb >>> 24) > 0 && openSprite(face)) out.add(face);
+    }
+
+    private void drawWaterMote(List<AmbientQuad> out, OwnedWaterMote mote) {
+        if (out.size() >= MAX_QUADS || mote.validatedTick != ticks) return;
+        int argb = color(0x6BBEC7, .3 * envelope(mote.age, OwnedWaterMote.LIFETIME, 12), mote.position, true);
+        if ((argb >>> 24) == 0) return;
+        AmbientQuad face = ParticleSpriteGeometry.billboard(mote.position, observation.camera(),
+                OwnedWaterMote.RADIUS, OwnedWaterMote.RADIUS, argb, AmbientQuad.Material.AAA_HALO, 0);
+        AmbientQuad previous = ParticleSpriteGeometry.billboard(mote.previous, observation.camera(),
+                OwnedWaterMote.RADIUS, OwnedWaterMote.RADIUS, argb, AmbientQuad.Material.AAA_HALO, 0);
+        out.add(face.withPrevious(previous));
     }
 
     private void drawBubble(List<AmbientQuad> out, Bubble bubble) {

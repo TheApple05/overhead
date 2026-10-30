@@ -4,8 +4,9 @@ import dev.overhead.scene.Vec3d;
 
 /** A world-space visual only: no entity, block, light source, or server state. */
 public record AmbientQuad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int argb, boolean emissive,
-                          boolean afterTerrain, Material material, Previous previous, VertexColors vertexColors, int frame) {
-    /** Atlas tiles and animation ranges. Geometry remains world anchored; UVs are local to each face. */
+                          boolean afterTerrain, Material material, Previous previous, VertexColors vertexColors, int frame,
+                          UvRect uvRect) {
+    /** Atlas tiles and animation ranges. Optional regions share a tile across world-anchored faces. */
     public enum Material { PLAIN, FEATHER, WING, FOAM, GLOW, CLOUD, WATER, LEAF, BODY,
         FISH, JELLY, PLANKTON, CURRENT, FIN, BLOOM,
         WATER_RIPPLE(15, 7), WATER_SPLASH(22, 9), SPLASH_FOAM(31, 9), FIREFLY(40, 1),
@@ -31,6 +32,19 @@ public record AmbientQuad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int argb, boolean 
     }
     public record Previous(Vec3d a, Vec3d b, Vec3d c, Vec3d d) { }
     public record VertexColors(int b, int c, int d) { }
+    /** Optional local subrectangle of one atlas tile; null keeps the historical whole-tile mapping. */
+    public record UvRect(float u0, float v0, float u1, float v1) {
+        public UvRect {
+            if (!Float.isFinite(u0) || !Float.isFinite(v0) || !Float.isFinite(u1) || !Float.isFinite(v1)
+                    || u0 < 0 || v0 < 0 || u1 > 1 || v1 > 1 || u0 > u1 || v0 > v1)
+                throw new IllegalArgumentException("UV rectangle must be finite, ordered and inside one material tile");
+        }
+    }
+    /** Retains the original animated-face constructor for already compiled callers. */
+    public AmbientQuad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int argb, boolean emissive,
+                       boolean afterTerrain, Material material, Previous previous, VertexColors vertexColors, int frame) {
+        this(a, b, c, d, argb, emissive, afterTerrain, material, previous, vertexColors, frame, null);
+    }
     /** Retains the pre-sprite constructor used by ordinary meshes and historical QA baselines. */
     public AmbientQuad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int argb, boolean emissive,
                        boolean afterTerrain, Material material, Previous previous, VertexColors vertexColors) {
@@ -51,19 +65,22 @@ public record AmbientQuad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int argb, boolean 
         this(a, b, c, d, argb, emissive, false);
     }
     public AmbientQuad withMaterial(Material selected) {
-        return new AmbientQuad(a, b, c, d, argb, emissive, afterTerrain, selected, previous, vertexColors, frame);
+        return new AmbientQuad(a, b, c, d, argb, emissive, afterTerrain, selected, previous, vertexColors, frame, uvRect);
     }
     public AmbientQuad withFrame(int selected) {
-        return new AmbientQuad(a, b, c, d, argb, emissive, afterTerrain, material, previous, vertexColors, selected);
+        return new AmbientQuad(a, b, c, d, argb, emissive, afterTerrain, material, previous, vertexColors, selected, uvRect);
     }
     /** Attach only the prior tick's matching face; snapshots never refer back to one another. */
     public AmbientQuad withPrevious(AmbientQuad face) {
         if (face == null) return this;
         return new AmbientQuad(a, b, c, d, argb, emissive, afterTerrain, material,
-                new Previous(face.a, face.b, face.c, face.d), vertexColors, frame);
+                new Previous(face.a, face.b, face.c, face.d), vertexColors, frame, uvRect);
     }
     public AmbientQuad withVertexColors(int ca, int cb, int cc, int cd) {
-        return new AmbientQuad(a, b, c, d, ca, emissive, afterTerrain, material, previous, new VertexColors(cb, cc, cd), frame);
+        return new AmbientQuad(a, b, c, d, ca, emissive, afterTerrain, material, previous, new VertexColors(cb, cc, cd), frame, uvRect);
+    }
+    public AmbientQuad withUvRect(UvRect selected) {
+        return new AmbientQuad(a, b, c, d, argb, emissive, afterTerrain, material, previous, vertexColors, frame, selected);
     }
     public int colorB() { return vertexColors == null ? argb : vertexColors.b; }
     public int colorC() { return vertexColors == null ? argb : vertexColors.c; }

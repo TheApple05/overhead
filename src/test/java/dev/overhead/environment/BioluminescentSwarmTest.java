@@ -53,7 +53,7 @@ class BioluminescentSwarmTest {
                 assertEquals(AmbientQuad.Material.GLOW, quad.material(), "Finite highlights require rounded alpha edges, not tiled foam/current sheets");
                 assertTrue(quad.afterTerrain());
                 assertTrue(quad.emissive());
-                assertTrue((quad.argb() >>> 24) <= 195);
+                assertTrue((quad.argb() >>> 24) <= 235);
                 for (Vec3d point : List.of(quad.a(), quad.b(), quad.c(), quad.d())) {
                     assertTrue(point.isFinite());
                     assertEquals((int) Math.floor(center.x()), (int) Math.floor(point.x()));

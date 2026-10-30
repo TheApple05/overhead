@@ -32,6 +32,10 @@ public final class BioluminescentSwarm {
     public static final int MAX_QUADS = 2048;
     static final int SEARCH_READS = 24;
     private static final double TAU = Math.PI * 2;
+    // Each bloom uses one shared texture field across its independently validated cells.
+    // These immutable regions are reused; publishing a face does not allocate UV metadata.
+    private static final AmbientQuad.UvRect[][] SURFACE_BLOOM_UV = uvGrid(5, new float[]{0, .2f, .4f, .6f, .8f, 1});
+    private static final AmbientQuad.UvRect[][] SURFACE_CURRENT_UV = uvGrid(4, new float[]{0, .3f, .7f, 1});
     private static final double MAX_DISTANCE = 144;
     private final List<Animal> animals = new ArrayList<>();
     private final LinkedHashMap<OceanHabitatLayout.Cell, Habitat> habitats = new LinkedHashMap<>();
@@ -423,9 +427,11 @@ public final class BioluminescentSwarm {
                         b.position.add(0,.19,0),a.position.add(0,.19,0),verticalA,true,false,
                         AmbientQuad.Material.GLOW,null,new AmbientQuad.VertexColors(verticalB,verticalB,verticalA)));
                 if(emit(out,effects,"current",a.position.lerp(b.position,.5),1.7,ribbon))currentQuads+=ribbon.size();
-                CurrentKnot sa=new CurrentKnot(a.position.add(0,.455,0),a.width,a.argb);
-                CurrentKnot sb=new CurrentKnot(b.position.add(0,.455,0),b.width,b.argb);
-                ArrayList<AmbientQuad> crest=new ArrayList<>(featheredCurrent(sa,sb,across,1,true));
+                // Water blends over these crests. Strengthen their existing cores without
+                // adding strips or changing the shared, transparent end/side knots.
+                CurrentKnot sa=new CurrentKnot(a.position.add(0,.455,0),a.width,tint(a.argb,Math.min(230,(a.argb>>>24)*3/2)));
+                CurrentKnot sb=new CurrentKnot(b.position.add(0,.455,0),b.width,tint(b.argb,Math.min(230,(b.argb>>>24)*3/2)));
+                ArrayList<AmbientQuad> crest=new ArrayList<>(featheredCurrent(sa,sb,across,1,true,segment));
                 // A low-opacity porous center accent never recreates a solid neon rail.
                 int foamA=tint(0xc0fff0,(a.argb>>>24)/5),foamB=tint(0xc0fff0,(b.argb>>>24)/5);
                 Vec3d ac=sa.position.add(0,.002,0),bc=sb.position.add(0,.002,0);
@@ -457,14 +463,14 @@ public final class BioluminescentSwarm {
         Vec3d flow=new Vec3d(direction.x(),0,direction.z()).normalized();
         if(flow.lengthSquared()<1e-10)flow=new Vec3d(1,0,0);
         Vec3d side=new Vec3d(-flow.z(),0,flow.x());
-        double pulse=.72+.28*Math.sin(time*.035+phase);
+        double pulse=.86+.14*Math.sin(time*.035+phase);
         double sway=Math.sin(time*.012+phase)*.035;
         return List.of(
-                flowGlint(center,flow,side,.39,.23,tint(0x37fbd5,(int)(130*fade*pulse))),
+                flowGlint(center,flow,side,.39,.23,tint(0x48ffe0,(int)(155*fade*pulse))),
                 flowGlint(center.add(flow.multiply(.10)).add(side.multiply(sway)).add(0,.002,0),
-                        flow,side,.26,.105,tint(0x78ffe6,(int)(195*fade*pulse))),
+                        flow,side,.26,.105,tint(0x96fff0,(int)(235*fade*pulse))),
                 flowGlint(center.subtract(flow.multiply(.12)).subtract(side.multiply(sway)).add(0,.004,0),
-                        flow,side,.22,.10,tint(0xc1fff2,(int)(130*fade*pulse))));
+                        flow,side,.22,.10,tint(0xcffff6,(int)(170*fade*pulse))));
     }
     private static AmbientQuad flowGlint(Vec3d center,Vec3d flow,Vec3d side,double length,double width,int argb) {
         Vec3d along=flow.multiply(length),across=side.multiply(width);
@@ -491,6 +497,11 @@ public final class BioluminescentSwarm {
         return new CurrentKnot(point,width,tint(rgb,alpha));
     }
     static List<AmbientQuad> featheredCurrent(CurrentKnot a,CurrentKnot b,Vec3d across,double widthScale,boolean surface) {
+        return featheredCurrent(a,b,across,widthScale,surface,-1);
+    }
+    /** The surface path shares one UV field across four longitudinal segments and three feather bands. */
+    static List<AmbientQuad> featheredCurrent(CurrentKnot a,CurrentKnot b,Vec3d across,double widthScale,boolean surface,int segment) {
+        if(segment < -1 || segment >= 4)throw new IllegalArgumentException("Current segment must be 0..3 or the legacy unmapped path");
         Vec3d side=across.normalized();
         double[] edge={-1,-.4,.4,1};
         double[] strength={0,1,1,0};
@@ -503,9 +514,17 @@ public final class BioluminescentSwarm {
             int ca=scaleAlpha(a.argb,strength[band]),cb=scaleAlpha(b.argb,strength[band]);
             int cc=scaleAlpha(b.argb,strength[band+1]),cd=scaleAlpha(a.argb,strength[band+1]);
             bands.add(new AmbientQuad(pa,pb,pc,pd,ca,true,surface,AmbientQuad.Material.BLOOM,
-                    null,new AmbientQuad.VertexColors(cb,cc,cd)));
+                    null,new AmbientQuad.VertexColors(cb,cc,cd),0,
+                    surface && segment >= 0 ? SURFACE_CURRENT_UV[segment][band] : null));
         }
         return List.copyOf(bands);
+    }
+    private static AmbientQuad.UvRect[][] uvGrid(int segments,float[] edges) {
+        AmbientQuad.UvRect[][] grid=new AmbientQuad.UvRect[segments][edges.length-1];
+        for(int segment=0;segment<segments;segment++)for(int band=0;band<edges.length-1;band++)
+            grid[segment][band]=new AmbientQuad.UvRect(segment/(float)segments,edges[band],
+                    (segment+1)/(float)segments,edges[band+1]);
+        return grid;
     }
     private static int scaleAlpha(int argb,double amount) { return tint(argb,(int)((argb>>>24)*Math.clamp(amount,0,1))); }
     private int ambientQuadBudget() { return settings.performance()==SceneSettings.Performance.LOW ? 768 : 1280; }
@@ -516,13 +535,19 @@ public final class BioluminescentSwarm {
         int cb=surfaceBloomColor(x+.5,z-.5,phase,time,fade);
         int cc=surfaceBloomColor(x+.5,z+.5,phase,time,fade);
         int cd=surfaceBloomColor(x-.5,z+.5,phase,time,fade);
-        return horizontal(center,.4999,.4999,ca,AmbientQuad.Material.BLOOM,true).withVertexColors(ca,cb,cc,cd);
+        AmbientQuad.UvRect uv=x>=-2 && x<=2 && z>=-2 && z<=2 ? SURFACE_BLOOM_UV[x+2][z+2] : null;
+        return new AmbientQuad(center.add(-.4999,0,-.4999),center.add(.4999,0,-.4999),
+                center.add(.4999,0,.4999),center.add(-.4999,0,.4999),ca,true,true,AmbientQuad.Material.BLOOM,
+                null,new AmbientQuad.VertexColors(cb,cc,cd),0,uv);
     }
     static int surfaceBloomColor(double x,double z,double phase,double time,double fade) {
         double density=surfaceBloomDensity(x,z,phase,time);
-        double tide=.78+.22*Math.sin(time*.028+phase+x*.24+z*.31);
-        int alpha=(int)(235*Math.clamp(fade,0,1)*density*tide);
-        int hue=mix(0x26e9c6,0x78ffe3,.5+.5*Math.sin(phase+x*.37+z*.29));
+        double tide=.86+.14*Math.sin(time*.028+phase+x*.24+z*.31);
+        // Lift porous midtones while retaining zero-density edges and the full
+        // habitat fade. Geometry, source-cell validation and population caps stay bounded.
+        double core=density*(1.75-.75*density);
+        int alpha=(int)(245*Math.clamp(fade,0,1)*core*tide);
+        int hue=mix(0x38ffdd,0xa6fff0,.5+.5*Math.sin(phase+x*.37+z*.29));
         return tint(hue,alpha);
     }
     static double surfaceBloomDensity(double x,double z,double phase,double time) {
@@ -531,7 +556,12 @@ public final class BioluminescentSwarm {
         double edge=Math.clamp((boundary-radius)/1.20,0,1);
         double noise=.5+.25*Math.sin(x*.9+phase+time*.006)+.25*Math.cos(z*1.2-phase*.7-time*.005);
         double porous=noise*noise*(3-2*noise);
-        return edge*edge*(.25+.75*porous);
+        // The validated patch ends at +/-2.5 cells. Its irregular density must
+        // reach zero before that finite footprint can cut a bright straight edge.
+        // Smoothstep keeps both the value and slope continuous at either end.
+        double support=Math.clamp((2.5-radius)/.25,0,1);
+        support=support*support*(3-2*support);
+        return edge*edge*(.25+.75*porous)*support;
     }
     static AmbientQuad billboard(Vec3d center,Vec3d camera,double radius,int argb,AmbientQuad.Material material) {
         Vec3d normal=camera.subtract(center).normalized();
