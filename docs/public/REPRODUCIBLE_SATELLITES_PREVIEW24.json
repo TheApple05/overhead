@@ -1,0 +1,58 @@
+{
+  "status": "clean_manifest_git_export_build_and_reproduction_pass",
+  "sourceCommit": "32f7588b3237628a41ed142e70ec65235e925cd6",
+  "version": "0.3.0-preview.24-sky+mc26.3",
+  "productionReproducedByteForByte": true,
+  "reviewedSourceFiles": 484,
+  "sourceArchiveExactExportByteMatch": true,
+  "sourceArchiveUnpackRepackByteIdentical": true,
+  "sourceArchiveFixedMetadataChecked": true,
+  "releaseJarQaEntries": 0,
+  "productionClasses": 196,
+  "resourceFilesUnchangedFrom021": 145,
+  "binaryArtFilesUnchangedFrom021": 81,
+  "unitTests": {
+    "tests": 362,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "packedFixtures": 45,
+  "cloudFixtures": 108,
+  "portableCpuProgramsIncludingGoldenPrograms": 14,
+  "satelliteGuardChecksWithActualFrozenP21": 164,
+  "pythonCleanExportTests": {
+    "rootTests": 69,
+    "nestedTests": 190,
+    "expectedWindowsSymlinkSkips": 1,
+    "allPassed": true
+  },
+  "jfrSummarizerSelfTestPassed": true,
+  "canonicalFileHashMapSha256": "972371df4b8c51e2c4842355a59cefbab6320c65afb509813888bbce9025aff0",
+  "artifacts": [
+    {
+      "file": "overhead-0.3.0-preview.24-sky+mc26.3.jar",
+      "bytes": 746123,
+      "sha256": "b2852861958af454a099d55b723bff947cfbeeb87d71c9943bd98dd20a099924"
+    },
+    {
+      "file": "overhead-0.3.0-preview.24-sky+mc26.3-sources.jar",
+      "bytes": 484448,
+      "sha256": "c9ae1b48338c1c1f389020a721d2415c5079e6180a7d66d22d0779801e82715c"
+    },
+    {
+      "file": "overhead-0.3.0-preview.24-sky+mc26.3-project.zip",
+      "bytes": 4691172,
+      "sha256": "abdd18ccb71b133d483679604f241a49ef254e318fcd5f8db90155dd49b19ddf"
+    }
+  ],
+  "noRuntimeCachesWorldsOrRawEvidenceCopiedIntoSourceExport": true,
+  "performanceAcceptance": false,
+  "visualAcceptance": false,
+  "shaderCompatibilityAcceptance": false,
+  "lodCompatibilityAcceptance": false,
+  "stableReleaseAcceptance": false,
+  "scope": "Clean committed source reproduction only; no native Minecraft launch or new performance claim.",
+  "cleanExportProofSha256": "2b22d8a77c600c0f1bedff1697026cb99e61fb0ae2922c7c9347a295e9a4c5c5",
+  "sourceArchiveScope": "The pinned 484-file source archive precedes this documentation-only reproduction record; the production JAR and all tested production source are unchanged."
+}

@@ -84,6 +84,15 @@ SHA-256 `b2852861958af454a099d55b723bff947cfbeeb87d71c9943bd98dd20a099924`.
 The [sanitized aggregate record](SATELLITES_PREVIEW24.json) pins the artifact,
 minimal harness, reports, original video and independent review.
 
+A clean Git export of source commit
+`32f7588b3237628a41ed142e70ec65235e925cd6` reproduces this same production JAR
+byte for byte. All 362 Java tests, 69 root Python tests and 190 nested Python
+tests pass, with one expected platform skip. The 484-file source ZIP has fixed
+metadata and repacks identically. The
+[reproduction record](REPRODUCIBLE_SATELLITES_PREVIEW24.json) contains the
+artifact hashes and aggregate checks. That source archive precedes this
+reproduction note; the note and record are documentation-only additions.
+
 The historical frozen v3 benchmark observer remains unchanged. Separately, the
 current **v4** reset helper now recognizes only the verified eight-final legacy
 shape or ten-final satellite shape, with the constructor's exact independent RNG
