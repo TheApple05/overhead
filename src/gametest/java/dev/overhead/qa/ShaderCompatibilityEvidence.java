@@ -266,7 +266,7 @@ public final class ShaderCompatibilityEvidence {
     }
 
     /** No optional Iris/atmosphere class is linked before explicit preparation. */
-    private static final class Access {
+    static final class Access {
         final Object irisApi;
         final Method shaderActive, fallback, pack, storedError, atmosphereOwner, layeredClouds, depthWaterTint,
                 depthWaterStrength, usesExternalAtmosphere, cloudReplacing, waterEnabled;

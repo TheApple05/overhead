@@ -6,6 +6,6 @@
   "client": ["ProfileWorldRenderMixin", "ProfileGeometryMixin", "FixedIrisTimerMixin", "ProfileFramerateMixin",
     "StageSceneMixin", "StageEnvironmentMixin", "StageCloudMixin", "StageBookMixin", "StageClientMixin", "StageOceanMixin",
     "ProfileFrameBoundaryMixin", "ProfileSubmissionMixin", "ProfilePackedEmissionMixin", "BenchmarkObservationCameraMixin",
-    "StageCloudPublicationMeshMixin", "StageCloudPublicationCallsMixin"],
+    "StageCloudPublicationMeshMixin", "StageCloudPublicationCallsMixin", "ShaderMaterialIsolationMixin"],
   "injectors": {"defaultRequire": 1}
 }

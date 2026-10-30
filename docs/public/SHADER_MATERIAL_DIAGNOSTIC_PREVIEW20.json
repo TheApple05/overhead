@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 1,
+  "status": "valid_constructed_material_diagnostic_no_compatibility_certification",
+  "pins": {
+    "productionVersion": "0.3.0-preview.20+mc26.3",
+    "productionJarSha256": "879b0e4e4bc6a6ed09b5d527f702685cb6f292b5a30cb404110f85d082981df0",
+    "qaSourceSha256": "48f5250631aa9ef889ffc27f18daf70d8d1cd2fd7e6e7bc6aee11aa01de73386",
+    "qaClassSha256": "0f3a478c18d26974ac3374d0680efdd96bc912ee3e1f7b34856dde3b80cf62ed",
+    "qaJarSha256": "bfca9a1bdc713bdb2c142ca8b69297379e69c473139a49982bf3fcf4bf3ccc0b",
+    "recipeSha256": "7e7e9858ea36cf842146b5f87b1873576f7051ead97427e39fa8c22067f3f742",
+    "sodium": {
+      "version": "0.9.2+mc26.3",
+      "sha256": "87a5bb39f7e6e41106e77f122f82fc93f9d3bc0b6ebcb746b314172a446a287a"
+    },
+    "iris": {
+      "version": "1.11.7+mc26.3",
+      "sha256": "83ab4d3013dd56ac05ae503a2f596968911001c4ef3d82c59c5c79e64c34dd98"
+    },
+    "shader": {
+      "filename": "photon_v1.4.zip",
+      "sha256": "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd"
+    },
+    "minecraftVersion": "26.3",
+    "upstreamRawClientSha256": "dda29e6676aebc10dbe878144de59512200cc8458eb2dfd7e39ea79cfb638e68",
+    "javaVersion": "25.0.3",
+    "javaExecutableSha256": "d5f1b9e03e298ebfb04d2326ecc1e2af3e6817f9b4d7f9f151fe856d56975650"
+  },
+  "scope": "One constructed source-water pool, fixed unedited animal pose, eight-block underwater viewing distance, three core routes crossed with halo on/off.",
+  "populationPolicy": "constructed-high96-preview-then-low24-production-preparation-v1",
+  "coreSemanticScope": "producer_core_includes_luminous_jelly_strands_rim_and_photophores_bell_body_stays_entity",
+  "originalUpstreamDependencies": 139,
+  "totalClasspathEntries": 141,
+  "lodProvider": null,
+  "sourceReportSha256": "3be6fa47651dc566750b1c434a81f02296b027c2e816fff972044c9443d1ee86",
+  "independentReviewSha256": "8259960bed33cc5d03a657284e23d80ceb32954f11361a0701453601d3569a79",
+  "lifecycle": {
+    "worldClosedNormally": true,
+    "exitCode": 0,
+    "forcedTermination": false,
+    "elapsedSeconds": 33.906,
+    "initialHoldClosed": true,
+    "finalHoldClosed": true,
+    "anchorOwnershipViolations": 0
+  },
+  "cloudOptionSetup": {
+    "configuredBeforeEvidence": true,
+    "before": "OFF",
+    "policy": "isolated-vanilla-cloud-fancy-before-capture-and-finally-restore-v1",
+    "restored": "OFF",
+    "configured": "FANCY",
+    "restoredFinally": true
+  },
+  "savedOverheadPreferencesUnchanged": true,
+  "shaderClockLive": true,
+  "source": {
+    "selectedAnimals": 24,
+    "topologyCases": {
+      "fish_reduced": 15,
+      "fish_detailed": 4,
+      "jelly_reduced": 3,
+      "jelly_detailed": 2
+    },
+    "quads": 424,
+    "expectedVertices": 2544,
+    "extractedVertices": 2544,
+    "lowReadBudget": 256,
+    "blockReads": 19,
+    "sourceWaterCheckedVertices": 1696,
+    "sourceWaterCheckedCells": 643,
+    "rejectedGroups": 0,
+    "zeroAlphaSourceQuads": 0,
+    "nonfiniteSourceQuads": 0
+  },
+  "sourceRoleVertices": {
+    "LIT_BODY": 1710,
+    "ORGANISM_CORE": 636,
+    "SOFT_HALO": 198,
+    "LEGACY": 0
+  },
+  "haloOnCompletedVertices": 2544,
+  "haloOffCompletedVertices": 2346,
+  "stableHashesAcrossSix": {
+    "payloadSha256": true,
+    "roleSha256": true,
+    "sourcePoseSha256": true,
+    "sourceRoleSha256": true,
+    "cameraSha256": true,
+    "projectionSha256": true,
+    "controlsSha256": true
+  },
+  "images": [
+    {
+      "name": "halo-on-core-entity",
+      "file": "halo-on-core-entity.png",
+      "sha256": "c9c75c646c9742cd9c36afa86cb5c39b0b810d0b158064cfea8c2fbc3e1a65e5",
+      "bytes": 2646333,
+      "width": 1920,
+      "height": 1080,
+      "bitDepth": 8,
+      "colorType": 6,
+      "compressionMethod": 0,
+      "filterMethod": 0,
+      "interlaceMethod": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "crcValid": true,
+      "metadataChunks": [],
+      "coreRoute": "ENTITIES_TRANSLUCENT",
+      "haloVisible": true,
+      "finding": "Faint horizontal cyan fish-like strokes and weak bell outlines; hanging jelly strands remain difficult to read. No convincing broad soft halo."
+    },
+    {
+      "name": "halo-on-core-particle",
+      "file": "halo-on-core-particle.png",
+      "sha256": "f32c04c255bd1187a473bca0c2e1c44fcf89bce813b4b713ccab94ae229309b8",
+      "bytes": 2604270,
+      "width": 1920,
+      "height": 1080,
+      "bitDepth": 8,
+      "colorType": 6,
+      "compressionMethod": 0,
+      "filterMethod": 0,
+      "interlaceMethod": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "crcValid": true,
+      "metadataChunks": [],
+      "coreRoute": "PARTICLES_TRANSLUCENT",
+      "haloVisible": true,
+      "finding": "No clear recovery of hanging strands or fish body detail compared with the entity reference. The school remains dark and flat; temporal background differs."
+    },
+    {
+      "name": "halo-on-core-emissive",
+      "file": "halo-on-core-emissive.png",
+      "sha256": "36bd597b2f7a826fe2099f86fa223d4ce8ab73ac8896bbd4c063316ea26c1830",
+      "bytes": 2679619,
+      "width": 1920,
+      "height": 1080,
+      "bitDepth": 8,
+      "colorType": 6,
+      "compressionMethod": 0,
+      "filterMethod": 0,
+      "interlaceMethod": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "crcValid": true,
+      "metadataChunks": [],
+      "coreRoute": "EMISSIVE_ENTITIES",
+      "haloVisible": true,
+      "finding": "Central jelly strands and anatomical accent points are substantially clearer. Jelly bells and fish bodies remain very dark; no convincing broad soft halo."
+    },
+    {
+      "name": "halo-off-core-entity",
+      "file": "halo-off-core-entity.png",
+      "sha256": "65b9215a2a23b0705d29718b7922e200d98154a00738c3120db5dc112e9d1500",
+      "bytes": 2716757,
+      "width": 1920,
+      "height": 1080,
+      "bitDepth": 8,
+      "colorType": 6,
+      "compressionMethod": 0,
+      "filterMethod": 0,
+      "interlaceMethod": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "crcValid": true,
+      "metadataChunks": [],
+      "coreRoute": "ENTITIES_TRANSLUCENT",
+      "haloVisible": false,
+      "finding": "Faint horizontal strokes and weak bells persist. Removing halo geometry does not produce an obvious improvement in anatomical readability."
+    },
+    {
+      "name": "halo-off-core-particle",
+      "file": "halo-off-core-particle.png",
+      "sha256": "7c8dfd2555ba598585f2470b3aebdb3dbac1de40dbcfc09c22955a695315b569",
+      "bytes": 2672313,
+      "width": 1920,
+      "height": 1080,
+      "bitDepth": 8,
+      "colorType": 6,
+      "compressionMethod": 0,
+      "filterMethod": 0,
+      "interlaceMethod": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "crcValid": true,
+      "metadataChunks": [],
+      "coreRoute": "PARTICLES_TRANSLUCENT",
+      "haloVisible": false,
+      "finding": "School remains faint and flat; no clear anatomical advantage over entity routing. Broad glow is absent."
+    },
+    {
+      "name": "halo-off-core-emissive",
+      "file": "halo-off-core-emissive.png",
+      "sha256": "40254a323abaa7ad4a7a03d7a7b19c7664ba071f7dadaf9acdb4962103c82b55",
+      "bytes": 2665198,
+      "width": 1920,
+      "height": 1080,
+      "bitDepth": 8,
+      "colorType": 6,
+      "compressionMethod": 0,
+      "filterMethod": 0,
+      "interlaceMethod": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "crcValid": true,
+      "metadataChunks": [],
+      "coreRoute": "EMISSIVE_ENTITIES",
+      "haloVisible": false,
+      "finding": "Clearer vertical jelly strands persist with halo geometry absent, supporting a core-emission candidate. Bell and fish body readability remains poor."
+    }
+  ],
+  "materialFinding": "Emissive core routing makes luminous jelly strands clearer in both halo states. Entity and particle cores remain faint. Fish bodies and jelly bells remain too dark; no convincing soft halo is established.",
+  "recommendation": "Prototype only a Photon-specific ORGANISM_CORE emissive route for luminous jelly strands, rim accents and photophores; retain LIT_BODY on entity. Particle routing shows no clear benefit. Body/bell lighting and soft halos still require separate work; verify a production candidate and natural routes before any compatibility claim.",
+  "compositingLimitation": "non_reference_variants_partition_roles_between_render_types_order_may_change",
+  "priorFailures": [
+    {
+      "run": 1,
+      "summary": "Missing detailed jelly topology at the initial fixed preparation tick; zero images."
+    },
+    {
+      "run": 2,
+      "summary": "Bounded topology-only search exhausted with no detailed jelly; zero images."
+    },
+    {
+      "run": 3,
+      "summary": "All topology cases admitted, but strict full-source extraction guard failed; zero images."
+    },
+    {
+      "run": 4,
+      "summary": "Actual player drift prevented exact framing setup; zero images."
+    },
+    {
+      "run": 5,
+      "summary": "Six images and clean shutdown, but strict ownership validation failed because native clouds were OFF. Remains invalid and unmodified."
+    }
+  ],
+  "mediaPublished": false,
+  "compatibilityAcceptance": false,
+  "performanceAcceptance": false,
+  "gpuCompletionClaimed": false,
+  "naturalVisibilityAcceptance": false,
+  "waterSurfaceIntegrationTested": false,
+  "releaseGatePassed": false
+}

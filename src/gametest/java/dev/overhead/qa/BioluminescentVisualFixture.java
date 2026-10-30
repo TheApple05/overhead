@@ -59,28 +59,7 @@ public final class BioluminescentVisualFixture {
         Files.createDirectories(output);
         try {
             context.runOnClient(client -> { renderer.register(); if (!client.gui.hud.isHidden()) client.gui.hud.toggle(); });
-            world.getServer().runCommand("tick freeze");
-            world.getServer().runCommand("gamemode creative @p");
-            world.getServer().runCommand("clear @p");
-            world.getServer().runCommand("time set 18000");
-            world.getServer().runCommand("weather clear");
-            // Load the remote fixture before fill commands; it can lie outside the previous
-            // fixture's view distance when this check is launched on its own.
-            world.getServer().runCommand("tp @p 196.5 80 -18 0 40");
-            settle(context, world, 8);
-            world.getConnection().waitForChunksRender(false);
-            world.getServer().runCommand("fill 176 74 -20 215 79 19 minecraft:stone");
-            world.getServer().runCommand("fill 176 80 -20 215 88 19 minecraft:air");
-            fillLake(world);
-            world.getServer().runCommand("tp @p 196.5 80 -18 0 40");
-            settle(context, world, 8);
-            world.getConnection().waitForChunksRender(false);
-            context.runOnClient(client -> {
-                client.player.getAbilities().flying = true;
-                client.player.onUpdateAbilities();
-                for (BlockPos corner : List.of(new BlockPos(180, 79, -16), new BlockPos(211, 75, 15)))
-                    requireSourceWater(client, corner, "Lake corner");
-            });
+            prepareLake(context, world);
 
             // A glass enclosure keeps water out of this small submerged room. Every point in
             // the preview's bounded search is in the dry interior, despite surrounding water.
@@ -208,6 +187,80 @@ public final class BioluminescentVisualFixture {
         }
     }
 
+    /** Shared unchanged disposable-pool commands, also used by the standalone material station. */
+    static void prepareLake(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("tick freeze");
+        world.getServer().runCommand("gamemode creative @p");
+        world.getServer().runCommand("clear @p");
+        world.getServer().runCommand("time set 18000");
+        world.getServer().runCommand("weather clear");
+        // Load the remote fixture before fill commands; it can lie outside the previous
+        // fixture's view distance when this check is launched on its own.
+        world.getServer().runCommand("tp @p 196.5 80 -18 0 40");
+        settle(context, world, 8);
+        world.getConnection().waitForChunksRender(false);
+        world.getServer().runCommand("fill 176 74 -20 215 79 19 minecraft:stone");
+        world.getServer().runCommand("fill 176 80 -20 215 88 19 minecraft:air");
+        fillLake(world);
+        world.getServer().runCommand("tp @p 196.5 80 -18 0 40");
+        settle(context, world, 8);
+        world.getConnection().waitForChunksRender(false);
+        context.runOnClient(client -> {
+            client.player.getAbilities().flying = true;
+            client.player.onUpdateAbilities();
+            for (BlockPos corner : List.of(new BlockPos(180, 79, -16), new BlockPos(211, 75, 15)))
+                requireSourceWater(client, corner, "Lake corner");
+        });
+
+    }
+
+    /** One constructed station. No swarm call occurs after this method returns. */
+    record MaterialStation(BioluminescentSwarm swarm,int prepTickCount) { }
+    static MaterialStation prepareMaterialAnimals(ClientGameTestContext context, TestSingleplayerContext world) {
+        prepareLake(context, world);
+        world.getServer().runCommand("tp @p 196.5 76.7 -5.5 0 -4");
+        settle(context, world, 8);
+        world.getConnection().waitForChunksRender(false);
+        BioluminescentSwarm swarm = new BioluminescentSwarm();
+        int preparationTicks=context.computeOnClient(client -> {
+            swarm.preview(client, observed(client), BASE);
+            Stats stats = new Stats("constructed material station; original source-water validation and budgets");
+            int selected=ShaderMaterialDiagnosticEvidence.selectPreparation(tick->{
+                swarm.tick(client, observed(client), PRESENTATION, true, WIND);
+                require(swarm.coverageStats().readBudget()==256 && swarm.lastBlockReads()<=swarm.coverageStats().readBudget(),
+                        "LOW material preparation exceeded its actual256 read budget");
+                verify(client, swarm, stats);
+            },()->ShaderMaterialDiagnosticFixture.preparationQualified(swarm),()->ShaderMaterialDiagnosticFixture.preparationFailure(swarm));
+            require(swarm.activeAnimals()>0 && swarm.activeAnimals()<=24 && !swarm.snapshot().isEmpty(), "Material station has no bounded animals");
+            return selected;
+        });
+        aimAtSchool(context, swarm);
+        return new MaterialStation(swarm,preparationTicks);
+    }
+
+    /** Fresh loaded-only validation of the retained ORIGINAL current-pose quad bounds. */
+    static Map<String,Object> validateMaterialSource(Minecraft client, List<AmbientQuad> faces) {
+        require(client.level!=null && client.player!=null && !faces.isEmpty(), "Material source/world missing");
+        var eye=client.player.getEyePosition();
+        requireSourceWater(client,BlockPos.containing(eye.x,eye.y,eye.z),"Material camera");
+        int vertices=0,cells=0;
+        for(AmbientQuad quad:faces) {
+            double minX=Double.POSITIVE_INFINITY,minY=minX,minZ=minX,maxX=Double.NEGATIVE_INFINITY,maxY=maxX,maxZ=maxX;
+            for(Vec3d p:List.of(quad.a(),quad.b(),quad.c(),quad.d())) {
+                require(p.isFinite(),"Non-finite material source vertex");requireSourceWater(client,BlockPos.containing(p.x(),p.y(),p.z()),"Material source vertex");
+                vertices++;minX=Math.min(minX,p.x());minY=Math.min(minY,p.y());minZ=Math.min(minZ,p.z());maxX=Math.max(maxX,p.x());maxY=Math.max(maxY,p.y());maxZ=Math.max(maxZ,p.z());
+            }
+            require(maxX-minX<=16 && maxY-minY<=16 && maxZ-minZ<=16,"Material source bound exceeds diagnostic read bound");
+            for(int x=(int)Math.floor(minX);x<=(int)Math.floor(maxX);x++)
+                for(int y=(int)Math.floor(minY);y<=(int)Math.floor(maxY);y++)
+                    for(int z=(int)Math.floor(minZ);z<=(int)Math.floor(maxZ);z++) {
+                        require(++cells<=1_000_000,"Material validation read bound exceeded");
+                        requireSourceWater(client,new BlockPos(x,y,z),"Material source bound");
+                    }
+        }
+        return Map.of("sourceWater",true,"checkedVertices",vertices,"checkedCells",cells);
+    }
+
     private static void fillLake(TestSingleplayerContext world) {
         world.getServer().runCommand("fill 180 75 -16 211 79 15 minecraft:water");
     }
@@ -302,7 +355,7 @@ public final class BioluminescentVisualFixture {
         stats.publish();
     }
 
-    private static void requireSourceWater(Minecraft client, BlockPos position, String description) {
+    static void requireSourceWater(Minecraft client, BlockPos position, String description) {
         require(client.level.hasChunkAt(position), description + " is not loaded: " + position);
         var state = client.level.getBlockState(position);
         require(state.is(Blocks.WATER) && state.getFluidState().isSource(), description + " is not source water: " + position + " = " + state);

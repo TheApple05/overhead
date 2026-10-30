@@ -11,6 +11,12 @@ public final class EarlyOceanQaMixinPlugin implements IMixinConfigPlugin {
     @Override public void onLoad(String mixinPackage) { CloudPublicationProfiler.validateRequestedMode(); }
     @Override public String getRefMapperConfig() { return null; }
     @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.equals("dev.overhead.qa.mixin.ShaderMaterialIsolationMixin")) {
+            if (!ShaderMaterialDiagnosticEvidence.requested()) return false;
+            ShaderMaterialDiagnosticEvidence.validateRequestedMode();
+            if (!targetClassName.equals("dev.overhead.render.OverheadRenderer")) throw new IllegalStateException("Unexpected material isolation target");
+            return true;
+        }
         if (!mixinClassName.equals("dev.overhead.qa.mixin.StageCloudPublicationMeshMixin")
                 && !mixinClassName.equals("dev.overhead.qa.mixin.StageCloudPublicationCallsMixin")) return true;
         if (!CloudPublicationProfiler.requested()) return false;

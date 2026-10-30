@@ -305,6 +305,24 @@ tasks.register('shaderCompatibilityRegression', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.register('shaderMaterialDiagnosticRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify complete-triangle shader material gates and completed-frame counters without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.render.ShaderMaterialDiagnosticRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('shaderMaterialInactiveRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify inactive shader material startup and bounded topology preparation without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.ShaderMaterialInactiveRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
 tasks.register('ambientPackingGolden', JavaExec) {
     group = 'verification'
     description = 'Compare all four packed vertex emitters with the frozen preview14 output oracle without graphics.'

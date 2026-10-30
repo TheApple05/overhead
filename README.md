@@ -33,6 +33,10 @@ The [preview21 source checkpoint](docs/public/MATERIAL_ROLE_SOURCE_PREVIEW21.md)
 combines measured cache work and explicit material metadata. Its rendering route
 is unchanged; it is not a new shader compatibility pass.
 
+A [constructed Photon material comparison](docs/public/SHADER_MATERIAL_DIAGNOSTIC_PREVIEW20.md)
+identifies a clearer emissive route for jellyfish strands. Fish bodies and bells
+remain too dark; the diagnostic does not establish natural visibility or compatibility.
+
 ## Install
 
 Use Minecraft **26.3**, Java **25+**, Fabric Loader **0.19.5+**, and a compatible

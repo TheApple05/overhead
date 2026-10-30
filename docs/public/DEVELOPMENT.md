@@ -204,3 +204,47 @@ tests run with the other tooling suites. Passing these tests, upstream-only
 controls or one successful capture is never a broad shader/LOD compatibility
 certification. The two Arc night prerequisite blocks remain explicit until
 independently resolved.
+
+## Constructed shader material diagnostic
+
+`tools/run_shader_material_diagnostic.py` is a separate, explicitly pinned
+diagnostic for the semantic-material preview. It is not a natural population,
+visual acceptance or benchmark mode. It reuses the disposable source-water pool
+and retains only complete, already-admitted original wildlife meshes. The
+production source and whole-animal budgets apply before selection. Bodies,
+anatomical glow and broad soft halos have explicit immutable producer roles;
+reused textures do not identify a role. Luminous jelly strands follow the core
+role, while the bell/body remains on the entity route.
+
+Preparation requires actual detailed and reduced fish and jellyfish with complete
+nonempty roles. A bounded search selects the first qualifying input topology,
+without consulting rendered pixels. The initial constructed preview and its
+subsequent Low population cap are recorded separately. Missing cases fail setup.
+This deliberate fixture never establishes that exploring players see wildlife.
+
+The diagnostic freezes one validated source snapshot and actual camera, packs
+the current pose once, then compares core routes Entity, Particle and Emissive
+with halos on/off. Bodies stay on Entity. The entity/halo-on reference replays
+the original full sorted stream in one callback. Other cases record their role
+partition and draw order, which can change translucent compositing. A complete
+triangle gate preserves every forwarded attribute and fluent consumer sink.
+Successful Java returns count actually forwarded vertices by role and route;
+they make no GPU-completion claim.
+
+All six originals must retain identical source payload, roles, camera,
+projection, controls, preferences and fresh loaded-only water validation.
+Diagnostic validation counts are separate from production simulation budgets.
+Iris's clock remains live, so water animation and temporal processing can differ;
+the images are qualitative routing/compositing evidence, not pixel-equal controls.
+The ordinary renderer is suppressed only during this guarded mode and restored
+on close. Generation checks reject callbacks queued before bind/select/close.
+
+Original images, normal world close and clean process exit require separate
+checks. A completed diagnostic still needs actual image review and new natural
+ocean footage before any compatibility pass. Failed setup runs are preserved
+with their original outcome and cannot be relabeled as rendering passes.
+
+The isolated diagnostic explicitly sets vanilla clouds to Fancy before collecting
+evidence and restores the original option in a finally block. Each capture must
+retain Fancy while Auto yields overlapping atmosphere to the active shader pack.
+This setup changes only the disposable test instance.

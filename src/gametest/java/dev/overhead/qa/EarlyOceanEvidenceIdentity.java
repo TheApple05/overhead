@@ -26,6 +26,11 @@ final class EarlyOceanEvidenceIdentity {
             "dev/overhead/qa/IntegratedPixelControl",
             "dev/overhead/qa/SurfaceMaterialProbe",
             "dev/overhead/qa/ShaderCompatibilityEvidence",
+            "dev/overhead/qa/ShaderMaterialDiagnosticBootstrap",
+            "dev/overhead/qa/ShaderMaterialDiagnosticEvidence",
+            "dev/overhead/qa/ShaderMaterialDiagnosticFixture",
+            "dev/overhead/qa/ShaderMaterialPlayerAnchor",
+            "dev/overhead/render/ShaderMaterialDiagnosticRenderer",
             "dev/overhead/qa/BioluminescentVisualFixture",
             "dev/overhead/qa/LivingOceanVisualFixture",
             "dev/overhead/qa/OverheadVisualGameTest",
@@ -53,7 +58,8 @@ final class EarlyOceanEvidenceIdentity {
             "dev/overhead/qa/mixin/StageBookMixin",
             "dev/overhead/qa/mixin/StageClientMixin",
             "dev/overhead/qa/mixin/BenchmarkObservationCameraMixin",
-            "dev/overhead/qa/mixin/StageOceanMixin");
+            "dev/overhead/qa/mixin/StageOceanMixin",
+            "dev/overhead/qa/mixin/ShaderMaterialIsolationMixin");
 
     private EarlyOceanEvidenceIdentity() { }
 
@@ -105,7 +111,7 @@ final class EarlyOceanEvidenceIdentity {
         var mod = loader.getModContainer("overhead-qa").orElseThrow();
         var classes = new TreeMap<String, String>();
         for (Path root : mod.getRootPaths()) {
-            Path packageRoot = root.resolve("dev/overhead/qa");
+            Path packageRoot = root.resolve("dev/overhead");
             if (!Files.isDirectory(packageRoot)) continue;
             try (var files = Files.walk(packageRoot)) {
                 for (Path file : files.filter(Files::isRegularFile).toList()) {

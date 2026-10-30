@@ -40,6 +40,11 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
     private final SceneSettings settings = SceneSettings.defaults();
 
     @Override public void runTest(ClientGameTestContext context) {
+        if (ShaderMaterialDiagnosticEvidence.requested()) {
+            try { ShaderMaterialDiagnosticFixture.run(context, output); }
+            catch (Exception error) { throw new IllegalStateException("Constructed shader material diagnostic failed", error); }
+            return;
+        }
         report.put("startedUtc", Instant.now().toString());
         report.put("profile", System.getProperty("overhead.qa.profile", "vanilla"));
         report.put("requestedBackend", System.getProperty("overhead.qa.backend", "OPENGL"));
