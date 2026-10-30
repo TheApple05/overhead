@@ -219,5 +219,34 @@
     "Extended exploration and local multiplayer",
     "Actual Overhead shader and separate DH/Voxy/lifecycle certification",
     "Queued satellites and Starlink-style trains"
-  ]
+  ],
+  "cleanSourceExport": {
+    "sourceCommit": "beafb9835d9789887d2327f13222b5778f40e69c",
+    "productionReproducedByteForByte": true,
+    "unitTests": {
+      "tests": 304,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "portableCpuPrograms": 10,
+    "reviewedSourceFiles": 428,
+    "artifacts": [
+      {
+        "file": "overhead-0.3.0-preview.18+mc26.3.jar",
+        "bytes": 714400,
+        "sha256": "1e74b499c2d08f8211fa928ff43c860033a8dff24d01b79b3087e1bd5c06ec5f"
+      },
+      {
+        "file": "overhead-0.3.0-preview.18+mc26.3-sources.jar",
+        "bytes": 472643,
+        "sha256": "9dab7e8494b912dcc6119fa0b42786ccc5264b3399144aa9cde4fbb4ac1dadea"
+      },
+      {
+        "file": "overhead-0.3.0-preview.18+mc26.3-project.zip",
+        "bytes": 3933072,
+        "sha256": "8508da52c827e113a6dd6cc3ab320cb90d100e008dc5b0698a33235059e6c00c"
+      }
+    ]
+  }
 }

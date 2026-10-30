@@ -7,6 +7,14 @@ It passes 304 Java tests. The [aggregate evidence](OCEAN_SURFACE_PREVIEW18.json)
 contains artifact and QA identities, measurements and remaining limits. Raw
 worlds, logs, machine paths and unreviewed media remain outside the repository.
 
+A fresh export of source commit `beafb9835d9789887d2327f13222b5778f40e69c`
+passes the 304 Java tests and ten portable CPU QA programs and reproduces the
+production JAR byte for byte. Its manifest-only 428-file source archive is
+3,933,072 bytes, SHA-256
+`8508da52c827e113a6dd6cc3ab320cb90d100e008dc5b0698a33235059e6c00c`.
+This reproduction note is later documentation; the archive stays pinned to that
+source commit. The canonical sources JAR is identified in the aggregate report.
+
 ## Surface changes
 
 Surface blooms and currents share the existing smooth AAA halo sprite across
@@ -93,6 +101,9 @@ multiplayer and complete Sodium/shader/separate DH/Voxy certification remain ope
 Shader test tools measure actual main-pass Java emission returns separately from
 shadow/native/LOD calls; they make no GPU-completion claim. Upstream-only controls
 and passing harness tests do not certify Overhead with a shader pack.
+The [first actual Photon check](SHADER_PHOTON_PREVIEW17.md), using preview17,
+exits cleanly but fails visual recognition at 0/16. It remains a failed shader
+row, separate from preview18's no-shader results.
 
 Satellites and Starlink-style trains remain queued after the current ocean and
 performance work, as requested. They are not implemented in this checkpoint.

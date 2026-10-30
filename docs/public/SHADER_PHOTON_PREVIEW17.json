@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 1,
+  "status": "actual_shader_visual_gate_failed",
+  "productionJarSha256": "1e808f3f9a43ca00a6a7e2711f32a56f56cd20c0d40563a451eaa89ed45e5d57",
+  "qaSourceSha256": "0135e841a68216571ed591721f9b21c6ef183179282adff5ade0d08a26005c08",
+  "qaClassSha256": "bc3e3e58d5a33fa5ed4bb4330f8b9e0fdf16b9e29b678dfa2d256f31d6bf2d17",
+  "qaJarSha256": "2e1e1d497db4896bd1cd0dfbcc9d702711f11790fb5a219f155c9c3257fafaeb",
+  "sodium": {
+    "version": "0.9.2+mc26.3",
+    "sha256": "87a5bb39f7e6e41106e77f122f82fc93f9d3bc0b6ebcb746b314172a446a287a"
+  },
+  "iris": {
+    "version": "1.11.7+mc26.3",
+    "sha256": "83ab4d3013dd56ac05ae503a2f596968911001c4ef3d82c59c5c79e64c34dd98"
+  },
+  "shader": {
+    "filename": "photon_v1.4.zip",
+    "sha256": "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd"
+  },
+  "backend": "OpenGL",
+  "lodProvider": null,
+  "originalUpstreamDependencies": 139,
+  "totalClasspathEntries": 141,
+  "runtimeReportSha256": "f181f357fac3d31bed98ada2a852fff46432c2a6ff38b0df196138a883f58dd9",
+  "independentVisualReviewSha256": "dc12c781dfacb19c49b71885aaf5b6b8d44b1dae853b384347e8be6be45e34e2",
+  "recognizableUnderwaterWildlife": {
+    "recognizable": 0,
+    "reviewed": 16,
+    "predeterminedFrames": [
+      10,
+      30,
+      50,
+      70,
+      90,
+      110,
+      130,
+      150,
+      170,
+      190,
+      210,
+      230,
+      250,
+      270,
+      290,
+      310
+    ],
+    "criterion": "Full fish body plus distinct tail, or jellyfish bell plus hanging tentacles.",
+    "classification": "Readability failure; glowing output persists; no animal absence claim."
+  },
+  "surfaceQuality": "Pale hard-edged discs and rigid rail; no visual pass.",
+  "checkpoints": [
+    {
+      "name": "natural-surface-start",
+      "phase": "natural",
+      "populationPolicy": "production_default_unforced",
+      "iris": {
+        "fallback": false,
+        "packName": "photon_v1.4.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "shaderClock": {
+        "frameTimeCounter": 12.282966613769531,
+        "lastFrameTime": 0.01600000075995922,
+        "policy": "live-iris-unmodified-beginFrame-v1"
+      },
+      "ownership": {
+        "fogEvidence": "source_predicate_only_no_fog_buffer_comparison",
+        "effective": {
+          "depthTintEnabled": false,
+          "cloudControlReplacingVanilla": false,
+          "externalAtmosphere": true,
+          "nativeCloudSetting": "FANCY"
+        },
+        "saved": {
+          "atmosphereOwner": "AUTO",
+          "activity": 1.0,
+          "layeredClouds": true,
+          "depthWaterStrength": 0.35,
+          "settingsMatchProductionDefaults": true,
+          "depthWaterTint": true
+        }
+      },
+      "submission": {
+        "nestedReturnsIgnored": 0,
+        "counters": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 0,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 0
+        },
+        "gpuCompletionClaimed": false,
+        "policy": "completed-packed-iris-emission-returns-v1",
+        "phaseDelta": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 0,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 0
+        },
+        "balanced": true
+      }
+    },
+    {
+      "name": "natural-surface-end",
+      "phase": "natural",
+      "populationPolicy": "production_default_unforced",
+      "iris": {
+        "fallback": false,
+        "packName": "photon_v1.4.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "shaderClock": {
+        "frameTimeCounter": 43.29179382324219,
+        "lastFrameTime": 0.014999999664723873,
+        "policy": "live-iris-unmodified-beginFrame-v1"
+      },
+      "ownership": {
+        "fogEvidence": "source_predicate_only_no_fog_buffer_comparison",
+        "effective": {
+          "depthTintEnabled": false,
+          "cloudControlReplacingVanilla": false,
+          "externalAtmosphere": true,
+          "nativeCloudSetting": "FANCY"
+        },
+        "saved": {
+          "atmosphereOwner": "AUTO",
+          "activity": 1.0,
+          "layeredClouds": true,
+          "depthWaterStrength": 0.35,
+          "settingsMatchProductionDefaults": true,
+          "depthWaterTint": true
+        }
+      },
+      "submission": {
+        "nestedReturnsIgnored": 0,
+        "counters": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 3814,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 7110222
+        },
+        "gpuCompletionClaimed": false,
+        "policy": "completed-packed-iris-emission-returns-v1",
+        "phaseDelta": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 3814,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 7110222
+        },
+        "balanced": true
+      }
+    },
+    {
+      "name": "natural-underwater-start",
+      "phase": "natural",
+      "populationPolicy": "production_default_unforced",
+      "iris": {
+        "fallback": false,
+        "packName": "photon_v1.4.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "shaderClock": {
+        "frameTimeCounter": 63.57664108276367,
+        "lastFrameTime": 0.003000000026077032,
+        "policy": "live-iris-unmodified-beginFrame-v1"
+      },
+      "ownership": {
+        "fogEvidence": "source_predicate_only_no_fog_buffer_comparison",
+        "effective": {
+          "depthTintEnabled": false,
+          "cloudControlReplacingVanilla": false,
+          "externalAtmosphere": true,
+          "nativeCloudSetting": "FANCY"
+        },
+        "saved": {
+          "atmosphereOwner": "AUTO",
+          "activity": 1.0,
+          "layeredClouds": true,
+          "depthWaterStrength": 0.35,
+          "settingsMatchProductionDefaults": true,
+          "depthWaterTint": true
+        }
+      },
+      "submission": {
+        "nestedReturnsIgnored": 0,
+        "counters": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 3814,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 7110222
+        },
+        "gpuCompletionClaimed": false,
+        "policy": "completed-packed-iris-emission-returns-v1",
+        "phaseDelta": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 0,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 0
+        },
+        "balanced": true
+      }
+    },
+    {
+      "name": "natural-underwater-end",
+      "phase": "natural",
+      "populationPolicy": "production_default_unforced",
+      "iris": {
+        "fallback": false,
+        "packName": "photon_v1.4.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "shaderClock": {
+        "frameTimeCounter": 94.97417449951172,
+        "lastFrameTime": 0.003000000026077032,
+        "policy": "live-iris-unmodified-beginFrame-v1"
+      },
+      "ownership": {
+        "fogEvidence": "source_predicate_only_no_fog_buffer_comparison",
+        "effective": {
+          "depthTintEnabled": false,
+          "cloudControlReplacingVanilla": false,
+          "externalAtmosphere": true,
+          "nativeCloudSetting": "FANCY"
+        },
+        "saved": {
+          "atmosphereOwner": "AUTO",
+          "activity": 1.0,
+          "layeredClouds": true,
+          "depthWaterStrength": 0.35,
+          "settingsMatchProductionDefaults": true,
+          "depthWaterTint": true
+        }
+      },
+      "submission": {
+        "nestedReturnsIgnored": 0,
+        "counters": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 6374,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 11389572
+        },
+        "gpuCompletionClaimed": false,
+        "policy": "completed-packed-iris-emission-returns-v1",
+        "phaseDelta": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 2560,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 4279350
+        },
+        "balanced": true
+      }
+    },
+    {
+      "name": "constructed-pool-start",
+      "phase": "constructed",
+      "populationPolicy": "constructed_accelerated_and_preview_diagnostic",
+      "iris": {
+        "fallback": false,
+        "packName": "photon_v1.4.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "shaderClock": {
+        "frameTimeCounter": 107.3721694946289,
+        "lastFrameTime": 0.00800000037997961,
+        "policy": "live-iris-unmodified-beginFrame-v1"
+      },
+      "ownership": {
+        "fogEvidence": "source_predicate_only_no_fog_buffer_comparison",
+        "effective": {
+          "depthTintEnabled": false,
+          "cloudControlReplacingVanilla": false,
+          "externalAtmosphere": true,
+          "nativeCloudSetting": "FANCY"
+        },
+        "saved": {
+          "atmosphereOwner": "AUTO",
+          "activity": 0.0,
+          "layeredClouds": false,
+          "depthWaterStrength": 0.35,
+          "settingsMatchProductionDefaults": false,
+          "depthWaterTint": false
+        }
+      },
+      "submission": {
+        "nestedReturnsIgnored": 0,
+        "counters": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 6374,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 11389572
+        },
+        "gpuCompletionClaimed": false,
+        "policy": "completed-packed-iris-emission-returns-v1",
+        "phaseDelta": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 0,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 0
+        },
+        "balanced": true
+      }
+    },
+    {
+      "name": "constructed-pool-end",
+      "phase": "constructed",
+      "populationPolicy": "constructed_accelerated_and_preview_diagnostic",
+      "iris": {
+        "fallback": false,
+        "packName": "photon_v1.4.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "shaderClock": {
+        "frameTimeCounter": 128.1929168701172,
+        "lastFrameTime": 0.00800000037997961,
+        "policy": "live-iris-unmodified-beginFrame-v1"
+      },
+      "ownership": {
+        "fogEvidence": "source_predicate_only_no_fog_buffer_comparison",
+        "effective": {
+          "depthTintEnabled": false,
+          "cloudControlReplacingVanilla": false,
+          "externalAtmosphere": true,
+          "nativeCloudSetting": "FANCY"
+        },
+        "saved": {
+          "atmosphereOwner": "AUTO",
+          "activity": 0.0,
+          "layeredClouds": false,
+          "depthWaterStrength": 0.35,
+          "settingsMatchProductionDefaults": false,
+          "depthWaterTint": false
+        }
+      },
+      "submission": {
+        "nestedReturnsIgnored": 0,
+        "counters": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 7225,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 14467536
+        },
+        "gpuCompletionClaimed": false,
+        "policy": "completed-packed-iris-emission-returns-v1",
+        "phaseDelta": {
+          "irisParticleCalls": 0,
+          "lodCalls": 0,
+          "nativeVertices": 0,
+          "irisEntityCalls": 851,
+          "shadowIrisEntityCalls": 0,
+          "nativeCalls": 0,
+          "shadowIrisParticleVertices": 0,
+          "shadowIrisParticleCalls": 0,
+          "irisParticleVertices": 0,
+          "lodVertices": 0,
+          "shadowIrisEntityVertices": 0,
+          "irisEntityVertices": 3077964
+        },
+        "balanced": true
+      }
+    }
+  ],
+  "worldClosedNormally": true,
+  "exitCode": 0,
+  "forcedTermination": false,
+  "elapsedSeconds": 150.8279999999795,
+  "performanceAcceptance": false,
+  "compatibilityAcceptance": false,
+  "gpuCompletionClaimed": false,
+  "mediaPublicationApproved": false,
+  "scope": "Natural routes first; constructed pool separately accelerated. P17 actual shader evidence, not P18 no-shader evidence."
+}
