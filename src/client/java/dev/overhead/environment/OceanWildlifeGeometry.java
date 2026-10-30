@@ -83,6 +83,50 @@ public final class OceanWildlifeGeometry {
         return List.copyOf(out);
     }
 
+    /**
+     * Provisional interpolation for consecutive, matching topology. Water validation
+     * still decides whether these previous endpoints may reach a published snapshot.
+     * The historical mesh methods above continue to construct current-only faces.
+     */
+    static List<AmbientQuad> mesh(Vec3d center, double yaw, double size, double phase,
+                                 boolean jelly, int rgb, int alpha, boolean detailed,
+                                 List<AmbientQuad> previous) {
+        if (previous == null || previous.size() != maxQuads(jelly, detailed))
+            return mesh(center, yaw, size, phase, jelly, rgb, alpha, detailed);
+        if (center == null || !center.isFinite() || !Double.isFinite(yaw)
+                || !Double.isFinite(phase) || !Double.isFinite(size) || size <= 0) return List.of();
+        alpha = Math.clamp(alpha, 0, 255);
+        var out = new PreviousFaces(maxQuads(jelly, detailed), previous);
+        Frame frame = new Frame(center, yaw, size, phase);
+        if (jelly) jelly(out, frame, rgb, alpha, detailed);
+        else fish(out, frame, rgb, alpha, detailed);
+        return List.copyOf(out);
+    }
+
+    /** Only a failed swept check needs a second set of current-only face records. */
+    static List<AmbientQuad> withoutPrevious(List<AmbientQuad> mesh) {
+        boolean moving = false;
+        for (AmbientQuad quad : mesh) if (quad.previous() != null) { moving = true; break; }
+        if (!moving) return mesh;
+        var out = new ArrayList<AmbientQuad>(mesh.size());
+        for (AmbientQuad quad : mesh) out.add(quad.previous() == null ? quad : new AmbientQuad(
+                quad.a(), quad.b(), quad.c(), quad.d(), quad.argb(), quad.emissive(), quad.afterTerrain(),
+                quad.material(), null, quad.vertexColors(), quad.frame(), quad.uvRect()));
+        return List.copyOf(out);
+    }
+
+    /** Construction-only owner; immutable output retains corners, never this list or an old face. */
+    private static final class PreviousFaces extends ArrayList<AmbientQuad> {
+        private final List<AmbientQuad> previous;
+        PreviousFaces(int capacity, List<AmbientQuad> previous) {
+            super(capacity); this.previous = previous;
+        }
+        AmbientQuad.Previous endpoint() {
+            AmbientQuad face = previous.get(size());
+            return face == null ? null : new AmbientQuad.Previous(face.a(), face.b(), face.c(), face.d());
+        }
+    }
+
     /** Exact bounds are useful for water validation and diagnostics; empty meshes return null. */
     public static Bounds bounds(List<AmbientQuad> mesh) {
         if (mesh.isEmpty()) return null;
@@ -302,7 +346,8 @@ public final class OceanWildlifeGeometry {
     }
 
     private static void add(List<AmbientQuad> out, Vec3d a, Vec3d b, Vec3d c, Vec3d d, int color, AmbientQuad.Material material) {
-        out.add(new AmbientQuad(a, b, c, d, color, true, false, material));
+        AmbientQuad.Previous previous = out instanceof PreviousFaces faces ? faces.endpoint() : null;
+        out.add(new AmbientQuad(a, b, c, d, color, true, false, material, previous));
     }
     private static int tint(int rgb, int alpha) { return (Math.clamp(alpha, 0, 255) << 24) | (rgb & 0xffffff); }
     private static int mix(int a, int b, double amount) {

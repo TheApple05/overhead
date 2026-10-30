@@ -344,21 +344,22 @@ public final class BioluminescentSwarm {
                     : detailSelection.preferred(index);
             boolean detailed=(detailSelection == null ? animal.detailPreferred : detailSelection.selected(index))
                     && detailedCount<OceanDetailSelector.MAX_DETAILED_ANIMALS && extracted.size()<MAX_QUADS-128;
-            List<AmbientQuad> mesh=OceanWildlifeGeometry.mesh(candidate,yaw,animal.size,age*.15+animal.phase,animal.jelly,animal.color,alpha,detailed);
+            List<AmbientQuad> previous = animal.emittedAt == ticks - 1 ? animal.previousMesh : null;
+            List<AmbientQuad> mesh=OceanWildlifeGeometry.mesh(candidate,yaw,animal.size,age*.15+animal.phase,animal.jelly,animal.color,alpha,detailed,previous);
             if(extracted.size()+mesh.size()>animalGeometryLimit)continue;
             if(!verified(mesh,animal.position,candidate)) {
-                mesh=OceanWildlifeGeometry.mesh(animal.position,animal.yaw,animal.size,age*.15+animal.phase,animal.jelly,animal.color,alpha,detailed);
+                mesh=OceanWildlifeGeometry.mesh(animal.position,animal.yaw,animal.size,age*.15+animal.phase,animal.jelly,animal.color,alpha,detailed,previous);
                 if(!verified(mesh,animal.position,animal.position))continue;
             } else { animal.position=candidate;animal.yaw=yaw; }
             if (animal.emittedAt == ticks - 1 && animal.previousMesh.size() == mesh.size()) {
                 // Validate the swept volume before allowing render interpolation through it.
                 // A newly placed solid block disables interpolation as well as hiding invalid meshes.
-                if (verified(mesh, animal.previousMesh, animal.position, animal.position)) {
-                    ArrayList<AmbientQuad> interpolated = new ArrayList<>(mesh.size());
-                    for (int face=0; face<mesh.size(); face++) interpolated.add(mesh.get(face).withPrevious(animal.previousMesh.get(face)));
-                    animal.previousMesh = mesh; mesh = List.copyOf(interpolated);
-                } else animal.previousMesh = mesh;
-            } else animal.previousMesh = mesh;
+                if (!verified(mesh, animal.previousMesh, animal.position, animal.position))
+                    mesh = OceanWildlifeGeometry.withoutPrevious(mesh);
+            }
+            // Next tick reads only current a/b/c/d. Previous holds coordinate references,
+            // so sharing this immutable list cannot retain a chain of old meshes.
+            animal.previousMesh = mesh;
             animal.emittedAt = ticks;
             int first=extracted.size();extracted.addAll(mesh);
             creatures.add(new VisibleAnimal(animal.id,animal.position,.5*animal.size,animal.jelly,first,mesh.size(),
