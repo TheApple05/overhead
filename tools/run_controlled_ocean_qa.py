@@ -18,6 +18,7 @@ from controlled_process import ProcessOwner
 from compare_ocean_performance import BENCHMARK_SCENE_MODE, SIMULATION_CAMERA_POLICY
 from early_ocean_detail_probe import DETAIL_PROBE_MODE, DETAIL_PROBE_STATUS, validate_detail_probe_report
 from early_ocean_readiness import TERRAIN_READINESS_POLICY, validate_report_readiness
+from early_cloud_publication import CLOUD_PUBLICATION_JAR_SHA256, validate_cloud_publication_report
 
 
 class ControlledLaunchError(ValueError):
@@ -247,6 +248,12 @@ class LaunchPlan:
 
 def prepare(args, workspace: Path) -> LaunchPlan:
     workspace = workspace.resolve(); reference = args.reference_project.resolve(); jar = args.jar.resolve()
+    cloud_publication_stages = getattr(args, 'cloud_publication_stages', False)
+    if type(cloud_publication_stages) is not bool:
+        raise ControlledLaunchError('Cloud publication stages require an explicit boolean selection')
+    if cloud_publication_stages and (args.mode != 'allocation'
+            or args.expected_jar_sha256 != CLOUD_PUBLICATION_JAR_SHA256):
+        raise ControlledLaunchError('Cloud publication stages require allocation mode and the exact verified P15 JAR')
     reject_auth_file(jar)
     if jar.suffix.lower() != '.jar':
         raise ControlledLaunchError('The production input must be a JAR')
@@ -288,6 +295,7 @@ def prepare(args, workspace: Path) -> LaunchPlan:
                   'overhead.qa.earlyOceanAllocationOnly': str(args.mode == 'allocation').lower(),
                   'overhead.qa.earlyOceanTimingOnly': str(args.mode in ('timing', 'detail-probe')).lower(),
                   'overhead.qa.earlyOceanDetailProbe': str(args.mode == 'detail-probe').lower(),
+                  'overhead.qa.cloudPublicationStages': str(cloud_publication_stages).lower(),
                   'overhead.qa.earlyOceanRepeats': '1', 'overhead.qa.uncapped': str(args.mode not in ('footage', 'pixels')).lower(),
                   'overhead.qa.interactionsOnly': 'true', 'overhead.qa.evidenceJar': str(jar),
                   'overhead.qa.videoEncoder': str(args.video_encoder.resolve()) if args.mode in ('footage', 'pixels') else '',
@@ -344,6 +352,7 @@ def prepare(args, workspace: Path) -> LaunchPlan:
              'sourceSpecSha256': digest(args.launch_spec), 'sourceDliSha256': digest(original_config),
              'javaExecutableSha256': digest(Path(java)), 'dependencyAndQaClasspathEntriesUnchanged': len(entries) - 4,
              'productionEntriesReplaced': 4, 'qaSourceRuntimeResourcesMatched': True, 'preparedOnly': True}
+    audit['requestedCloudPublicationStages'] = cloud_publication_stages
     if args.mode in ('timing', 'allocation'):
         audit['requestedSourceSceneWarmupMode'] = BENCHMARK_SCENE_MODE
         audit['requestedSimulationCameraPolicy'] = SIMULATION_CAMERA_POLICY
@@ -360,6 +369,13 @@ def prepare(args, workspace: Path) -> LaunchPlan:
 def execute(plan: LaunchPlan, timeout: int) -> dict:
     if digest(plan.jar) != plan.audit['productionJarSha256']:
         raise ControlledLaunchError('The production JAR changed after launch preparation')
+    cloud_publication_stages = plan.audit.get('requestedCloudPublicationStages', False)
+    cloud_properties = [value for value in plan.command if value.startswith('-Doverhead.qa.cloudPublicationStages=')]
+    if type(cloud_publication_stages) is not bool or cloud_properties != [
+            '-Doverhead.qa.cloudPublicationStages=' + str(cloud_publication_stages).lower()] or (
+            cloud_publication_stages and (plan.audit['mode'] != 'allocation'
+            or plan.audit['productionJarSha256'] != CLOUD_PUBLICATION_JAR_SHA256)):
+        raise ControlledLaunchError('Cloud publication launch selection/property does not match its exact allocation contract')
     if any(os.environ.get(name) for name in ('JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH')):
         raise ControlledLaunchError('Java environment option injection is unsupported; use a clean shell')
     started = time.monotonic(); forced = False; interrupted = False; timed_out = False; code = None
@@ -386,6 +402,8 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
         qa_report = json.loads(read_input(report_path, max_bytes=report_limit)) if report_path.is_file() else {}
         if not isinstance(qa_report, dict):
             raise ControlledLaunchError('The final QA report must be an object')
+        validate_cloud_publication_report(qa_report, requested=cloud_publication_stages,
+            mode=plan.audit['mode'], production_jar_sha256=plan.audit['productionJarSha256'])
         qa_status = qa_report.get('status')
         if plan.audit['mode'] == 'detail-probe':
             validate_detail_probe_report(qa_report)
@@ -420,6 +438,8 @@ def main() -> int:
     parser.add_argument('--mode', choices=SAFE_REPORTS, required=True)
     parser.add_argument('--java', type=Path)
     parser.add_argument('--video-encoder', type=Path)
+    parser.add_argument('--cloud-publication-stages', action='store_true',
+                        help='Collect optional bounded cloud substage diagnostics for the exact verified P15 allocation run')
     parser.add_argument('--timeout', type=int, default=360)
     parser.add_argument('--dry-run', action='store_true', help='Prepare private launch files without starting Java')
     args = parser.parse_args()

@@ -76,6 +76,22 @@ Historical extract-only reports retain their original scope. The CPU-only
 `dev.overhead.qa.RenderWorkProfilerRegression` main verifies ordering, ownership,
 callback balance and exact production ABI without creating a graphics context.
 
+For a separate allocation diagnosis, `--cloud-publication-stages` enables the
+optional `cloud-publication-outer-call-stages-p15-v1` observer. It accepts only
+the exact verified P15 JAR and allocation mode. The controller writes an explicit
+`overhead.qa.cloudPublicationStages=true|false` property for every run and records
+the selection in its private launch audit. Ordinary runs, including older JARs,
+keep this observer disabled and require no new cloud ABI. An unexpected observer
+record, or a requested record that is missing or inactive, fails validation.
+
+The observer covers the 640 live route ticks using bounded arrays for five outer
+stages: publication, shaped mesh, diagonal contacts, unit faces and column depth.
+It verifies the selected class hashes and call sites, balances inclusive and
+exclusive integer totals, records counter availability, and installs no corner,
+face or voxel hooks. The report contains summaries rather than per-call rows.
+Clock and allocation-counter overhead remains in this instrumented run; its
+results are a diagnostic and do not establish the release performance gates.
+
 `tools/compare_ocean_performance.py` defaults to `--comparison-kind pure-optimization`,
 which retains exact content-count checks. Use `--comparison-kind full-production-regression`
 for revised artwork: it reports both complete count series and distributions while

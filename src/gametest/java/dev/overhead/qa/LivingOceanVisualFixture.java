@@ -317,6 +317,7 @@ public final class LivingOceanVisualFixture {
         boolean timingOnly = Boolean.getBoolean("overhead.qa.earlyOceanTimingOnly");
         boolean pixelControls = Boolean.getBoolean("overhead.qa.earlyOceanPixelControls");
         boolean detailProbe = OceanDetailProbe.requested();
+        CloudPublicationProfiler.validateRequestedMode();
         require((footageOnly ? 1 : 0) + (allocationOnly ? 1 : 0) + (timingOnly ? 1 : 0) <= 1,
                 "Footage, timing and allocation diagnostics require separate runs");
         require(!pixelControls || footageOnly && !timingOnly && !allocationOnly, "Integrated pixels require the separate footage-only mode");
@@ -654,6 +655,8 @@ public final class LivingOceanVisualFixture {
         var traversal = driver.report("allocation-only-underwater"); traversal.remove("simulationCpu");
         report.put("allocationRoute", traversal);
         report.put("simulationStages", context.computeOnClient(client -> SimulationStageProfiler.result()));
+        if (CloudPublicationProfiler.requested())
+            report.put("cloudPublicationStages", context.computeOnClient(client -> CloudPublicationProfiler.result()));
         report.put("diagnosticRecording", Map.of("file", destination.toString(),
                 "events", List.of("jdk.ObjectAllocationSample 200/s with stack traces", "jdk.ExecutionSample 10ms with stack traces"),
                 "scope", "Recording resources start before reset/warmup. Analyze global JFR samples only within allocationRoute.benchmarkControls.start/end UTC boundaries; simulation-stage collection is exactly the640 live route ticks. No native timing, projected-face sampling, readback, video or performance acceptance.",

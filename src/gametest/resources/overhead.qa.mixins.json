@@ -1,9 +1,11 @@
 {
   "required": true,
   "package": "dev.overhead.qa.mixin",
+  "plugin": "dev.overhead.qa.EarlyOceanQaMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "client": ["ProfileWorldRenderMixin", "ProfileGeometryMixin", "FixedIrisTimerMixin", "ProfileFramerateMixin",
     "StageSceneMixin", "StageEnvironmentMixin", "StageCloudMixin", "StageBookMixin", "StageClientMixin", "StageOceanMixin",
-    "ProfileFrameBoundaryMixin", "ProfileSubmissionMixin", "ProfilePackedEmissionMixin", "BenchmarkObservationCameraMixin"],
+    "ProfileFrameBoundaryMixin", "ProfileSubmissionMixin", "ProfilePackedEmissionMixin", "BenchmarkObservationCameraMixin",
+    "StageCloudPublicationMeshMixin", "StageCloudPublicationCallsMixin"],
   "injectors": {"defaultRequire": 1}
 }

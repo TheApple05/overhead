@@ -316,6 +316,26 @@ tasks.register('ambientPackingGolden', JavaExec) {
     }
 }
 
+tasks.register('cloudPublicationRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify bounded optional cloud-stage accounting, inactive older-build behavior and frozen preview15 ABI when present.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.CloudPublicationProfilerRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    doFirst {
+        def digestClass = { output, name ->
+            def compiled = output.classesDirs.files.collect { new File(it, name) }.find { it.isFile() }
+            compiled == null ? '' : java.security.MessageDigest.getInstance('SHA-256').digest(compiled.bytes).encodeHex().toString()
+        }
+        def density = digestClass(sourceSets.main.output, 'dev/overhead/cloud/CloudDensity.class')
+        def layers = digestClass(sourceSets.client.output, 'dev/overhead/cloud/CloudLayers.class')
+        setArgs(density == 'f3d30d385af7467e31fcd2ef99261fb002e0d14bea8af6aeaf0d9b664ce066dc'
+                && layers == '3481a8460f7b03c5c2fed3abbbe217c5ddf6325a1a931ee4b37018e04972b53b'
+                ? ['--pinned-preview15'] : [])
+    }
+}
+
 tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps = false
     reproducibleFileOrder = true

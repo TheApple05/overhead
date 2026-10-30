@@ -1,0 +1,451 @@
+{
+  "schemaVersion": 1,
+  "status": "cloud_publication_substages_diagnostic_no_acceptance",
+  "productionJarSha256": "91dc48435c03ad3a5337eb60cff541399cde9d57a6e3f449b2b0b96aeedda876",
+  "sourceReportSha256": "431ab026e9f54e1eb31c77bae9bb2924f394cb9b9b33001e9c5650bd0c3461e0",
+  "harnessSourceSha256": "c7b0d0f4ae9162b6b53fc09cbbba66f0e28dbf8daf1cf67c019678ffb1ecade2",
+  "harnessClassSha256": "5457173660709e00d085cd84905800d023d37fa768129ff9cd9763d214678c9a",
+  "abi": {
+    "verifiedComplete": true,
+    "cloudLayersClassSha256": "3481a8460f7b03c5c2fed3abbbe217c5ddf6325a1a931ee4b37018e04972b53b",
+    "callSites": {
+      "shapedToUnitFaces": 1,
+      "shapedToCloseDiagonalContacts": 1,
+      "publishToShapedMesh": 1,
+      "shapedToColumnDepth": 1
+    },
+    "perCornerFaceVoxelHooks": 0,
+    "cloudDensityClassSha256": "f3d30d385af7467e31fcd2ef99261fb002e0d14bea8af6aeaf0d9b664ce066dc"
+  },
+  "routeTicks": 640,
+  "warmupTicks": 140,
+  "fourTickSamples": 160,
+  "publicationCalls": 54,
+  "publishedFaces": {
+    "minimum": 1064,
+    "mean": 1313.4444444444443,
+    "median": 1337.0,
+    "maximum": 1500
+  },
+  "closedOccupiedCells": {
+    "minimum": 431,
+    "mean": 535.925925925926,
+    "median": 544.0,
+    "maximum": 627
+  },
+  "publishedFaceCap": 3072,
+  "coarsening": {
+    "rootMeshCalls": 54,
+    "closeCalls": 54,
+    "unitFaceCalls": 54,
+    "additionalRecursionLevels": 0,
+    "perPublicationDepthsRecorded": false
+  },
+  "stageMetrics": {
+    "publish": {
+      "calls": 54,
+      "inclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 39.4168,
+          "meanPerCall": 0.7299407407407408,
+          "p50": 0.6369,
+          "p95": 1.2341,
+          "max": 2.0142
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 46.875,
+          "meanPerCall": 0.8680555555555555,
+          "p50": 0.0,
+          "p95": 15.625,
+          "max": 15.625
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 42570400.0,
+          "meanPerCall": 788340.7407407408,
+          "p50": 803304.0,
+          "p95": 876696.0,
+          "max": 900344.0
+        }
+      },
+      "exclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 8.5628,
+          "meanPerCall": 0.15857037037037036,
+          "p50": 0.1232,
+          "p95": 0.3209,
+          "max": 0.3457
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 15.625,
+          "meanPerCall": 0.28935185185185186,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 15.625
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 6539160.0,
+          "meanPerCall": 121095.55555555556,
+          "p50": 123520.0,
+          "p95": 136952.0,
+          "max": 138240.0
+        }
+      }
+    },
+    "shapedMesh": {
+      "calls": 54,
+      "inclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 30.854,
+          "meanPerCall": 0.5713703703703703,
+          "p50": 0.5064,
+          "p95": 0.9132,
+          "max": 1.7716
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 31.25,
+          "meanPerCall": 0.5787037037037037,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 15.625
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 36031240.0,
+          "meanPerCall": 667245.1851851852,
+          "p50": 679784.0,
+          "p95": 739744.0,
+          "max": 762104.0
+        }
+      },
+      "exclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 11.7918,
+          "meanPerCall": 0.21836666666666665,
+          "p50": 0.1976,
+          "p95": 0.3136,
+          "max": 0.4428
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 31.25,
+          "meanPerCall": 0.5787037037037037,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 15.625
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 16486552.0,
+          "meanPerCall": 305306.51851851854,
+          "p50": 310672.0,
+          "p95": 340264.0,
+          "max": 359712.0
+        }
+      }
+    },
+    "closeDiagonalContacts": {
+      "calls": 54,
+      "inclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 6.5756,
+          "meanPerCall": 0.12177037037037036,
+          "p50": 0.0891,
+          "p95": 0.2993,
+          "max": 1.248
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 0.0,
+          "meanPerCall": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 6912.0,
+          "meanPerCall": 128.0,
+          "p50": 128.0,
+          "p95": 128.0,
+          "max": 128.0
+        }
+      },
+      "exclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 6.5756,
+          "meanPerCall": 0.12177037037037036,
+          "p50": 0.0891,
+          "p95": 0.2993,
+          "max": 1.248
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 0.0,
+          "meanPerCall": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 6912.0,
+          "meanPerCall": 128.0,
+          "p50": 128.0,
+          "p95": 128.0,
+          "max": 128.0
+        }
+      }
+    },
+    "unitFaces": {
+      "calls": 54,
+      "inclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 10.4397,
+          "meanPerCall": 0.1933277777777778,
+          "p50": 0.1826,
+          "p95": 0.2638,
+          "max": 0.3833
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 0.0,
+          "meanPerCall": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 15889104.0,
+          "meanPerCall": 294242.6666666667,
+          "p50": 301416.0,
+          "p95": 331784.0,
+          "max": 334696.0
+        }
+      },
+      "exclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 10.4397,
+          "meanPerCall": 0.1933277777777778,
+          "p50": 0.1826,
+          "p95": 0.2638,
+          "max": 0.3833
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 0.0,
+          "meanPerCall": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 15889104.0,
+          "meanPerCall": 294242.6666666667,
+          "p50": 301416.0,
+          "p95": 331784.0,
+          "max": 334696.0
+        }
+      }
+    },
+    "columnDepth": {
+      "calls": 54,
+      "inclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 2.0469,
+          "meanPerCall": 0.03790555555555555,
+          "p50": 0.0356,
+          "p95": 0.0565,
+          "max": 0.0639
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 0.0,
+          "meanPerCall": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 3648672.0,
+          "meanPerCall": 67568.0,
+          "p50": 67568.0,
+          "p95": 67568.0,
+          "max": 67568.0
+        }
+      },
+      "exclusive": {
+        "wallTimeNs": {
+          "unit": "ms",
+          "total": 2.0469,
+          "meanPerCall": 0.03790555555555555,
+          "p50": 0.0356,
+          "p95": 0.0565,
+          "max": 0.0639
+        },
+        "threadCpuTimeNs": {
+          "unit": "ms",
+          "total": 0.0,
+          "meanPerCall": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "allocatedBytes": {
+          "unit": "bytes",
+          "total": 3648672.0,
+          "meanPerCall": 67568.0,
+          "p50": 67568.0,
+          "p95": 67568.0,
+          "max": 67568.0
+        }
+      }
+    }
+  },
+  "disjointStageTotalShares": {
+    "wallTimeNs": {
+      "publish": {
+        "total": 8562800,
+        "fractionOfRootTotal": 0.21723732012745833
+      },
+      "shapedMesh": {
+        "total": 11791800,
+        "fractionOfRootTotal": 0.29915670475533274
+      },
+      "closeDiagonalContacts": {
+        "total": 6575600,
+        "fractionOfRootTotal": 0.16682226867731526
+      },
+      "unitFaces": {
+        "total": 10439700,
+        "fractionOfRootTotal": 0.26485407237523084
+      },
+      "columnDepth": {
+        "total": 2046900,
+        "fractionOfRootTotal": 0.051929634064662784
+      }
+    },
+    "threadCpuTimeNs": {
+      "publish": {
+        "total": 15625000,
+        "fractionOfRootTotal": 0.3333333333333333
+      },
+      "shapedMesh": {
+        "total": 31250000,
+        "fractionOfRootTotal": 0.6666666666666666
+      },
+      "closeDiagonalContacts": {
+        "total": 0,
+        "fractionOfRootTotal": 0.0
+      },
+      "unitFaces": {
+        "total": 0,
+        "fractionOfRootTotal": 0.0
+      },
+      "columnDepth": {
+        "total": 0,
+        "fractionOfRootTotal": 0.0
+      }
+    },
+    "allocatedBytes": {
+      "publish": {
+        "total": 6539160,
+        "fractionOfRootTotal": 0.15360814086783306
+      },
+      "shapedMesh": {
+        "total": 16486552,
+        "fractionOfRootTotal": 0.3872773570368143
+      },
+      "closeDiagonalContacts": {
+        "total": 6912,
+        "fractionOfRootTotal": 0.00016236633905248717
+      },
+      "unitFaces": {
+        "total": 15889104,
+        "fractionOfRootTotal": 0.37324300452896847
+      },
+      "columnDepth": {
+        "total": 3648672,
+        "fractionOfRootTotal": 0.08570913122733166
+      }
+    }
+  },
+  "exactNestedReconciliation": {
+    "wallTimeNs": {
+      "supported": true,
+      "shapeResidual": 0,
+      "rootResidual": 0
+    },
+    "threadCpuTimeNs": {
+      "supported": true,
+      "shapeResidual": 0,
+      "rootResidual": 0
+    },
+    "allocatedBytes": {
+      "supported": true,
+      "shapeResidual": 0,
+      "rootResidual": 0
+    }
+  },
+  "threadCpuCounterObservation": {
+    "supported": true,
+    "nonzeroSummaryGcdNs": 15625000,
+    "allLeafCpuTotalsZero": true,
+    "limit": "Observed summaries are quantized; a zero CPU delta does not imply free work. These counters cannot rank short substage CPU costs reliably."
+  },
+  "outerSimulationPublish": {
+    "allocatedBytes": {
+      "p95": 876696.0,
+      "p50": 803304.0,
+      "max": 900344.0,
+      "mean": 788340.7407407408
+    },
+    "allocationSamples": 54,
+    "wallTimeMs": {
+      "p95": 1.2698,
+      "p50": 0.6585,
+      "max": 2.0312,
+      "mean": 0.7482185185185185
+    },
+    "calls": 54
+  },
+  "observerLimits": "Optional exact-P15 allocation diagnostic only. Root publish and shaped-mesh calls and the three outer shapedMesh callsites only; recursive coarsening remains inside its one root mesh span. No corner, face or voxel probes, world reads, geometry/cap/cadence changes. System.nanoTime elapsed and actual ThreadMXBean CPU/allocation deltas include observer overhead; exclusive totals subtract nested inclusive spans and are diagnostic, not acceptance measurements. Arrays are allocated before the route; summaries are serialized only after stop.",
+  "limits": [
+    "No percentiles are added or subtracted; exact reconciliation and shares use totals only.",
+    "The shapedMesh exclusive remainder includes threshold/cell setup, corner cache/deformation/thickness, final Face assembly and any non-leaf work; no finer attribution is measured.",
+    "The publish exclusive remainder includes final face-center texture/color/thickness shading, AmbientQuad/vertex-color construction, list publication and observer overhead.",
+    "WrapOperation argument boxing/dispatch and management-counter calls are included. This instrumented run cannot prove an uninstrumented CPU gain, complete-frame allocation target, GPU budget or release gate.",
+    "A single route with no recursive coarsening does not prove other cloud fields never coarsen."
+  ],
+  "processOutcome": {
+    "exitCode": 0,
+    "forcedTermination": false,
+    "performanceAcceptance": false
+  },
+  "sameSampledContentAsPreview14": {
+    "baselineJarSha256": "7ac1c640a0300526362c6c7059b7574b540dcf40a3261a18fc76f0e1e1d02de6",
+    "routeMatches": true,
+    "settingsMatch": true,
+    "expandedSettingsMatch": true,
+    "normalizedSampleRowsMatch": true,
+    "harnessMatches": false,
+    "scope": "Input/count comparison only; observer/source and production paths differ. No causal whole-simulation or frame performance comparison is made."
+  },
+  "interpretation": "Unit-face generation and corner shaping dominate observed wall time and allocations. No coarsening occurred. Quantized thread CPU cannot rank these short stages. Observer overhead remains included; this is not a performance gate or a causal timing comparison across harnesses."
+}

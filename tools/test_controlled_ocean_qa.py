@@ -103,6 +103,26 @@ def detail_probe_report():
     return report
 
 
+def cloud_publication_fixture():
+    """Bounded synthetic summaries only; this helper never runs production code."""
+    from early_cloud_publication import (CLOUD_PUBLICATION_ABI, CLOUD_PUBLICATION_JAR_SHA256,
+                                         CLOUD_PUBLICATION_POLICY, CLOUD_PUBLICATION_STATUS)
+    def metrics(per_call, calls):
+        return {name: {'total': per_call * scale * calls, 'p50': per_call * scale,
+                       'p95': per_call * scale, 'max': per_call * scale}
+                for name, scale in (('wallTimeNs', 1000), ('threadCpuTimeNs', 500), ('allocatedBytes', 16))}
+    stages = {}
+    for name, calls, inclusive, exclusive in (('publish', 2, 90, 10), ('shapedMesh', 2, 80, 15),
+            ('closeDiagonalContacts', 4, 10, 10), ('unitFaces', 4, 20, 20), ('columnDepth', 2, 5, 5)):
+        stages[name] = {'calls': calls, 'inclusive': metrics(inclusive, calls), 'exclusive': metrics(exclusive, calls)}
+    return {'policy': CLOUD_PUBLICATION_POLICY, 'status': CLOUD_PUBLICATION_STATUS,
+            'productionJarSha256': CLOUD_PUBLICATION_JAR_SHA256, 'abi': copy.deepcopy(CLOUD_PUBLICATION_ABI),
+            'routeTicks': 640, 'started': True, 'stopped': True, 'balanced': True,
+            'invariantViolations': 0, 'observedExceptions': 0, 'spanCapacityPerStage': 4096,
+            'counterSupport': {'threadCpuTime': True, 'allocatedBytes': True},
+            'stages': stages, 'limits': 'Synthetic test of bounded client-thread outer spans; no benchmark acceptance.'}
+
+
 class ControlledOceanTests(unittest.TestCase):
     def mode_report(self, mode):
         from compare_ocean_performance import BENCHMARK_SCENE_MODE, SIMULATION_CAMERA_POLICY
@@ -156,7 +176,7 @@ class ControlledOceanTests(unittest.TestCase):
         java = root / 'java'; java.write_bytes(b'fake Java file; never executed')
         args = argparse.Namespace(reference_project=reference, launch_spec=spec_path, jar=jar,
                                   expected_jar_sha256=digest(jar), profile='test-run', mode='timing',
-                                  java=java, video_encoder=None)
+                                  java=java, video_encoder=None, cloud_publication_stages=False)
         return workspace, reference, args, spec, entries, config
 
     def save(self, args, spec):
@@ -422,6 +442,88 @@ class ControlledOceanTests(unittest.TestCase):
                 plan = prepare(args, workspace)
                 self.assertEqual(1, plan.command.count('-Doverhead.qa.earlyOceanDetailProbe=false'))
                 self.assertNotIn('-Doverhead.qa.earlyOceanDetailProbe=true', plan.command)
+
+    def test_cloud_publication_stages_are_default_off_and_replace_stale_reference_properties(self):
+        for mode in SAFE_REPORTS:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, spec, _, _ = self.fixture(directory); args.mode = mode
+                spec['jvmArgs'].append('-Doverhead.qa.cloudPublicationStages=true'); self.save(args, spec)
+                if mode in ('footage', 'pixels'):
+                    args.video_encoder = Path(directory) / 'fake-encoder'; args.video_encoder.write_bytes(b'not executable')
+                plan = prepare(args, workspace)
+                self.assertEqual(1, plan.command.count('-Doverhead.qa.cloudPublicationStages=false'))
+                self.assertNotIn('-Doverhead.qa.cloudPublicationStages=true', plan.command)
+                self.assertIs(False, plan.audit['requestedCloudPublicationStages'])
+
+    def test_cloud_publication_selection_requires_allocation_and_the_exact_verified_p15(self):
+        from early_cloud_publication import CLOUD_PUBLICATION_JAR_SHA256
+        for mode in SAFE_REPORTS:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory)
+                args.mode = mode; args.cloud_publication_stages = True
+                if mode != 'allocation': args.expected_jar_sha256 = CLOUD_PUBLICATION_JAR_SHA256
+                with self.assertRaisesRegex(ControlledLaunchError, 'exact verified P15'):
+                    prepare(args, workspace)
+                self.assertFalse((workspace / 'build/controlled-ocean').exists())
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, spec, _, _ = self.fixture(directory)
+            args.mode = 'allocation'; args.cloud_publication_stages = True
+            args.expected_jar_sha256 = CLOUD_PUBLICATION_JAR_SHA256
+            spec['jvmArgs'].append('-Doverhead.qa.cloudPublicationStages=false'); self.save(args, spec)
+            with patch('run_controlled_ocean_qa.digest', return_value=CLOUD_PUBLICATION_JAR_SHA256):
+                plan = prepare(args, workspace)
+            self.assertEqual(1, plan.command.count('-Doverhead.qa.cloudPublicationStages=true'))
+            self.assertNotIn('-Doverhead.qa.cloudPublicationStages=false', plan.command)
+            self.assertIs(True, plan.audit['requestedCloudPublicationStages'])
+
+    def test_cloud_publication_property_cannot_disagree_with_the_prepared_audit(self):
+        for mutation in ('enable', 'duplicate', 'missing', 'audit_type'):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory); plan = prepare(args, workspace)
+                prop = '-Doverhead.qa.cloudPublicationStages=false'
+                if mutation == 'enable': plan.command[plan.command.index(prop)] = prop[:-5] + 'true'
+                elif mutation == 'duplicate': plan.command.append(prop)
+                elif mutation == 'missing': plan.command.remove(prop)
+                else: plan.audit['requestedCloudPublicationStages'] = 'false'
+                with patch('subprocess.Popen') as process:
+                    with self.assertRaisesRegex(ControlledLaunchError, 'selection/property'):
+                        execute(plan, 30)
+                    process.assert_not_called()
+
+    def test_requested_cloud_publication_record_is_required_and_validated_for_the_exact_allocation_run(self):
+        from early_cloud_publication import CLOUD_PUBLICATION_JAR_SHA256
+        for variant in ('valid', 'missing', 'inactive', 'structure'):
+            with self.subTest(variant=variant), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory)
+                args.mode = 'allocation'; args.cloud_publication_stages = True
+                args.expected_jar_sha256 = CLOUD_PUBLICATION_JAR_SHA256
+                with patch('run_controlled_ocean_qa.digest', return_value=CLOUD_PUBLICATION_JAR_SHA256):
+                    plan = prepare(args, workspace)
+                report = self.mode_report('allocation')
+                if variant != 'missing': report['cloudPublicationStages'] = cloud_publication_fixture()
+                if variant == 'inactive': report['cloudPublicationStages']['started'] = False
+                elif variant == 'structure': report['cloudPublicationStages']['stages'].pop('unitFaces')
+                (plan.output / 'early-ocean-report.json').write_text(json.dumps(report), 'utf-8')
+                with patch.dict(os.environ, {}, clear=True), patch('subprocess.Popen', return_value=FakeProcess()), \
+                        patch('run_controlled_ocean_qa.ProcessOwner', FakeOwner), \
+                        patch('run_controlled_ocean_qa.digest', return_value=CLOUD_PUBLICATION_JAR_SHA256):
+                    result = execute(plan, 30)
+                self.assertEqual('qa_report_valid_for_mode' if variant == 'valid' else 'qa_report_missing_or_invalid', result['status'])
+                self.assertFalse(result['performanceAcceptance'])
+
+    def test_unrequested_cloud_publication_record_cannot_masquerade_as_an_ordinary_mode(self):
+        for mode in ('allocation', 'timing', 'footage', 'pixels', 'detail-probe'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory); args.mode = mode
+                if mode in ('footage', 'pixels'):
+                    args.video_encoder = Path(directory) / 'fake-encoder'; args.video_encoder.write_bytes(b'not executable')
+                plan = prepare(args, workspace)
+                report = self.mode_report(mode); report['cloudPublicationStages'] = cloud_publication_fixture()
+                (plan.output / 'early-ocean-report.json').write_text(json.dumps(report), 'utf-8')
+                with patch.dict(os.environ, {}, clear=True), patch('subprocess.Popen', return_value=FakeProcess()), \
+                        patch('run_controlled_ocean_qa.ProcessOwner', FakeOwner):
+                    result = execute(plan, 30)
+                self.assertEqual('qa_report_missing_or_invalid', result['status'])
 
     def test_benchmark_modes_reject_confounded_or_missing_camera_policy_even_with_success_status(self):
         for mode in ('timing', 'allocation'):

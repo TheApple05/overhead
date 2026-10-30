@@ -33,6 +33,7 @@ public final class SimulationStageProfiler {
     /** Call on the client thread outside the recording/warm measurement window. */
     public static void prepare() {
         active = false;
+        CloudPublicationProfiler.prepare();
         ownerThread = Thread.currentThread().threadId();
         ignoredOtherThreadCalls = ignoredNestedCalls = unpairedReturns = 0;
         samples = new Samples[STAGES.length];
@@ -53,10 +54,10 @@ public final class SimulationStageProfiler {
         if (!Boolean.getBoolean("overhead.qa.earlyOceanAllocationOnly") || samples == null
                 || Thread.currentThread().threadId() != ownerThread)
             throw new IllegalStateException("Simulation stages require the prepared isolated allocation diagnostic");
-        active = true;
+        CloudPublicationProfiler.start(); active = true;
     }
 
-    public static void stop() { active = false; }
+    public static void stop() { active = false; CloudPublicationProfiler.stop(); }
 
     public static void enter(Stage stage) {
         if (!active) return;
@@ -65,6 +66,8 @@ public final class SimulationStageProfiler {
         if (state.depths[id]++ > 0) { ignoredNestedCalls++; return; }
         if (stage == Stage.CLIENT_TICK) { Arrays.fill(state.tickNanos, 0); Arrays.fill(state.tickBytes, 0); }
         state.allocations[id] = allocatedBytes(); state.starts[id] = System.nanoTime();
+        if (stage == Stage.CLIENT_TICK) CloudPublicationProfiler.tick();
+        if (stage == Stage.CLOUD_PUBLISH) CloudPublicationProfiler.enter(CloudPublicationProfiler.Stage.PUBLISH);
     }
 
     public static void exit(Stage stage) {
@@ -72,6 +75,7 @@ public final class SimulationStageProfiler {
         State state = THREAD.get(); int id = stage.ordinal();
         if (state.depths[id] == 0) { unpairedReturns++; return; }
         if (--state.depths[id] > 0) return;
+        if (stage == Stage.CLOUD_PUBLISH) CloudPublicationProfiler.exit(CloudPublicationProfiler.Stage.PUBLISH);
         long nanos = System.nanoTime() - state.starts[id], endBytes = allocatedBytes();
         long bytes = state.allocations[id] < 0 || endBytes < 0 ? -1 : Math.max(0, endBytes - state.allocations[id]);
         samples[id].add(nanos, bytes); state.tickNanos[id] += nanos;
