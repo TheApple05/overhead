@@ -761,6 +761,48 @@ class OceanComparisonTests(unittest.TestCase):
         self.assertIsNone(module.change(0, 0)['changePercent'])
         self.assertFalse(module.reduced_by(module.change(0, 0), 25))
 
+    def test_known_v4_modes_and_same_variants_preserve_actual_label(self):
+        from test_early_scene_reset import v4_metadata
+        for variant in ('legacy-eight-finals-v1', 'satellite-pair-salted-rng-v1'):
+            before = v4_metadata(self.controlled(False), 'timing', variant)
+            after = v4_metadata(self.controlled(True), 'timing', variant)
+            result = module.compare(before, after)
+            self.assertEqual(result['sourceSceneWarmupMode'], module.BENCHMARK_SCENE_MODE_V4)
+            self.assertEqual(result['sceneResetProtocol']['variants'], {'before': variant, 'after': variant})
+
+    def test_full_regression_records_known_shape_migration_without_claiming_legacy_satellites(self):
+        from test_early_scene_reset import v4_metadata
+        before = v4_metadata(self.controlled(False), 'timing', 'legacy-eight-finals-v1')
+        after = v4_metadata(self.controlled(True), 'timing', 'satellite-pair-salted-rng-v1')
+        for value in (before, after): value['settings'].update(aircraft=True, contrails=False)
+        after['expandedSettings'].update(satellites=True, satelliteTrains=False)
+        result = module.compare(before, after, 'full-production-regression')
+        self.assertEqual(result['sceneResetProtocol']['selectedFinalFieldCounts'], {'before': 8, 'after': 10})
+        migration = result['expandedSettingsMigration']
+        self.assertNotIn('satellites', migration['actual']['before'])
+        self.assertEqual(migration['appliedNormalizations']['before']['satellites'], True)
+        self.assertEqual(migration['appliedNormalizations']['before']['satelliteTrains'], False)
+        self.assertFalse(migration['legacySatelliteSupportClaimed'])
+        self.assertFalse(result['benchmarkSceneControls']['beforePhases']['phase-0']['reset']['satelliteCounts']['available'])
+        self.assertTrue(result['benchmarkSceneControls']['afterPhases']['phase-0']['reset']['satelliteCounts']['available'])
+        with self.assertRaises(ValueError): module.compare(before, after)
+
+    def test_v4_rejects_mixed_modes_unknown_variants_fields_and_wrong_satellite_migration(self):
+        from test_early_scene_reset import v4_metadata
+        for mutation in ('mixed', 'variant', 'harness', 'unknown_setting', 'wrong_selector', 'missing_selector'):
+            before = v4_metadata(self.controlled(False), 'timing', 'legacy-eight-finals-v1')
+            after = v4_metadata(self.controlled(True), 'timing', 'satellite-pair-salted-rng-v1')
+            for value in (before, after): value['settings'].update(aircraft=True, contrails=False)
+            after['expandedSettings'].update(satellites=True, satelliteTrains=False)
+            if mutation == 'mixed': before = self.controlled(False)
+            elif mutation == 'variant': after['timingPasses'][1]['benchmarkControls']['start']['sceneResetVariant'] = 'unknown'
+            elif mutation == 'harness': after['runtimeIdentity']['qaHarness']['classSha256'] = '9' * 64
+            elif mutation == 'unknown_setting': after['expandedSettings']['unreviewedSky'] = True
+            elif mutation == 'wrong_selector': after['expandedSettings']['satelliteTrains'] = True
+            else: before['settings'].pop('aircraft'); after['settings'].pop('aircraft')
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                module.compare(before, after, 'full-production-regression')
+
 
 if __name__ == '__main__':
     unittest.main()

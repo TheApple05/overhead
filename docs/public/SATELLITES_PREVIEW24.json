@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "status": "natural_zenith_station_observed_and_reviewed_not_release_acceptance",
+  "candidate": {
+    "version": "0.3.0-preview.24-sky+mc26.3",
+    "productionJar": "overhead-0.3.0-preview.24-sky+mc26.3.jar",
+    "bytes": 746123,
+    "sha256": "b2852861958af454a099d55b723bff947cfbeeb87d71c9943bd98dd20a099924",
+    "productionClassesMatchedAtRuntime": 196,
+    "productionClassInventorySha256": "1865d3f3816384dc9473de7624495f546001bd26f57d68515a1625cbff42ce9d",
+    "productionSourceAndArchiveUnchangedAcrossQaRevisions": true
+  },
+  "behavior": {
+    "independentSettings": [
+      "satellites",
+      "satelliteTrains"
+    ],
+    "freshDefaultsEnabled": true,
+    "oldConfigurationMigration": "inherit aircraft and contrails respectively without rewriting on load",
+    "historicalExplicitConstructorsKeepNewEffectsOff": true,
+    "maximumSimultaneousLights": 14,
+    "maximumTrainPasses": 1,
+    "trainLightCountRange": [
+      8,
+      12
+    ],
+    "maximumSinglePasses": 2,
+    "maximumGlowQuads": 28,
+    "wholeTrainAdmission": true,
+    "cameraRelativeRepositioning": false,
+    "newEntitiesOrNetworkingOrRendererWorldQueries": false,
+    "unverifiedInstalledLodDepthOmitsSatelliteGeometry": true
+  },
+  "runtime": {
+    "minecraft": "26.3",
+    "javaBuiltinVersion": "25",
+    "fabricLoader": "0.19.5",
+    "fabricApi": "0.161.0+26.3",
+    "actualDeviceBackendName": "OpenGL",
+    "renderLibrary": "LWJGL version 3.4.3-snapshot",
+    "rawProductionCapabilityBackend": "OTHER",
+    "backendClassificationLimitation": "production examines a library description; QA independently attests actual OpenGL device and retains raw OTHER",
+    "productionBackendClassifierFixed": false,
+    "shaderRoute": "NONE",
+    "lodProvider": "NONE",
+    "sodium": false,
+    "iris": false,
+    "distantHorizons": false,
+    "voxy": false,
+    "modOriginEntriesChecked": 53
+  },
+  "verification": {
+    "productionUnitTests": 362,
+    "productionUnitFailures": 0,
+    "productionUnitErrors": 0,
+    "productionUnitSkips": 0,
+    "existingPackedFixtures": 45,
+    "existingCloudFixtures": 108,
+    "satelliteQaPackagedCpuGuardChecks": 164,
+    "packagedQaAndSelectedProductionOriginsChecked": true,
+    "inactiveActualPreview21Proof": true,
+    "finalTargetedSatellitePythonTests": 26,
+    "priorFullPythonRootTests": 63,
+    "priorFullPythonNestedTests": 175,
+    "priorExpectedWindowsSymlinkSkips": 1,
+    "priorFullPythonScope": "before R3 readiness changes; targeted26 and packaged164 cover final readiness changes",
+    "historicalResetQaLimitation": "old frozen BenchmarkSceneReset rejects new satelliteRandom field; it is absent from minimal SAT native archive, unchanged and not claimed as a pass"
+  },
+  "frozenQa": {
+    "policy": "natural-satellite-station-v1",
+    "javaFamilies": 9,
+    "sourceFilesIncludingResources": 11,
+    "runtimeClasses": 13,
+    "archiveMembers": 15,
+    "registeredHooks": 3,
+    "qaJarSha256": "d597a9c55488eb20f3e5c5ab5a680f25b284e03687cb43a926eedb076683fd73",
+    "qaSourceSha256": "859314f58f63cb95cd1e99a37af3ea288f76e7041145b606b4188af14dd47c25",
+    "qaClassSha256": "92072eb9ed791b162a1eb50e4b280a7efd8d2f2a6119e82287bc3c5800a43f03",
+    "readonlyControllerHelpers": 10,
+    "controllerSourceSha256": "8436f38475d21c68e7bf16963b140594783debfff99b8415a2719740d0fe7279",
+    "baseLiteralClasspathEntries": 143,
+    "removedOldProductionOutputs": 4,
+    "removedOldQaOutputs": 2,
+    "orderedExternalDependencies": 137,
+    "selectedProductionAndQaArchivesAppended": 2,
+    "totalClasspathEntries": 139,
+    "ordinaryReferenceNotPhotonShaderReference": true,
+    "recipeSha256": "0db332e3052e92a25a5de58e2290b7878f6c28e8d05cc3c22d1e60f7e4684a4b",
+    "manifestSha256": "582160d7ce2cc5f2357a8d3a5aa6306ca3c3cf3bf1052e5d2e964c0080cf4f2a"
+  },
+  "naturalStation": {
+    "protocolValidated": true,
+    "footAltitudeBlocks": 384,
+    "view": "stationary zenith",
+    "pitchDegrees": -90,
+    "fovDegrees": 90,
+    "weather": "clear",
+    "timeOfDayTicks": 18000,
+    "worldPreset": "normal",
+    "realProductionTicks": 2400,
+    "sceneClockSeconds": 119.9999999999952,
+    "wallCaptureSeconds": 119.9914984,
+    "freshDefaultEffectsRetained": true,
+    "newSceneManagerPreviewManualTickPopulationOrRngInjection": false,
+    "naturalPointTickSamples": 2230,
+    "projectedPointTickSamples": 2226,
+    "sampleDenominator": 2400,
+    "observedMaximumLights": 13,
+    "observedMaximumTrainPasses": 1,
+    "observedMaximumSinglePasses": 2,
+    "firstTrain": {
+      "lights": 11,
+      "observedTickInterval": [
+        451,
+        1743
+      ]
+    },
+    "secondTrain": {
+      "lights": 10,
+      "observedTickInterval": [
+        2193,
+        2400
+      ],
+      "continuesAtRecordingEnd": true
+    },
+    "singlePassObservedTickIntervals": [
+      [
+        171,
+        1258
+      ],
+      [
+        1046,
+        2334
+      ],
+      [
+        1956,
+        2400
+      ]
+    ],
+    "livingOceanCoverageAcceptanceApplied": false,
+    "projectionObservationScope": "2400 real END_CLIENT_TICK observations of latest completed native frame; source times bound explicitly, no GPU fence claim"
+  },
+  "readiness": {
+    "policy": "stable-native-satellite-camera-before-recording-v1",
+    "requiredStableDistinctProductionTicks": 10,
+    "observationsRetained": 18,
+    "distinctProductionTicks": 18,
+    "productionTickSpan": 17,
+    "maximumDistinctProductionTicks": 200,
+    "maximumPolls": 400,
+    "startupProjectionHashesRetained": 9,
+    "finalStreak": 10,
+    "matchingCameraProjectionWindowEyeAndAdvancingCompletedFrames": true,
+    "nativeCameraWritten": false,
+    "sourceClockReset": false,
+    "recordingCameraHashes": 1,
+    "recordingProjectionHashes": 1,
+    "recordingHashScope": "captured tick observations, not an all-GPU-frame comparison"
+  },
+  "lifecycle": {
+    "exitCode": 0,
+    "forcedTermination": false,
+    "processLifecycleClean": true,
+    "worldClosedNormally": true,
+    "processElapsedSeconds": 156.48399999999674,
+    "renderEvidenceValid": true
+  },
+  "originalMedia": {
+    "predeterminedStills": 12,
+    "stillsEveryProductionTicks": 200,
+    "originalWidth": 1920,
+    "originalHeight": 1080,
+    "pngFrames": 1200,
+    "captureEveryProductionTicks": 2,
+    "encoding": "AVC MP4 with original variable timestamps",
+    "videoBytes": 333266,
+    "videoSha256": "6e169a8c6638de5f6096eaee096acf0ddf66d97420de5c18bd3db0b7e703106a",
+    "sourceDurationSeconds": 119.8943202,
+    "maximumSourceFrameGapSeconds": 0.10995699999999964,
+    "allSourceRastersValidatedByOwnedController": true,
+    "allTimestampRowsAndHeadersIndependentlyChecked": true,
+    "independentlyInspectedStillsMetadataAndCrc": 12,
+    "nativeStillsMetadataStatus": "clean",
+    "controlPngMetadataStatus": "clean",
+    "mp4ContainerValid": true,
+    "mp4MetadataStatus": "review_required",
+    "mp4MetadataCategories": [
+      "mp4.metadata.container_brand",
+      "mp4.metadata.handler",
+      "mp4.metadata.encoder",
+      "mp4.metadata.encoder",
+      "mp4.creation_and_modification_timestamps_zero",
+      "mp4.encoded_payload_and_visible_pixels_not_inspected"
+    ],
+    "sourceMediaEditedOrTransformed": false,
+    "mediaPublished": false,
+    "mediaPublicationApproved": false
+  },
+  "endpointPixelControl": {
+    "naturallyObtainedSourceTick": 2400,
+    "type": "natural-state-satellites-off-on-off",
+    "sourceSceneOtherFieldsAmbientGeometryStarsCameraAndProjectionHashesMatch": true,
+    "logicalAndProjectedLightCounts": [
+      0,
+      11,
+      0
+    ],
+    "reportedGlobalStableChangedPixels": 77,
+    "independentlyVerifiedRoiUnionStableChangedPixels": 77,
+    "offDriftPixels": 0,
+    "offPngFilesByteIdentical": true,
+    "pointRois": 11,
+    "perPointStableChangedPixelRange": [
+      6,
+      10
+    ],
+    "roiWidthRange": [
+      12,
+      12
+    ],
+    "roiHeightRange": [
+      12,
+      12
+    ],
+    "changedFootprintWidthRange": [
+      2,
+      3
+    ],
+    "changedFootprintHeightRange": [
+      3,
+      4
+    ],
+    "method": "ON differs by at least8 RGB levels from both OFF images and OFF drift is at most2; original pixels read without edits. ROI size is not light size; changed footprint includes threshold-visible halo.",
+    "rawPixelReportSha256": "55941a5bc664a8f31b359812ec812041e0db9e67e04097c9a875f96c100267b5",
+    "notAPerFrameOrGroundVisibilityMeasurement": true
+  },
+  "visualReview": {
+    "allPredeterminedOriginalStillsViewed": 12,
+    "recognizableTrainStills": 7,
+    "recognizableTrainAtProductionTicks": [
+      600,
+      800,
+      1000,
+      1200,
+      1400,
+      1600,
+      2400
+    ],
+    "observation": "A subtle regularly spaced multi-light train is recognizable. Successive original stills show a coherent first pass and later diagonal pass. Individual satellites are faint and star-like.",
+    "originalRecordingSourceFramesSampled": [
+      299,
+      649,
+      1199
+    ],
+    "fullEncodedVideoPlaybackReviewed": false,
+    "visiblePrivateOrServerInformationFound": false,
+    "terrainOcclusionReviewed": false,
+    "groundOrOceanExplorationReviewed": false
+  },
+  "evidenceHashes": {
+    "rawReportSha256": "18a08fabce1c031229fee1c55def18a8891141e40ee8ac8a4a58d2a1569fceb5",
+    "ownedOutcomeSha256": "300c6604200c951c9c6e46380e002232b42ee4330732804e78671465359b3952",
+    "independentReviewSha256": "abd1e5f5bd17179b52d8567b8e9325cf4b7fa2191e93873cebefe1734f9c581e",
+    "authorReviewSha256": "dd5be8836a3f6e85893ef095a9d7cf1f90497f8a13beba2f0f9821642f7d4409",
+    "r3ReadyProofSha256": "8fa620e8f8242e7e9055a50afd683297c89a97383888a16c6725d5d8387bf3ad",
+    "r2DiagnosticSha256": "3e4fd682aaa515aa43bbbda4397c6f7e16da21202d39a2f8e7f46e7c3af79d2d",
+    "r1ControllerExactRecoveryProofSha256": "9f931f023a8214afee72de217112cf6e5c30609117ea0f00c82a665cd16b4597"
+  },
+  "earlierAttempts": {
+    "r1": "failed before natural rows: library-description backend classification guard; QA now separately attests actual device while raw production OTHER remains",
+    "r2": "clean capture but official protocol INVALID: projection changed in first7ticks; original outcome remains invalid; private downstream audit is not a pass",
+    "oldReportsAndFrozenInputsPreserved": true
+  },
+  "limits": [
+    "One clear-midnight stationary zenith station at altitude384; not normal ground/ocean exploration.",
+    "Natural and projected sample counts are not per-frame light-pixel counts or universal visibility evidence.",
+    "The77pixel measurement is one frozen natural endpoint after footage, not the moving route.",
+    "No terrain-ridge/cloud occlusion, day/twilight/weather, shader, DH, Voxy or full-modpack certification.",
+    "Recording is instrumented evidence, not a performance benchmark.",
+    "Full encoded playback has not been reviewed; raw media remains private and MP4 metadata remains marked for review."
+  ],
+  "visualAcceptance": false,
+  "performanceAcceptance": false,
+  "shaderCompatibilityAcceptance": false,
+  "lodCompatibilityAcceptance": false,
+  "stableReleaseAcceptance": false,
+  "currentBenchmarkResetV4": {
+    "mode": "constructor-seeded-in-place-loaded-real-ticks-eye-camera-v4-satellite-aware",
+    "explicitControllerOption": "--scene-reset-v4",
+    "allowedModes": [
+      "timing",
+      "allocation",
+      "detail-probe"
+    ],
+    "historicalV3DefaultAndFrozenInputsUnchanged": true,
+    "sameCurrentQaPreflightsActualPreview21And24": true,
+    "knownResetVariants": {
+      "legacy-eight-finals-v1": 8,
+      "satellite-pair-salted-rng-v1": 10
+    },
+    "exactSatelliteRngSaltHex": "536174656c6c6974",
+    "rootModeAndPhaseCheckpointModesAndVariantsRequired": true,
+    "satelliteCountSnapshotsAndEveryFourTickSample": true,
+    "legacyCounts": "explicitly unavailable, not measured zero",
+    "modernCounts": [
+      "passes",
+      "lights",
+      "trainPasses",
+      "singlePasses"
+    ],
+    "optionalGettersCachedBeforeMeasurementOnlyForActualSatelliteFieldPair": true,
+    "newWorldQueriesOrDirectLegacySatelliteClassLink": false,
+    "pureOptimizationRequiresSameModeVariantHarnessAndContent": true,
+    "fullProductionRegressionPreservesKnownVariantDifferenceAndOriginalFeaturePresence": true,
+    "onlyNewSettingsMigration": "missing satellites inherits actual aircraft; missing satelliteTrains inherits actual contrails, exactly as ConfigStore",
+    "pythonAffectedTests": {
+      "controller": 54,
+      "resetAbiAndMetadata": 6,
+      "comparator": 45,
+      "detailProbe": 6,
+      "total": 111
+    },
+    "preflightProofSha256": "7ebcf21f7ed71998c1a5227755578dd56f2acbe3068bc3e36c4931d8231bbfa8",
+    "javaCounterGuardLogSha256": "9cec9c81f07222fed27202aaa6dd5ef2bb592ca20725286306b4641231111927",
+    "actualPreview21LegacyResetProof": true,
+    "modernTwo6000TickSaltedReplayAndCountsProof": true,
+    "version021CompatibilityClaimed": false,
+    "newNativeBenchmarkPerformed": false,
+    "performanceAcceptance": false
+  },
+  "ciSatelliteQaGuard": {
+    "optionalLegacyJarProperty": "satelliteLegacyJar",
+    "noArgumentRunsCurrentGuardsWithoutPrivateBinary": true,
+    "noArgumentLegacyProofLabel": "not_requested",
+    "noArgumentCurrentGuardChecksPassed": 160,
+    "actualPreview21ProofRequiresExplicitOptionalJar": true,
+    "workflowRunsSatelliteQaRegression": true,
+    "finalCleanExportNoArgumentRun": "pending_root_validation"
+  }
+}

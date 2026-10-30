@@ -21,6 +21,7 @@ from early_ocean_readiness import TERRAIN_READINESS_POLICY, validate_report_read
 from early_cloud_publication import CLOUD_PUBLICATION_JAR_SHA256, validate_cloud_publication_report
 from early_surface_material_probe import SURFACE_PROBE_JAR_SHA256, validate_surface_material_probe_report
 from early_logical_prefix import PROPERTY as LOGICAL_PREFIX_PROPERTY, verify_logical_prefix_harness, validate_logical_prefix_report
+from early_scene_reset import PROPERTY as SCENE_RESET_PROPERTY, V4 as SCENE_RESET_V4, verify_scene_reset_v4_harness, validate_scene_reset_report
 
 
 class ControlledLaunchError(ValueError):
@@ -253,6 +254,9 @@ def prepare(args, workspace: Path) -> LaunchPlan:
     cloud_publication_stages = getattr(args, 'cloud_publication_stages', False)
     surface_material_probe = getattr(args, 'surface_material_probe', False)
     logical_prefix_observation = getattr(args, 'logical_prefix_observation', False)
+    scene_reset_v4 = getattr(args, 'scene_reset_v4', False)
+    if type(scene_reset_v4) is not bool or scene_reset_v4 and args.mode not in ('timing', 'allocation', 'detail-probe'):
+        raise ControlledLaunchError('Scene reset v4 requires explicit timing/allocation/detail-probe selection')
     if type(logical_prefix_observation) is not bool or logical_prefix_observation and (
             args.mode not in ('timing', 'allocation') or cloud_publication_stages or surface_material_probe):
         raise ControlledLaunchError('Logical prefix observation requires explicit timing/allocation mode without another component probe')
@@ -288,6 +292,7 @@ def prepare(args, workspace: Path) -> LaunchPlan:
     classpath = swap_classpath(entries, reference, jar)
     verify_qa_resources(reference, entries)
     logical_prefix_harness = verify_logical_prefix_harness(reference, entries) if logical_prefix_observation else None
+    scene_reset_harness = verify_scene_reset_v4_harness(reference, entries, jar) if scene_reset_v4 else None
     run = scoped(workspace / 'build/controlled-ocean' / args.profile, workspace / 'build')
     if run.exists():
         raise ControlledLaunchError('The profile already exists; use a new label to preserve previous evidence/worlds')
@@ -316,6 +321,8 @@ def prepare(args, workspace: Path) -> LaunchPlan:
                   'overhead.qa.backend': 'OPENGL', 'fabric.dli.config': str(private / 'launch.cfg').replace('@', '@@0040').replace(' ', '@@0020')}
     if logical_prefix_observation:
         properties[LOGICAL_PREFIX_PROPERTY] = 'true'
+    if scene_reset_v4:
+        properties[SCENE_RESET_PROPERTY] = 'true'
     jvm, seen, original_config = [], set(), None
     for value in spec['jvmArgs']:
         if not isinstance(value, str) or '\n' in value or '\r' in value:
@@ -338,6 +345,8 @@ def prepare(args, workspace: Path) -> LaunchPlan:
             seen.add(name)
             if name == LOGICAL_PREFIX_PROPERTY and not logical_prefix_observation:
                 raise ControlledLaunchError('An inherited logical prefix property requires its explicit controller option')
+            if name == SCENE_RESET_PROPERTY and not scene_reset_v4:
+                raise ControlledLaunchError('An inherited scene reset v4 property requires its explicit controller option')
             if not (name.startswith(('fabric.', 'overhead.')) or name in {'file.encoding', 'user.country', 'user.language', 'user.variant'}):
                 raise ControlledLaunchError('Unsupported JVM property for this development client contract')
             if name.startswith('fabric.') and name not in FABRIC_JVM_PROPERTIES:
@@ -360,6 +369,8 @@ def prepare(args, workspace: Path) -> LaunchPlan:
         path.mkdir(parents=True, exist_ok=False)
     if logical_prefix_observation:
         (private / 'logical-prefix-reference.json').write_text(json.dumps({'reference': str(reference), 'entries': entries}, indent=2) + '\n', 'utf-8')
+    if scene_reset_v4:
+        (private / 'scene-reset-v4-reference.json').write_text(json.dumps({'reference': str(reference), 'entries': entries}, indent=2) + '\n', 'utf-8')
     (private / 'launch.cfg').write_text(config, 'utf-8', newline='\n')
     cp = os.pathsep.join(classpath).replace('\\', '\\\\').replace('"', '\\"')
     (private / 'classpath.args').write_text('-classpath\n"' + cp + '"\n', 'utf-8', newline='\n')
@@ -377,8 +388,12 @@ def prepare(args, workspace: Path) -> LaunchPlan:
     if logical_prefix_observation:
         audit['requestedLogicalPrefixObservation'] = True
         audit['logicalPrefixHarness'] = logical_prefix_harness
+    if scene_reset_v4:
+        audit['requestedSceneResetV4'] = True
+        audit['requestedSceneResetMode'] = SCENE_RESET_V4
+        audit['sceneResetHarness'] = scene_reset_harness
     if args.mode in ('timing', 'allocation'):
-        audit['requestedSourceSceneWarmupMode'] = BENCHMARK_SCENE_MODE
+        audit['requestedSourceSceneWarmupMode'] = SCENE_RESET_V4 if scene_reset_v4 else BENCHMARK_SCENE_MODE
         audit['requestedSimulationCameraPolicy'] = SIMULATION_CAMERA_POLICY
         audit['requestedTerrainReadinessPolicy'] = TERRAIN_READINESS_POLICY
     elif args.mode == 'detail-probe':
@@ -396,6 +411,17 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
     cloud_publication_stages = plan.audit.get('requestedCloudPublicationStages', False)
     surface_material_probe = plan.audit.get('requestedSurfaceMaterialProbe', False)
     logical_prefix_observation = plan.audit.get('requestedLogicalPrefixObservation', False)
+    scene_reset_v4 = plan.audit.get('requestedSceneResetV4', False)
+    reset_properties = [v for v in plan.command if v.startswith('-D' + SCENE_RESET_PROPERTY + '=')]
+    if type(scene_reset_v4) is not bool or reset_properties != (['-D' + SCENE_RESET_PROPERTY + '=true'] if scene_reset_v4 else []) or (
+            scene_reset_v4 and (plan.audit['mode'] not in ('timing', 'allocation', 'detail-probe')
+                or plan.audit.get('requestedSceneResetMode') != SCENE_RESET_V4
+                or plan.audit.get('requestedSourceSceneWarmupMode') != (DETAIL_PROBE_MODE if plan.audit['mode'] == 'detail-probe' else SCENE_RESET_V4))):
+        raise ControlledLaunchError('Scene reset v4 selection/property/audit differs from its controlled contract')
+    if scene_reset_v4:
+        saved = json.loads(read_input(plan.private / 'scene-reset-v4-reference.json'))
+        if set(saved) != {'reference', 'entries'} or verify_scene_reset_v4_harness(Path(saved['reference']), saved['entries'], plan.jar) != plan.audit.get('sceneResetHarness'):
+            raise ControlledLaunchError('Scene reset v4 source/classes/selected production shape changed after preparation')
     logical_properties = [value for value in plan.command if value.startswith('-D' + LOGICAL_PREFIX_PROPERTY + '=')]
     if type(logical_prefix_observation) is not bool or logical_properties != (
             ['-D' + LOGICAL_PREFIX_PROPERTY + '=true'] if logical_prefix_observation else []) or (
@@ -454,16 +480,19 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
             production_jar_sha256=plan.audit['productionJarSha256'], root=plan.output)
         qa_status = qa_report.get('status')
         if plan.audit['mode'] == 'detail-probe':
-            validate_detail_probe_report(qa_report)
+            validate_detail_probe_report(qa_report, scene_reset_v4=scene_reset_v4,
+                expected_variant=plan.audit.get('sceneResetHarness', {}).get('expectedSceneResetVariant'))
         elif 'detailProbeMode' in qa_report or 'detailProbePasses' in qa_report:
             raise ControlledLaunchError('A passive detail probe cannot be accepted as another QA mode')
         if plan.audit['mode'] in ('timing', 'allocation') and (
-                qa_report.get('sourceSceneWarmupMode') != BENCHMARK_SCENE_MODE
+                qa_report.get('sourceSceneWarmupMode') != (SCENE_RESET_V4 if scene_reset_v4 else BENCHMARK_SCENE_MODE)
                 or qa_report.get('simulationCameraPolicy') != SIMULATION_CAMERA_POLICY):
             raise ControlledLaunchError('The benchmark report lacks the requested loaded/tick-camera controls; older runs remain diagnostics')
         if plan.audit['mode'] in ('timing', 'allocation', 'detail-probe'):
             validate_report_readiness(qa_report, plan.audit['mode'])
         validate_logical_prefix_report(qa_report, requested=logical_prefix_observation, mode=plan.audit['mode'])
+        validate_scene_reset_report(qa_report, requested=scene_reset_v4, mode=plan.audit['mode'],
+            expected_variant=plan.audit.get('sceneResetHarness', {}).get('expectedSceneResetVariant'))
         if plan.audit['mode'] == 'pixels' and qa_status == SAFE_REPORTS['pixels']:
             from early_ocean_pixels import validate_pixel_report
             validate_pixel_report(qa_report, plan.output)
@@ -493,6 +522,8 @@ def main() -> int:
                         help='Capture12 optional surface Packed material-isolation PNGs for exact P15 pixels mode; no acceptance')
     parser.add_argument('--logical-prefix-observation', action='store_true',
                         help='Use the new shared exact logical-prefix observer for controlled timing/allocation; old QA is rejected before launch')
+    parser.add_argument('--scene-reset-v4', action='store_true',
+                        help='Explicit current satellite-aware reset for timing/allocation/detail; preflight rejects old or unknown helper/production shapes')
     parser.add_argument('--timeout', type=int, default=360)
     parser.add_argument('--dry-run', action='store_true', help='Prepare private launch files without starting Java')
     args = parser.parse_args()

@@ -40,6 +40,11 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
     private final SceneSettings settings = SceneSettings.defaults();
 
     @Override public void runTest(ClientGameTestContext context) {
+        if (Boolean.getBoolean("overhead.qa.satellites")) {
+            try { SatelliteVisualFixture.run(context, output); }
+            catch (Exception error) { throw new IllegalStateException("Natural satellite capture failed", error); }
+            return;
+        }
         if (ShaderMaterialDiagnosticEvidence.requested()) {
             try { ShaderMaterialDiagnosticFixture.run(context, output); }
             catch (Exception error) { throw new IllegalStateException("Constructed shader material diagnostic failed", error); }

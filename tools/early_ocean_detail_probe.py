@@ -7,6 +7,7 @@ import struct
 from compare_ocean_performance import (SIMULATION_CAMERA_ABI, SIMULATION_CAMERA_POLICY,
                                        simulation_camera_samples)
 from early_ocean_readiness import TERRAIN_READINESS_POLICY, validate_phase_readiness
+from early_scene_reset import V4 as SCENE_RESET_V4, validate_scene_reset_report
 
 
 DETAIL_PROBE_MODE = 'passive-loaded-ocean-detail-probe-140warm20route-v2'
@@ -141,9 +142,10 @@ def state_record(state):
     return len(cache), len(ids), len(visible)
 
 
-def validate_detail_probe_report(report):
+def validate_detail_probe_report(report, *, scene_reset_v4=False, expected_variant=None):
     """Return scalar counts only, without retaining any source maps or actor lists."""
     require(isinstance(report, dict), 'report must be an object')
+    validate_scene_reset_report(report, requested=scene_reset_v4, mode='detail-probe', expected_variant=expected_variant)
     reject_measurements(report)
     require(report.get('status') == DETAIL_PROBE_STATUS and report.get('detailProbeMode') == DETAIL_PROBE_MODE
             and report.get('sourceSceneWarmupMode') == DETAIL_PROBE_MODE
@@ -176,6 +178,8 @@ def validate_detail_probe_report(report):
                     'terrainReadinessPolicy': TERRAIN_READINESS_POLICY,
                     'sceneSeed': 0x4f76657268656164, 'environmentSeed': 0x4f76657268656164,
                     'warmupTicks': 140, 'routeTicks': 20, 'startCallbacks': 1, 'stopCallbacks': 1}
+        if scene_reset_v4:
+            identity.update(sceneResetMode=SCENE_RESET_V4, sceneResetVariant=expected_variant)
         require(control.get('identity') == identity and all(type(control['identity'][k]) is type(v) for k, v in identity.items()),
                 'diagnostic reset/tick callback identity differs')
         camera = {'policy': SIMULATION_CAMERA_POLICY, 'simulationTicks': 160, 'positionSubstitutions': 160,

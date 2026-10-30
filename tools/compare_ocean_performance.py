@@ -13,6 +13,7 @@ import statistics
 from pathlib import Path
 
 from early_ocean_readiness import TERRAIN_READINESS_POLICY, validate_phase_readiness
+from early_scene_reset import V4 as BENCHMARK_SCENE_MODE_V4, VARIANTS as SCENE_RESET_VARIANTS, validate_scene_reset_report
 
 
 def read(path):
@@ -279,17 +280,25 @@ def benchmark_scene_controls(report):
                 or any('benchmarkControls' in phase for phase in report['timingPasses'])):
             raise ValueError('Benchmark scene controls lack an explicit source warmup mode')
         return None
-    if mode != BENCHMARK_SCENE_MODE or report.get('timingOnly') is not True:
+    if mode not in (BENCHMARK_SCENE_MODE, BENCHMARK_SCENE_MODE_V4) or report.get('timingOnly') is not True:
         raise ValueError('Unsupported benchmark scene warmup mode; v1/v2 records remain confounded or terrain-unverified diagnostics')
     if report.get('simulationCameraPolicy') != SIMULATION_CAMERA_POLICY:
         raise ValueError('Benchmark simulation camera policy is missing or unsupported')
     if report.get('terrainReadinessPolicy') != TERRAIN_READINESS_POLICY:
         raise ValueError('Terrain readiness policy is missing or unsupported')
     result = {}
+    variant = None
+    if mode == BENCHMARK_SCENE_MODE_V4:
+        phases = report.get('timingPasses', [])
+        if phases and isinstance(phases[0], dict):
+            variant = phases[0].get('benchmarkControls', {}).get('identity', {}).get('sceneResetVariant')
+    validate_scene_reset_report(report, requested=mode == BENCHMARK_SCENE_MODE_V4, mode='timing', expected_variant=variant)
     expected = {'mode': mode, 'sceneSeed': 0x4f76657268656164, 'environmentSeed': 0x4f76657268656164,
                 'warmupTicks': 140, 'routeTicks': 640, 'startCallbacks': 1, 'stopCallbacks': 1,
                 'simulationCameraPolicy': SIMULATION_CAMERA_POLICY,
                 'terrainReadinessPolicy': TERRAIN_READINESS_POLICY}
+    if mode == BENCHMARK_SCENE_MODE_V4:
+        expected.update(sceneResetMode=BENCHMARK_SCENE_MODE_V4, sceneResetVariant=variant)
     camera_expected = {'policy': SIMULATION_CAMERA_POLICY, 'simulationTicks': 780,
                        'positionSubstitutions': 780, 'returnedObservations': 780,
                        'completedTicks': 780, 'invariantViolations': 0, 'stopped': True}
@@ -337,23 +346,36 @@ def benchmark_scene_controls(report):
                 raise ValueError('Benchmark scene clock differs from its exact live tick boundary')
             state[label] = {k: point[k] for k in ('ageTicks', 'environmentTicks', 'sceneTimeSeconds')}
             state[label]['counts'] = counts(point.get('counts', {}))
+            if mode == BENCHMARK_SCENE_MODE_V4:
+                state[label].update(sceneResetMode=point['sceneResetMode'], sceneResetVariant=point['sceneResetVariant'])
+                state[label]['satelliteCounts'] = dict(point['satelliteCounts'])
         samples = phase.get('samples', [])
         if (not isinstance(samples, list) or len(samples) != 160
                 or any(not isinstance(s, dict) or type(s.get('tick')) is not int for s in samples)
                 or [s.get('tick') for s in samples] != list(range(4, 641, 4))):
             raise ValueError('Benchmark count samples do not cover640 contiguous live route ticks')
         state['sampleCounts'] = [counts(s.get('benchmarkSceneCounts', {})) for s in samples]
+        if mode == BENCHMARK_SCENE_MODE_V4:
+            state['satelliteSampleCounts'] = [dict(s['benchmarkSatelliteCounts']) for s in samples]
         state['cameraSamples'] = simulation_camera_samples(samples, report['route'])
         state['terrainReadiness'] = validate_phase_readiness(phase, report['route'])
         result[key] = state
     return result
 
 
-def scene_control_identity(phases):
+def scene_control_identity(phases, *, known_variant_migration=False):
     """Drop only measured counts, retaining every phase/seed/clock and simulation input."""
-    return {name: {key: ({k: v for k, v in value.items() if k != 'counts'}
-                         if key in ('reset', 'start', 'end') else value)
-                   for key, value in phase.items() if key != 'sampleCounts'} for name, phase in phases.items()}
+    return {name: {key: ({k: v for k, v in value.items() if k not in ('counts', 'satelliteCounts')
+                            and not (known_variant_migration and k == 'sceneResetVariant')}
+                         if key in ('reset', 'start', 'end', 'identity') else value)
+                   for key, value in phase.items() if key not in ('sampleCounts', 'satelliteSampleCounts')} for name, phase in phases.items()}
+
+
+def content_count_identity(phases):
+    return {name: {**{label: {k: phase[label][k] for k in ('counts', 'satelliteCounts') if k in phase[label]}
+                          for label in ('reset', 'start', 'end')},
+                   **{k: phase[k] for k in ('sampleCounts', 'satelliteSampleCounts') if k in phase}}
+            for name, phase in phases.items()}
 
 
 def count_distributions(phases):
@@ -366,16 +388,33 @@ def count_distributions(phases):
                                   'median': values[len(values) // 2], 'p95': values[math.ceil(len(values) * .95) - 1],
                                   'maximum': values[-1], 'mean': statistics.mean(values)}
         result[name] = {'samples': len(phase['sampleCounts']), 'counts': distributions}
+        if 'satelliteSampleCounts' in phase:
+            samples = phase['satelliteSampleCounts']
+            if not samples[0]['available']:
+                result[name]['satelliteCounts'] = dict(samples[0])
+            else:
+                measured = {}
+                for key in ('passes', 'lights', 'trainPasses', 'singlePasses'):
+                    values = sorted(sample[key] for sample in samples)
+                    measured[key] = {'minimum': values[0], 'p10': values[len(values) // 10],
+                        'median': values[len(values) // 2], 'p95': values[math.ceil(len(values) * .95) - 1],
+                        'maximum': values[-1], 'mean': statistics.mean(values)}
+                result[name]['satelliteCounts'] = {'available': True, 'samples': len(samples), 'counts': measured}
     return result
 
 
 def regression_expanded_settings(before, after):
-    """Exact legacy 19-to-21 constructor migration; no other added/missing fields are allowed."""
+    """Reviewed book/owner and optional ConfigStore satellite-key migrations only."""
     actual, normalized, applied = {}, {}, {}
+    satellite_keys = {'satellites', 'satelliteTrains'}
+    satellite_migration = any(isinstance(r.get('expandedSettings'), dict)
+        and satellite_keys.intersection(r['expandedSettings']) for r in (before, after))
+    if satellite_migration and any(r.get('sourceSceneWarmupMode') != BENCHMARK_SCENE_MODE_V4 for r in (before, after)):
+        raise ValueError('Satellite setting migration requires the explicit v4 reset protocol on both reports')
     for label, report in (('before', before), ('after', after)):
         value = report.get('expandedSettings')
         if (not isinstance(value, dict) or not LEGACY_EXPANDED_KEYS <= set(value)
-                or set(value) - LEGACY_EXPANDED_KEYS - {'bookGlyphs', 'atmosphereOwner'}):
+                or set(value) - LEGACY_EXPANDED_KEYS - {'bookGlyphs', 'atmosphereOwner'} - satellite_keys):
             raise ValueError('Full-production regression requires all 19 legacy expanded settings and only reviewed migration keys')
         if any(type(value[k]) is not bool for k in LEGACY_EXPANDED_KEYS - {'depthWaterStrength'}):
             raise ValueError('Expanded effect settings must be actual booleans')
@@ -388,10 +427,24 @@ def regression_expanded_settings(before, after):
                 normalized[label][key] = fallback; applied[label][key] = fallback
         if type(normalized[label]['bookGlyphs']) is not bool or normalized[label]['atmosphereOwner'] not in ('AUTO', 'SHADER', 'OVERHEAD'):
             raise ValueError('Invalid book-glyph or atmosphere-owner setting')
+        if satellite_migration:
+            for key, selector in (('satellites', 'aircraft'), ('satelliteTrains', 'contrails')):
+                if key not in value:
+                    source = report.get('settings', {}).get(selector)
+                    if type(source) is not bool:
+                        raise ValueError('Satellite migration requires that report actual boolean aircraft/contrails preferences')
+                    normalized[label][key] = source; applied[label][key] = source
+                if type(normalized[label][key]) is not bool:
+                    raise ValueError('Satellite preferences must be actual booleans')
     if normalized['before'] != normalized['after']:
         raise ValueError('Expanded production settings differ after the reviewed constructor migration')
-    return {'actual': actual, 'appliedNormalizations': applied, 'normalized': normalized['before'],
+    result = {'actual': actual, 'appliedNormalizations': applied, 'normalized': normalized['before'],
             'contract': 'All 19 legacy keys retained; missing bookGlyphs inherits that report biomeMotes; missing atmosphereOwner becomes AUTO. No other differences allowed.'}
+    if satellite_migration:
+        result['newFeatureKeysPresentInOriginalReports'] = {label: {k: k in value for k in sorted(satellite_keys)} for label, value in actual.items()}
+        result['legacySatelliteSupportClaimed'] = False
+        result['contract'] += ' Reviewed ConfigStore migration: only missing satellites inherits that report settings.aircraft; only missing satelliteTrains inherits settings.contrails. Actual original keys remain recorded; normalization does not claim older production supported satellites.'
+    return result
 
 
 def controlled_timing_windows(report):
@@ -491,6 +544,8 @@ def compare(before, after, comparison_kind='pure-optimization'):
     if before['runtimeIdentity']['evidenceJarSha256'] == after['runtimeIdentity']['evidenceJarSha256']:
         raise ValueError('Before and after identify the same release; this is not a candidate comparison')
     before_scene, after_scene = benchmark_scene_controls(before), benchmark_scene_controls(after)
+    if before_scene is not None and after_scene is not None and before.get('sourceSceneWarmupMode') != after.get('sourceSceneWarmupMode'):
+        raise ValueError('Benchmark reset mode differs; v3 and v4 runs cannot be compared or relabeled')
     expanded_migration = window_identity = None
     if regression:
         if not before_scene or not after_scene:
@@ -498,7 +553,8 @@ def compare(before, after, comparison_kind='pure-optimization'):
         if (before.get('uncappedRequested') is not True or after.get('uncappedRequested') is not True
                 or json.dumps(before['settings'], sort_keys=True, allow_nan=False) != json.dumps(after['settings'], sort_keys=True, allow_nan=False)):
             raise ValueError('Full-production regression requires exact settings and actual uncapped opt-in flags')
-        if list(before_scene) != list(after_scene) or scene_control_identity(before_scene) != scene_control_identity(after_scene):
+        migration = before.get('sourceSceneWarmupMode') == BENCHMARK_SCENE_MODE_V4
+        if list(before_scene) != list(after_scene) or scene_control_identity(before_scene, known_variant_migration=migration) != scene_control_identity(after_scene, known_variant_migration=migration):
             raise ValueError('Benchmark scene identity, phases, clocks or simulation Observation/pose sequences differ; only measured content counts may differ')
         expanded_migration = regression_expanded_settings(before, after)
     else:
@@ -510,7 +566,7 @@ def compare(before, after, comparison_kind='pure-optimization'):
         window_identity = controlled_timing_windows(before)
         if window_identity != controlled_timing_windows(after):
             raise ValueError('Native timing-window identity differs across the production comparison')
-    content_changed = before_scene != after_scene if before_scene is not None and after_scene is not None else None
+    content_changed = content_count_identity(before_scene) != content_count_identity(after_scene) if before_scene is not None and after_scene is not None else None
     scene_evidence = ({'matched': True, 'phases': before_scene} if before_scene is not None else {
         'matched': False, 'scope': 'Historical preliminary reports did not control ambient RNG or phase age; not retroactively certified'})
     if regression:
@@ -548,7 +604,7 @@ def compare(before, after, comparison_kind='pure-optimization'):
         'dependencyVersions': dependencies,
         'dependencyOrigins': before_origins,
         'qaHarness': {key: before_harness[key] for key in ('scope', 'sourceSha256', 'classSha256', 'runtimeResources')},
-        'sourceSceneWarmupMode': BENCHMARK_SCENE_MODE if before_scene is not None else 'legacy_uncontrolled_ambient_rng_and_age',
+        'sourceSceneWarmupMode': before['sourceSceneWarmupMode'] if before_scene is not None else 'legacy_uncontrolled_ambient_rng_and_age',
         'simulationCameraPolicy': SIMULATION_CAMERA_POLICY if before_scene is not None else 'historical_camera_not_controlled',
         'terrainReadinessPolicy': TERRAIN_READINESS_POLICY if before_scene is not None else 'historical_terrain_not_verified',
         'terrainReadinessEvidence': ({'before': {p['name']: copy.deepcopy(p['benchmarkControls']['terrainReadiness']) for p in before['timingPasses']},
@@ -576,6 +632,14 @@ def compare(before, after, comparison_kind='pure-optimization'):
         if complete_work else {'status': 'legacy_extraction_only_diagnostic',
             'limits': 'Only historical inner SceneGeometry.extract metrics are available. Combined owned-work CPU/allocation budgets and25/50 optimization gates are not established.'})
     result['extractionOnlyMetricsScope'] = 'Existing geometryExtraction/geometryAllocated metrics retain their inner-extract meaning; they do not certify complete owned frame work.'
+    if before.get('sourceSceneWarmupMode') == BENCHMARK_SCENE_MODE_V4:
+        result['contentChangedScope'] += ' V4 also retains satellite-count availability; unavailable legacy counters are never measured zeros.'
+        variants = {label: next(iter(phases.values()))['identity']['sceneResetVariant']
+                    for label, phases in (('before', before_scene), ('after', after_scene))}
+        result['sceneResetProtocol'] = {'mode': BENCHMARK_SCENE_MODE_V4,
+            'variants': variants, 'selectedFinalFieldCounts': {k: SCENE_RESET_VARIANTS[v] for k, v in variants.items()},
+            'sameExecutedHarnessRequired': True,
+            'scope': 'Known reset shape tags are preserved. Full-production regression may compare legacy-eight and satellite-pair shapes; pure optimization requires identical variants and all measured content.'}
     if regression:
         result['scope'] += ' Explicit whole-production art comparison: measured content counts may differ. This mode does not evaluate the appearance-preserving 25 percent extraction or 50 percent allocation targets.'
         result['expandedSettingsMigration'] = expanded_migration

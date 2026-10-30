@@ -249,6 +249,23 @@ tasks.register('benchmarkResetRegression', JavaExec) {
     classpath = sourceSets.gametest.runtimeClasspath
     mainClass = 'dev.overhead.qa.BenchmarkSceneResetRegression'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    doFirst {
+        def legacy = providers.gradleProperty('benchmarkLegacyJar').orNull
+        setArgs(legacy == null ? [] : [legacy])
+    }
+}
+
+tasks.register('satelliteQaRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify natural satellite capture guards without graphics; optionally prove inactive actual preview21 loading.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.SatelliteEvidenceRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    doFirst {
+        def legacy = providers.gradleProperty('satelliteLegacyJar').orNull
+        setArgs(legacy == null ? [] : [legacy])
+    }
 }
 
 tasks.register('benchmarkLogicalFacesRegression', JavaExec) {

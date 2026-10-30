@@ -289,3 +289,25 @@ The isolated diagnostic explicitly sets vanilla clouds to Fancy before collectin
 evidence and restores the original option in a finally block. Each capture must
 retain Fancy while Auto yields overlapping atmosphere to the active shader pack.
 This setup changes only the disposable test instance.
+
+The current satellite-aware benchmark reset is a separate v4 protocol. Use
+`--scene-reset-v4` only with timing, allocation or detail-probe mode and a freshly
+compiled current QA reference. Its preflight checks the complete reset helper
+family, exact salted RNG constant and selected production's known eight- or
+ten-final field shape. The default v3 route and frozen V6 references remain
+unchanged; old evidence is never relabeled. Both comparison inputs must use the
+same reset mode and executed harness.
+
+V4 records explicit reset mode/variant and satellite counter availability at
+reset, warmup, end and every four-tick route sample. A legacy production archive
+reports satellite counts unavailable, rather than zero. Modern counts come from
+cached read-only snapshot getters, outside measured production SIM spans.
+`full-production-regression` preserves known shape changes and only the reviewed
+ConfigStore aircraft/contrails-to-satellite preference migration; pure optimization
+requires identical variants and content. No native v4 benchmark is certified by
+these source and portable guard checks.
+
+`./gradlew satelliteQaRegression` runs current satellite CPU guards without a
+private binary. Add `-PsatelliteLegacyJar=<selected-preview21.jar>` for the separate
+actual preview21 inactive-loading proof. A no-argument run explicitly prints
+`actualLegacyProof=not_requested` and does not claim legacy certification.

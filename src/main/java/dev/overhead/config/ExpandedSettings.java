@@ -6,11 +6,24 @@ public record ExpandedSettings(
         boolean fallingLeaves, boolean biomeMotes, boolean weather, boolean windSmoke,
         boolean waterRipples, boolean shoreFoam, boolean puddles, boolean footprints,
         boolean bubblePop, boolean lightShafts, boolean depthWaterTint, double depthWaterStrength,
-        boolean bioluminescence, boolean layeredClouds, boolean bookGlyphs, AtmosphereOwner atmosphereOwner) {
+        boolean bioluminescence, boolean layeredClouds, boolean bookGlyphs, AtmosphereOwner atmosphereOwner,
+        boolean satellites, boolean satelliteTrains) {
 
     public ExpandedSettings {
         depthWaterStrength = Double.isFinite(depthWaterStrength) ? Math.clamp(depthWaterStrength, 0, 1) : .35;
         if (atmosphereOwner == null) atmosphereOwner = AtmosphereOwner.AUTO;
+    }
+
+    /** Existing explicit settings retain their appearance until the new modern-sky effects are selected. */
+    public ExpandedSettings(boolean rainbows, boolean meteorShowers, boolean auroras, boolean fireflies, boolean butterflies,
+                            boolean fallingLeaves, boolean biomeMotes, boolean weather, boolean windSmoke,
+                            boolean waterRipples, boolean shoreFoam, boolean puddles, boolean footprints,
+                            boolean bubblePop, boolean lightShafts, boolean depthWaterTint, double depthWaterStrength,
+                            boolean bioluminescence, boolean layeredClouds, boolean bookGlyphs, AtmosphereOwner atmosphereOwner) {
+        this(rainbows, meteorShowers, auroras, fireflies, butterflies, fallingLeaves, biomeMotes, weather,
+                windSmoke, waterRipples, shoreFoam, puddles, footprints, bubblePop, lightShafts,
+                depthWaterTint, depthWaterStrength, bioluminescence, layeredClouds, bookGlyphs, atmosphereOwner,
+                false, false);
     }
 
     /** Binary/source compatibility: legacy book glyphs followed the ambient-motes selection. */
@@ -48,12 +61,13 @@ public record ExpandedSettings(
     public enum Effect {
         RAINBOWS, METEOR_SHOWERS, AURORAS, FIREFLIES, BUTTERFLIES, FALLING_LEAVES, BIOME_MOTES,
         WEATHER, WIND_SMOKE, WATER_RIPPLES, SHORE_FOAM, PUDDLES, FOOTPRINTS, BUBBLE_POP, LIGHT_SHAFTS, DEPTH_WATER_TINT,
-        BIOLUMINESCENCE, LAYERED_CLOUDS, BOOK_GLYPHS
+        BIOLUMINESCENCE, LAYERED_CLOUDS, BOOK_GLYPHS, SATELLITES, SATELLITE_TRAINS
     }
 
     public static ExpandedSettings defaults() {
         return new ExpandedSettings(true, true, true, true, true, true, true, true,
-                true, true, true, true, true, true, false, true, .35, true, true);
+                true, true, true, true, true, true, false, true, .35, true, true, true, AtmosphereOwner.AUTO,
+                true, true);
     }
 
     public boolean enabled(Effect effect) {
@@ -77,6 +91,8 @@ public record ExpandedSettings(
             case BIOLUMINESCENCE -> bioluminescence;
             case LAYERED_CLOUDS -> layeredClouds;
             case BOOK_GLYPHS -> bookGlyphs;
+            case SATELLITES -> satellites;
+            case SATELLITE_TRAINS -> satelliteTrains;
         };
     }
 
@@ -101,20 +117,27 @@ public record ExpandedSettings(
                 depthWaterStrength,
                 effect == Effect.BIOLUMINESCENCE ? value : bioluminescence,
                 effect == Effect.LAYERED_CLOUDS ? value : layeredClouds,
-                effect == Effect.BOOK_GLYPHS ? value : bookGlyphs, atmosphereOwner);
+                effect == Effect.BOOK_GLYPHS ? value : bookGlyphs, atmosphereOwner,
+                effect == Effect.SATELLITES ? value : satellites,
+                effect == Effect.SATELLITE_TRAINS ? value : satelliteTrains);
     }
 
     public ExpandedSettings withDepthWaterStrength(double strength) {
         return new ExpandedSettings(rainbows, meteorShowers, auroras, fireflies, butterflies,
                 fallingLeaves, biomeMotes, weather, windSmoke, waterRipples, shoreFoam,
                 puddles, footprints, bubblePop, lightShafts, depthWaterTint, strength, bioluminescence, layeredClouds,
-                bookGlyphs, atmosphereOwner);
+                bookGlyphs, atmosphereOwner, satellites, satelliteTrains);
     }
 
     public ExpandedSettings withAtmosphereOwner(AtmosphereOwner owner) {
         return new ExpandedSettings(rainbows, meteorShowers, auroras, fireflies, butterflies,
                 fallingLeaves, biomeMotes, weather, windSmoke, waterRipples, shoreFoam,
                 puddles, footprints, bubblePop, lightShafts, depthWaterTint, depthWaterStrength,
-                bioluminescence, layeredClouds, bookGlyphs, owner);
+                bioluminescence, layeredClouds, bookGlyphs, owner, satellites, satelliteTrains);
+    }
+
+    /** The Natural/Everyday presets alter modern sky traffic, preserving every other effect selection. */
+    public ExpandedSettings withModernSkyPreset(boolean everyday) {
+        return with(Effect.SATELLITES, everyday).with(Effect.SATELLITE_TRAINS, everyday);
     }
 }

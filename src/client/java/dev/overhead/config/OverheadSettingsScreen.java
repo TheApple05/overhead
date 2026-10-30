@@ -111,11 +111,13 @@ public final class OverheadSettingsScreen extends Screen {
                 }).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal(
                         "Auto lets active shaders own clouds, water color and fog. Recognized cloud companions and Bathymetry retain their effects. Shader keeps the external/vanilla atmosphere. Overhead keeps its atmosphere; disable overlapping shader clouds yourself. Saved effect toggles are preserved."))).build());
                 result.add((x, y, w) -> Button.builder(Component.literal("Preset: " + presetLabel()), ignored -> {
-                    boolean everyday = !(draft.contrails() || draft.aircraft());
+                    boolean everyday = !(draft.contrails() || draft.aircraft()
+                            || environment.satellites() || environment.satelliteTrains());
                     draft = new SceneSettings(true, everyday, everyday, true, draft.activity(), draft.birdDensity(),
                             draft.contrailFrequency(), draft.rareFrequency(), draft.soundVolume(), draft.performance());
+                    environment = environment.withModernSkyPreset(everyday);
                     rebuildWidgets();
-                }).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal("Both presets enable birds and shooting stars. Natural disables aircraft and contrails; Everyday enables them. Intensity and environment settings are preserved."))).build());
+                }).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal("Both presets enable birds and shooting stars. Natural disables aircraft, contrails, satellites and satellite trains; Everyday enables them. Intensity and other environment settings are preserved."))).build());
                 result.add((x, y, w) -> Button.builder(Component.literal("Performance: " + titleCase(draft.performance().name())), ignored -> {
                     SceneSettings.Performance[] values = SceneSettings.Performance.values();
                     draft = new SceneSettings(draft.birds(), draft.contrails(), draft.aircraft(), draft.meteors(), draft.activity(), draft.birdDensity(),
@@ -131,6 +133,8 @@ public final class OverheadSettingsScreen extends Screen {
                 result.add(toggle("Contrails", () -> draft.contrails(), () -> setSkyToggle(1), "Long-lived trails drift and break up in the wind."));
                 result.add(toggle("Aircraft", () -> draft.aircraft(), () -> setSkyToggle(2), "Hide the aircraft silhouette while keeping contrails enabled."));
                 result.add(toggle("Shooting stars", () -> draft.meteors(), () -> setSkyToggle(3), "Brief silent streaks on clear nights."));
+                result.add(satelliteEffect("Satellites", ExpandedSettings.Effect.SATELLITES, "Steady pale lights crossing the clear twilight and night sky."));
+                result.add(satelliteEffect("Satellite trains", ExpandedSettings.Effect.SATELLITE_TRAINS, "Occasional aligned trains of steady lights. Independent from individual satellites."));
                 result.add(effect("Rainbows", ExpandedSettings.Effect.RAINBOWS, "Soft rainbow arcs after rain clears in daylight."));
                 result.add(effect("Meteor showers", ExpandedSettings.Effect.METEOR_SHOWERS, "Rare clusters of shooting stars. Respects the shooting stars toggle."));
                 result.add(effect("Auroras", ExpandedSettings.Effect.AURORAS, "Slow ribbons of color over cold biomes on clear nights."));
@@ -193,7 +197,18 @@ public final class OverheadSettingsScreen extends Screen {
 
     private Control effect(String name, ExpandedSettings.Effect effect, String description) {
         return toggle(name, () -> environment.enabled(effect),
-                () -> environment = environment.with(effect, !environment.enabled(effect)), description);
+                () -> {
+                    environment = environment.with(effect, !environment.enabled(effect));
+                    if (effect == ExpandedSettings.Effect.SATELLITES || effect == ExpandedSettings.Effect.SATELLITE_TRAINS)
+                        rebuildWidgets();
+                }, description);
+    }
+
+    private Control satelliteEffect(String name, ExpandedSettings.Effect effect, String description) {
+        boolean waiting = OverheadRenderer.renderCapabilities().rangePolicy().nearbyOnly();
+        return effect(name + (waiting ? " / Depth wait" : ""), effect, description
+                + (waiting ? " Currently hidden: installed LOD terrain depth is unverified. Your saved selection is preserved."
+                : " Hidden whenever installed LOD terrain depth is unverified; no DH or Voxy visibility certification is implied."));
     }
 
     private String atmosphereLabel() {
@@ -254,7 +269,9 @@ public final class OverheadSettingsScreen extends Screen {
     private static String titleCase(String value) { return value.charAt(0) + value.substring(1).toLowerCase(Locale.ROOT); }
 
     private String presetLabel() {
-        if (!draft.birds() || !draft.meteors() || draft.contrails() != draft.aircraft()) return "Custom";
+        if (!draft.birds() || !draft.meteors() || draft.contrails() != draft.aircraft()
+                || environment.satellites() != draft.aircraft()
+                || environment.satelliteTrains() != draft.contrails()) return "Custom";
         return draft.contrails() ? "Everyday" : "Natural";
     }
 

@@ -382,6 +382,63 @@ class ControlledOceanTests(unittest.TestCase):
             self.assertNotIn('requestedLogicalPrefixObservation', plan.audit)
             self.assertFalse((plan.private / 'logical-prefix-reference.json').exists())
 
+    def test_scene_reset_v4_default_keeps_v3_property_audit_and_preflight_unchanged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory)
+            with patch('run_controlled_ocean_qa.verify_scene_reset_v4_harness') as verify:
+                plan = prepare(args, workspace)
+            verify.assert_not_called()
+            self.assertFalse(any('sceneResetV4' in v for v in plan.command))
+            self.assertNotIn('requestedSceneResetV4', plan.audit)
+            self.assertEqual(plan.audit['requestedSourceSceneWarmupMode'], 'constructor-seeded-in-place-loaded-real-ticks-eye-camera-v3')
+            self.assertFalse((plan.private / 'scene-reset-v4-reference.json').exists())
+
+    def test_scene_reset_v4_rejects_old_harness_before_any_profile_or_process(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory); args.scene_reset_v4 = True
+            with patch('subprocess.Popen') as process, self.assertRaises(ValueError): prepare(args, workspace)
+            process.assert_not_called()
+            self.assertFalse((workspace / 'build/controlled-ocean' / args.profile).exists())
+
+    def test_scene_reset_v4_only_supports_explicit_controlled_modes(self):
+        for mode, selection in (('footage', True), ('pixels', True), ('timing', 'true')):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory); args.mode = mode; args.scene_reset_v4 = selection
+                with self.assertRaisesRegex(ControlledLaunchError, 'Scene reset v4'): prepare(args, workspace)
+
+    def test_scene_reset_v4_selection_and_frozen_shape_revalidated_before_start(self):
+        from early_scene_reset import V4, PROPERTY
+        for mutation in ('property', 'mode', 'warmup', 'helper'):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory); args.scene_reset_v4 = True
+                receipt = {'mode': V4, 'expectedSceneResetVariant': 'legacy-eight-finals-v1'}
+                with patch('run_controlled_ocean_qa.verify_scene_reset_v4_harness', return_value=receipt) as verify:
+                    plan = prepare(args, workspace)
+                    self.assertEqual(plan.audit['requestedSourceSceneWarmupMode'], V4)
+                    if mutation == 'property': plan.command.remove('-D' + PROPERTY + '=true')
+                    elif mutation == 'mode': plan.audit['requestedSceneResetMode'] = 'v5'
+                    elif mutation == 'warmup': plan.audit['requestedSourceSceneWarmupMode'] = 'v3'
+                    else: verify.return_value = {**receipt, 'changed': True}
+                    with patch('subprocess.Popen') as process, self.assertRaisesRegex(ControlledLaunchError, 'Scene reset v4'):
+                        execute(plan, 30)
+                    process.assert_not_called()
+
+    def test_scene_reset_v4_cannot_be_inherited_without_explicit_option(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, spec, _, _ = self.fixture(directory)
+            spec['jvmArgs'].append('-Doverhead.qa.sceneResetV4=true'); self.save(args, spec)
+            with self.assertRaisesRegex(ControlledLaunchError, 'explicit controller option'): prepare(args, workspace)
+
+    def test_scene_reset_v4_detail_keeps_probe_mode_and_explicit_reset_mode_separate(self):
+        from early_scene_reset import V4
+        from early_ocean_detail_probe import DETAIL_PROBE_MODE
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory); args.scene_reset_v4 = True; args.mode = 'detail-probe'
+            with patch('run_controlled_ocean_qa.verify_scene_reset_v4_harness', return_value={'mode': V4, 'expectedSceneResetVariant': 'satellite-pair-salted-rng-v1'}):
+                plan = prepare(args, workspace)
+            self.assertEqual(plan.audit['requestedSceneResetMode'], V4)
+            self.assertEqual(plan.audit['requestedSourceSceneWarmupMode'], DETAIL_PROBE_MODE)
+
     def test_logical_prefix_option_rejects_old_harness_before_profile_creation_or_native_launch(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace, _, args, _, _, _ = self.fixture(directory); args.logical_prefix_observation = True

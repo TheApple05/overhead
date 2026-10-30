@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "overhead-qa",
+  "version": "1.0.0",
+  "name": "Overhead natural satellite QA",
+  "environment": "client",
+  "mixins": ["overhead.satellite.qa.mixins.json"],
+  "entrypoints": {"fabric-client-gametest": ["dev.overhead.qa.SatelliteGameTest"]},
+  "depends": {"overhead": "*", "fabric-client-gametest-api-v1": "*"}
+}
