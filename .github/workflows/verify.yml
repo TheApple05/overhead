@@ -32,6 +32,6 @@ jobs:
       - name: Check bounded profiler summarizer
         run: java tools/SummarizeJfr.java --self-test
       - name: Build, test and package approved source
-        run: bash ./gradlew build gametestClasses benchmarkResetRegression satelliteQaRegression satelliteSurfaceQaRegression benchmarkLogicalFacesRegression benchmarkCameraRegression benchmarkReadinessRegression integratedPixelControlRegression renderWorkProfilerRegression oceanDetailProbeRegression shaderCompatibilityRegression shaderMaterialDiagnosticRegression shaderMaterialInactiveRegression ambientPackingGolden cloudPublicationRegression cloudMeshGolden compatControlJar sourceDistribution --no-daemon -PpublicationPython=python3
+        run: bash ./gradlew build gametestClasses benchmarkResetRegression satelliteQaRegression satelliteSurfaceQaRegression benchmarkLogicalFacesRegression benchmarkCameraRegression benchmarkReadinessRegression integratedPixelControlRegression renderWorkProfilerRegression oceanStageProbeRegression oceanDetailProbeRegression shaderCompatibilityRegression shaderMaterialDiagnosticRegression shaderMaterialInactiveRegression ambientPackingGolden cloudPublicationRegression cloudMeshGolden compatControlJar sourceDistribution --no-daemon -PpublicationPython=python3
       - name: Check source archive
         run: python3 tools/check_publish.py --archive build/distributions/*-project.zip

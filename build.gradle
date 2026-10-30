@@ -308,6 +308,19 @@ tasks.register('renderWorkProfilerRegression', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.register('oceanStageProbeRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify bounded wall/actual CPU/allocation accounting and optional exact P22 coarse callsites without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.OceanStageProbeRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    doFirst {
+        def target = providers.gradleProperty('oceanStageTargetJar').orNull
+        setArgs(target == null ? [] : [target])
+    }
+}
+
 tasks.register('benchmarkCameraRegression', JavaExec) {
     group = 'verification'
     description = 'Verify tick-eye observation latching, ownership and the exact compiled production camera callsites without graphics.'

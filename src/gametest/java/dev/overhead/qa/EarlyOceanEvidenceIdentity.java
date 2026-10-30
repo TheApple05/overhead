@@ -109,6 +109,11 @@ final class EarlyOceanEvidenceIdentity {
     }
 
     static Map<String, Object> harness(FabricLoader loader) throws Exception {
+        var requiredClasses = new ArrayList<>(CLASSES);
+        if (Boolean.getBoolean("overhead.qa.oceanStageProbe")) requiredClasses.addAll(List.of(
+                "dev/overhead/qa/OceanStageProbe", "dev/overhead/qa/OceanStageProbeAbi",
+                "dev/overhead/qa/mixin/OceanStageClientMixin", "dev/overhead/qa/mixin/OceanStageSwarmMixin",
+                "dev/overhead/qa/mixin/OceanStageCloudMixin"));
         var mod = loader.getModContainer("overhead-qa").orElseThrow();
         var classes = new TreeMap<String, String>();
         for (Path root : mod.getRootPaths()) {
@@ -117,7 +122,7 @@ final class EarlyOceanEvidenceIdentity {
             try (var files = Files.walk(packageRoot)) {
                 for (Path file : files.filter(Files::isRegularFile).toList()) {
                     String relative = portable(root.relativize(file));
-                    if (CLASSES.stream().anyMatch(name -> relative.equals(name + ".class")
+                    if (requiredClasses.stream().anyMatch(name -> relative.equals(name + ".class")
                             || relative.startsWith(name + "$") && relative.endsWith(".class"))) {
                         String hash = fileSha256(file), previous = classes.putIfAbsent(relative, hash);
                         if (previous != null && !previous.equals(hash)) throw new IllegalStateException("Conflicting early QA class resources");
@@ -125,13 +130,13 @@ final class EarlyOceanEvidenceIdentity {
                 }
             }
         }
-        for (String name : CLASSES) {
+        for (String name : requiredClasses) {
             if (!classes.containsKey(name + ".class")) throw new IllegalStateException("Missing early QA class resource: " + name);
         }
         Path sourceRoot = sourceRoot(loader.getGameDir());
         var sources = new TreeMap<String, String>();
         var required = new ArrayList<String>();
-        for (String name : CLASSES) required.add("java/" + name + ".java");
+        for (String name : requiredClasses) required.add("java/" + name + ".java");
         required.add("resources/overhead.qa.mixins.json"); required.add("resources/fabric.mod.json");
         for (String relative : required) {
             String text = normalizedSource(relative, Files.readString(sourceRoot.resolve(relative), StandardCharsets.UTF_8));

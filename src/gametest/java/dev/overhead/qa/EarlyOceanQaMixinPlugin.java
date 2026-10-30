@@ -11,6 +11,18 @@ public final class EarlyOceanQaMixinPlugin implements IMixinConfigPlugin {
     @Override public void onLoad(String mixinPackage) { CloudPublicationProfiler.validateRequestedMode(); }
     @Override public String getRefMapperConfig() { return null; }
     @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.startsWith("dev.overhead.qa.mixin.OceanStage")) {
+            if (!Boolean.getBoolean("overhead.qa.oceanStageProbe")) return false;
+            OceanStageProbe.validateRequestedMode();
+            String required = switch(mixinClassName) {
+                case "dev.overhead.qa.mixin.OceanStageClientMixin" -> "dev.overhead.OverheadClient";
+                case "dev.overhead.qa.mixin.OceanStageSwarmMixin" -> "dev.overhead.environment.BioluminescentSwarm";
+                case "dev.overhead.qa.mixin.OceanStageCloudMixin" -> "dev.overhead.cloud.CloudLayers";
+                default -> throw new IllegalStateException("Unknown optional ocean probe hook");
+            };
+            if (!targetClassName.equals(required)) throw new IllegalStateException("Unexpected optional ocean probe target");
+            return true;
+        }
         if (mixinClassName.equals("dev.overhead.qa.mixin.ShaderMaterialIsolationMixin")) {
             if (!ShaderMaterialDiagnosticEvidence.requested()) return false;
             ShaderMaterialDiagnosticEvidence.validateRequestedMode();

@@ -22,6 +22,10 @@ from early_cloud_publication import CLOUD_PUBLICATION_JAR_SHA256, validate_cloud
 from early_surface_material_probe import SURFACE_PROBE_JAR_SHA256, validate_surface_material_probe_report
 from early_logical_prefix import PROPERTY as LOGICAL_PREFIX_PROPERTY, verify_logical_prefix_harness, validate_logical_prefix_report
 from early_scene_reset import PROPERTY as SCENE_RESET_PROPERTY, V4 as SCENE_RESET_V4, verify_scene_reset_v4_harness, validate_scene_reset_report
+from early_ocean_stage_probe import (PROPERTY as OCEAN_STAGE_PROPERTY, POLICY as OCEAN_STAGE_POLICY,
+    selection as select_ocean_stage_probe, verify_harness as verify_ocean_stage_harness,
+    reference_receipt as ocean_stage_reference_receipt, source_audit as ocean_stage_source_audit,
+    validate_report as validate_ocean_stage_report)
 
 
 class ControlledLaunchError(ValueError):
@@ -255,6 +259,12 @@ def prepare(args, workspace: Path) -> LaunchPlan:
     surface_material_probe = getattr(args, 'surface_material_probe', False)
     logical_prefix_observation = getattr(args, 'logical_prefix_observation', False)
     scene_reset_v4 = getattr(args, 'scene_reset_v4', False)
+    ocean_stage_probe = getattr(args, 'ocean_stage_probe', False)
+    stage_reference = getattr(args, 'ocean_stage_reference_report', None)
+    stage_reference_sha = getattr(args, 'expected_ocean_stage_reference_sha256', None)
+    select_ocean_stage_probe(ocean_stage_probe, mode=args.mode, logical=logical_prefix_observation,
+        reset=scene_reset_v4, cloud=cloud_publication_stages, surface=surface_material_probe,
+        production=args.expected_jar_sha256, reference=stage_reference, reference_sha=stage_reference_sha)
     if type(scene_reset_v4) is not bool or scene_reset_v4 and args.mode not in ('timing', 'allocation', 'detail-probe'):
         raise ControlledLaunchError('Scene reset v4 requires explicit timing/allocation/detail-probe selection')
     if type(logical_prefix_observation) is not bool or logical_prefix_observation and (
@@ -293,6 +303,16 @@ def prepare(args, workspace: Path) -> LaunchPlan:
     verify_qa_resources(reference, entries)
     logical_prefix_harness = verify_logical_prefix_harness(reference, entries) if logical_prefix_observation else None
     scene_reset_harness = verify_scene_reset_v4_harness(reference, entries, jar) if scene_reset_v4 else None
+    stage_harness = verify_ocean_stage_harness(reference, entries, jar) if ocean_stage_probe else None
+    stage_source = None
+    if ocean_stage_probe:
+        read_input(stage_reference)  # Same bounded, no-link local input policy as every launch input.
+        stage_source_bytes = stage_reference.read_bytes()
+        if hashlib.sha256(stage_source_bytes).hexdigest() != stage_reference_sha:
+            raise ControlledLaunchError('The pinned prior P22 V6 allocation report differs')
+        stage_source = ocean_stage_reference_receipt(json.loads(stage_source_bytes), stage_reference_sha)
+        if scene_reset_harness.get('expectedSceneResetVariant') != 'legacy-eight-finals-v1':
+            raise ControlledLaunchError('The coarse P22 probe requires the known legacy-eight selected production shape')
     run = scoped(workspace / 'build/controlled-ocean' / args.profile, workspace / 'build')
     if run.exists():
         raise ControlledLaunchError('The profile already exists; use a new label to preserve previous evidence/worlds')
@@ -323,6 +343,8 @@ def prepare(args, workspace: Path) -> LaunchPlan:
         properties[LOGICAL_PREFIX_PROPERTY] = 'true'
     if scene_reset_v4:
         properties[SCENE_RESET_PROPERTY] = 'true'
+    if ocean_stage_probe:
+        properties[OCEAN_STAGE_PROPERTY] = 'true'
     jvm, seen, original_config = [], set(), None
     for value in spec['jvmArgs']:
         if not isinstance(value, str) or '\n' in value or '\r' in value:
@@ -347,6 +369,8 @@ def prepare(args, workspace: Path) -> LaunchPlan:
                 raise ControlledLaunchError('An inherited logical prefix property requires its explicit controller option')
             if name == SCENE_RESET_PROPERTY and not scene_reset_v4:
                 raise ControlledLaunchError('An inherited scene reset v4 property requires its explicit controller option')
+            if name == OCEAN_STAGE_PROPERTY and not ocean_stage_probe:
+                raise ControlledLaunchError('An inherited ocean stage property requires its explicit controller option')
             if not (name.startswith(('fabric.', 'overhead.')) or name in {'file.encoding', 'user.country', 'user.language', 'user.variant'}):
                 raise ControlledLaunchError('Unsupported JVM property for this development client contract')
             if name.startswith('fabric.') and name not in FABRIC_JVM_PROPERTIES:
@@ -371,6 +395,9 @@ def prepare(args, workspace: Path) -> LaunchPlan:
         (private / 'logical-prefix-reference.json').write_text(json.dumps({'reference': str(reference), 'entries': entries}, indent=2) + '\n', 'utf-8')
     if scene_reset_v4:
         (private / 'scene-reset-v4-reference.json').write_text(json.dumps({'reference': str(reference), 'entries': entries}, indent=2) + '\n', 'utf-8')
+    if ocean_stage_probe:
+        (private / 'ocean-stage-reference.json').write_text(json.dumps({'reference': str(reference), 'entries': entries}, indent=2) + '\n', 'utf-8')
+        (private / 'ocean-stage-prior-report.json').write_bytes(stage_source_bytes)
     (private / 'launch.cfg').write_text(config, 'utf-8', newline='\n')
     cp = os.pathsep.join(classpath).replace('\\', '\\\\').replace('"', '\\"')
     (private / 'classpath.args').write_text('-classpath\n"' + cp + '"\n', 'utf-8', newline='\n')
@@ -392,6 +419,11 @@ def prepare(args, workspace: Path) -> LaunchPlan:
         audit['requestedSceneResetV4'] = True
         audit['requestedSceneResetMode'] = SCENE_RESET_V4
         audit['sceneResetHarness'] = scene_reset_harness
+    if ocean_stage_probe:
+        audit['requestedOceanStageProbe'] = True
+        audit['requestedOceanStagePolicy'] = OCEAN_STAGE_POLICY
+        audit['oceanStageHarness'] = stage_harness
+        audit['oceanStagePriorReport'] = stage_source
     if args.mode in ('timing', 'allocation'):
         audit['requestedSourceSceneWarmupMode'] = SCENE_RESET_V4 if scene_reset_v4 else BENCHMARK_SCENE_MODE
         audit['requestedSimulationCameraPolicy'] = SIMULATION_CAMERA_POLICY
@@ -412,6 +444,26 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
     surface_material_probe = plan.audit.get('requestedSurfaceMaterialProbe', False)
     logical_prefix_observation = plan.audit.get('requestedLogicalPrefixObservation', False)
     scene_reset_v4 = plan.audit.get('requestedSceneResetV4', False)
+    ocean_stage_probe = plan.audit.get('requestedOceanStageProbe', False)
+    prior_stage = plan.audit.get('oceanStagePriorReport')
+    select_ocean_stage_probe(ocean_stage_probe, mode=plan.audit['mode'], logical=logical_prefix_observation,
+        reset=scene_reset_v4, cloud=cloud_publication_stages, surface=surface_material_probe,
+        production=plan.audit['productionJarSha256'], reference=True if prior_stage is not None else None,
+        reference_sha=prior_stage.get('reportSha256') if isinstance(prior_stage, dict) else None)
+    stage_properties = [v for v in plan.command if v.startswith('-D' + OCEAN_STAGE_PROPERTY + '=')]
+    if stage_properties != (['-D' + OCEAN_STAGE_PROPERTY + '=true'] if ocean_stage_probe else []):
+        raise ControlledLaunchError('Ocean stage launch property differs from explicit selection')
+    if ocean_stage_probe:
+        saved = json.loads(read_input(plan.private / 'ocean-stage-reference.json'))
+        if (set(saved) != {'reference', 'entries'} or plan.audit.get('requestedOceanStagePolicy') != OCEAN_STAGE_POLICY
+                or verify_ocean_stage_harness(Path(saved['reference']), saved['entries'], plan.jar) != plan.audit.get('oceanStageHarness')):
+            raise ControlledLaunchError('Ocean stage helper/target/source identity changed after preparation')
+        stage_prior_text = read_input(plan.private / 'ocean-stage-prior-report.json')
+        if digest(plan.private / 'ocean-stage-prior-report.json') != prior_stage['reportSha256']:
+            raise ControlledLaunchError('The copied prior P22 source report changed after preparation')
+        stage_prior_report = json.loads(stage_prior_text)
+        if ocean_stage_reference_receipt(stage_prior_report, prior_stage['reportSha256']) != prior_stage:
+            raise ControlledLaunchError('The recorded prior source protocol differs')
     reset_properties = [v for v in plan.command if v.startswith('-D' + SCENE_RESET_PROPERTY + '=')]
     if type(scene_reset_v4) is not bool or reset_properties != (['-D' + SCENE_RESET_PROPERTY + '=true'] if scene_reset_v4 else []) or (
             scene_reset_v4 and (plan.audit['mode'] not in ('timing', 'allocation', 'detail-probe')
@@ -470,7 +522,7 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
         descendants_reaped = owner.close()
     report_path = plan.output / 'early-ocean-report.json'
     try:
-        report_limit = MAX_TIMING_REPORT_BYTES if plan.audit['mode'] in ('timing', 'detail-probe') else MAX_INPUT_BYTES
+        report_limit = MAX_TIMING_REPORT_BYTES if plan.audit['mode'] in ('timing', 'detail-probe') or ocean_stage_probe else MAX_INPUT_BYTES
         qa_report = json.loads(read_input(report_path, max_bytes=report_limit)) if report_path.is_file() else {}
         if not isinstance(qa_report, dict):
             raise ControlledLaunchError('The final QA report must be an object')
@@ -493,6 +545,13 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
         validate_logical_prefix_report(qa_report, requested=logical_prefix_observation, mode=plan.audit['mode'])
         validate_scene_reset_report(qa_report, requested=scene_reset_v4, mode=plan.audit['mode'],
             expected_variant=plan.audit.get('sceneResetHarness', {}).get('expectedSceneResetVariant'))
+        validate_ocean_stage_report(qa_report, requested=ocean_stage_probe, mode=plan.audit['mode'],
+            production=plan.audit['productionJarSha256'], harness=plan.audit.get('oceanStageHarness'))
+        if ocean_stage_probe:
+            source_audit = ocean_stage_source_audit(stage_prior_report, qa_report)
+            source_audit['beforeReportSha256'] = prior_stage['reportSha256']
+            source_audit['afterReportSha256'] = digest(report_path)
+            (plan.private / 'ocean-stage-source-audit.json').write_text(json.dumps(source_audit, indent=2) + '\n', 'utf-8')
         if plan.audit['mode'] == 'pixels' and qa_status == SAFE_REPORTS['pixels']:
             from early_ocean_pixels import validate_pixel_report
             validate_pixel_report(qa_report, plan.output)
@@ -524,6 +583,10 @@ def main() -> int:
                         help='Use the new shared exact logical-prefix observer for controlled timing/allocation; old QA is rejected before launch')
     parser.add_argument('--scene-reset-v4', action='store_true',
                         help='Explicit current satellite-aware reset for timing/allocation/detail; preflight rejects old or unknown helper/production shapes')
+    parser.add_argument('--ocean-stage-probe', action='store_true',
+                        help='Exact P22 allocation-only coarse wall/actual-thread-CPU/allocation probe; requires logical-prefix/v4 and pinned prior V6 allocation report')
+    parser.add_argument('--ocean-stage-reference-report', type=Path)
+    parser.add_argument('--expected-ocean-stage-reference-sha256')
     parser.add_argument('--timeout', type=int, default=360)
     parser.add_argument('--dry-run', action='store_true', help='Prepare private launch files without starting Java')
     args = parser.parse_args()

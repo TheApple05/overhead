@@ -536,12 +536,15 @@ public final class LivingOceanVisualFixture {
                 BenchmarkObservationCamera.clear();
                 OceanDetailProbe.clear();
                 SurfaceMaterialProbe.clear();
-                NativeFrameProfiler.close(); SimulationStageProfiler.stop(); OverheadClient.config().save(oldSettings, oldExpanded);
+                NativeFrameProfiler.close(); SimulationStageProfiler.stop();
+                if (Boolean.getBoolean("overhead.qa.oceanStageProbe")) OceanStageProbe.stop();
+                OverheadClient.config().save(oldSettings, oldExpanded);
                 client.options.enableVsync().set(oldVsync); client.options.framerateLimit().set(oldLimit);
                 if (client.gui.hud.isHidden() != oldHud) client.gui.hud.toggle();
             }); } finally {
                 report.put("finishedUtc", Instant.now().toString());
-                Files.writeString(output.resolve("early-ocean-report.json"), JSON.create().toJson(report));
+                Files.writeString(output.resolve("early-ocean-report.json"),
+                        Boolean.getBoolean("overhead.qa.oceanStageProbe") ? OceanStageProbe.json(report) : JSON.create().toJson(report));
                 writeEarlyProgress(output, report, "finished", "finished");
             }
         }
@@ -713,6 +716,7 @@ public final class LivingOceanVisualFixture {
     private static void allocationRoute(ClientGameTestContext context, TestSingleplayerContext world, Path output,
                                         Map<String, Object> report, AtomicReference<Driver> driverRef,
                                         SwarmBridge integrated, Route route, boolean uncapped) throws Exception {
+        boolean stageProbe = Boolean.getBoolean("overhead.qa.oceanStageProbe");
         context.runOnClient(client -> {
             client.options.enableVsync().set(false); client.options.framerateLimit().set(uncapped ? 260 : 120);
         });
@@ -725,6 +729,7 @@ public final class LivingOceanVisualFixture {
         if (Boolean.getBoolean(BenchmarkLogicalFaces.PROPERTY))
             context.runOnClient(client -> driver.enableLogicalPrefixObservation());
         context.runOnClient(client -> SimulationStageProfiler.prepare());
+        if (stageProbe) context.runOnClient(client -> OceanStageProbe.prepare());
         Path destination = output.resolve("allocation-underwater.jfr");
         try (Recording recording = new Recording()) {
             recording.setName("Overhead separate allocation and CPU diagnostic");
@@ -733,8 +738,9 @@ public final class LivingOceanVisualFixture {
             recording.enable("jdk.ExecutionSample").withStackTrace().withPeriod(Duration.ofMillis(10));
             recording.start();
             context.runOnClient(client -> {
-                driver.armBenchmark(SimulationStageProfiler::start, () -> {
+                driver.armBenchmark(() -> { SimulationStageProfiler.start(); if (stageProbe) OceanStageProbe.start(); }, () -> {
                     SimulationStageProfiler.stop();
+                    if (stageProbe) OceanStageProbe.stop();
                     recording.stop(); // After the exact last stage tick, before Driver publishes finished.
                 });
                 driverRef.set(driver);
@@ -744,6 +750,7 @@ public final class LivingOceanVisualFixture {
             context.waitFor(client -> driver.finished || driver.failure != null, 2_400); driver.failureCheck();
             context.runOnClient(client -> {
                 driver.measuring = false; driver.moving = false; SimulationStageProfiler.stop();
+                if (stageProbe) OceanStageProbe.stop();
             });
             require(recording.getState() == jdk.jfr.RecordingState.STOPPED, "Diagnostic recording did not stop at the live route boundary");
             recording.dump(destination);
@@ -752,6 +759,7 @@ public final class LivingOceanVisualFixture {
         var traversal = driver.report("allocation-only-underwater"); traversal.remove("simulationCpu");
         report.put("allocationRoute", traversal);
         report.put("simulationStages", context.computeOnClient(client -> SimulationStageProfiler.result()));
+        if (stageProbe) report.put("oceanStageProbe", context.computeOnClient(client -> OceanStageProbe.report()));
         if (CloudPublicationProfiler.requested())
             report.put("cloudPublicationStages", context.computeOnClient(client -> CloudPublicationProfiler.result()));
         report.put("diagnosticRecording", Map.of("file", destination.toString(),
