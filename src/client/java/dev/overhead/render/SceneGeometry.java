@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Original articulated meshes and bounded, sorted atmospheric geometry. */
 record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucent, SceneGeometry.Packed surface) {
@@ -21,6 +22,8 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     private static final int MAX_QUADS = MAX_TRANSLUCENT_VERTICES / 6;
     private static final byte FULLBRIGHT_LIGHT = (byte) 0xff;
     private static final byte SKY_ONLY_LIGHT = (byte) 0xf0;
+    private static final AtomicLong QUEUE_EPOCH = new AtomicLong();
+    private static final ThreadLocal<QueueScratch> QUEUES = new ThreadLocal<>();
     // Shared local-space low-poly body: forward is +X, wings extend along Z.
     private static final double[][] BODY = {{.65,0,0},{-.5,0,0},{-.1,.13,0},{-.1,-.1,0},
             {-.05,0,.13},{-.05,0,-.13}};
@@ -70,63 +73,70 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         Context context = new Context(camera, cameraState.cullFrustum,
                 Math.max(64, cameraState.depthFar * .96), Math.clamp(partialTicks, 0, 1),
                 Math.max(.22f, 1 - starBrightness * 1.3f), rangePolicy);
-        Builder opaque = new Builder(MAX_SOLID_VERTICES);
-        ArrayList<Quad> transparent = new ArrayList<>();
-        ArrayList<Quad> surfaces = new ArrayList<>();
-        AmbientQueue ambientTransparent = new AmbientQueue();
-        AmbientQueue ambientSurfaces = new AmbientQueue();
-        for (var bird : scene.birds()) bird(opaque, bird, context);
-        for (var aircraft : scene.aircraft()) aircraft(opaque, aircraft, context);
-        for (var trail : scene.trails()) trail(transparent, trail, context);
-        for (var meteor : scene.meteors()) meteor(transparent, meteor, context);
-        for (var rainbow : scene.rainbows()) rainbow(transparent, rainbow, context);
-        for (var aurora : scene.auroras()) aurora(transparent, aurora, context);
-        satellites(transparent, scene.satellites(), context);
-        int ambientLimit = grouped == null ? Math.min(ambient.size(), 8_192) : grouped.size();
-        AmbientFaceList.Cursor compactCursor=grouped==null && ambient instanceof AmbientFaceList ? AmbientFaceList.cursor(ambient):null;
-        for (int i = 0; i < ambientLimit
-                && transparent.size() + surfaces.size() + ambientTransparent.size + ambientSurfaces.size < MAX_QUADS; i++) {
-            if (grouped != null) {
-                int next = grouped.skipAnimal(i, MAX_QUADS - transparent.size() - surfaces.size()
-                        - ambientTransparent.size - ambientSurfaces.size);
-                if (next > i) { i = next - 1; continue; }
+        QueueScratch queues = acquireQueues();
+        boolean completed = false;
+        try {
+            Builder opaque = new Builder(MAX_SOLID_VERTICES);
+            ArrayList<Quad> transparent = new ArrayList<>();
+            ArrayList<Quad> surfaces = new ArrayList<>();
+            AmbientQueue ambientTransparent = queues.transparent;
+            AmbientQueue ambientSurfaces = queues.surfaces;
+            for (var bird : scene.birds()) bird(opaque, bird, context);
+            for (var aircraft : scene.aircraft()) aircraft(opaque, aircraft, context);
+            for (var trail : scene.trails()) trail(transparent, trail, context);
+            for (var meteor : scene.meteors()) meteor(transparent, meteor, context);
+            for (var rainbow : scene.rainbows()) rainbow(transparent, rainbow, context);
+            for (var aurora : scene.auroras()) aurora(transparent, aurora, context);
+            satellites(transparent, scene.satellites(), context);
+            int ambientLimit = grouped == null ? Math.min(ambient.size(), 8_192) : grouped.size();
+            AmbientFaceList.Cursor compactCursor=grouped==null && ambient instanceof AmbientFaceList ? AmbientFaceList.cursor(ambient):null;
+            for (int i = 0; i < ambientLimit
+                    && transparent.size() + surfaces.size() + ambientTransparent.size + ambientSurfaces.size < MAX_QUADS; i++) {
+                if (grouped != null) {
+                    int next = grouped.skipAnimal(i, MAX_QUADS - transparent.size() - surfaces.size()
+                            - ambientTransparent.size - ambientSurfaces.size);
+                    if (next > i) { i = next - 1; continue; }
+                }
+                AmbientQuad q;
+                PlanktonColumn column=null;int sprite=-1;
+                if(grouped!=null) {
+                    if(!grouped.select(i))continue;
+                    column=grouped.selectedColumn();sprite=grouped.selectedSprite();q=grouped.selectedFace();
+                } else if(compactCursor!=null) {
+                    compactCursor.select(i);column=compactCursor.column();sprite=compactCursor.sprite();q=compactCursor.quad();
+                } else q=ambient.get(i);
+                if(column!=null) {
+                    if(!rangePolicy.allowsQuad(column,sprite,camera))continue;
+                    if(grouped!=null)grouped.deliveringCompact();
+                    byte shaderRole=retainShaderRoles ? ShaderMaterialRoles.code(grouped.roleAt(i)):0;
+                    ambientTransparent.add(column,sprite,transparent.size(),context,shaderRole);
+                    continue;
+                }
+                if (q == null || !rangePolicy.allowsQuad(q, camera)) continue;
+                if (grouped != null) grouped.delivering(q);
+                byte shaderRole=retainShaderRoles ? ShaderMaterialRoles.code(grouped.roleAt(i)) : 0;
+                if (q.afterTerrain()) ambientSurfaces.add(q, surfaces.size(), context,shaderRole);
+                else ambientTransparent.add(q, transparent.size(), context,shaderRole);
             }
-            AmbientQuad q;
-            PlanktonColumn column=null;int sprite=-1;
-            if(grouped!=null) {
-                if(!grouped.select(i))continue;
-                column=grouped.selectedColumn();sprite=grouped.selectedSprite();q=grouped.selectedFace();
-            } else if(compactCursor!=null) {
-                compactCursor.select(i);column=compactCursor.column();sprite=compactCursor.sprite();q=compactCursor.quad();
-            } else q=ambient.get(i);
-            if(column!=null) {
-                if(!rangePolicy.allowsQuad(column,sprite,camera))continue;
-                if(grouped!=null)grouped.deliveringCompact();
-                byte shaderRole=retainShaderRoles ? ShaderMaterialRoles.code(grouped.roleAt(i)):0;
-                ambientTransparent.add(column,sprite,transparent.size(),context,shaderRole);
-                continue;
-            }
-            if (q == null || !rangePolicy.allowsQuad(q, camera)) continue;
-            if (grouped != null) grouped.delivering(q);
-            byte shaderRole=retainShaderRoles ? ShaderMaterialRoles.code(grouped.roleAt(i)) : 0;
-            if (q.afterTerrain()) ambientSurfaces.add(q, surfaces.size(), context,shaderRole);
-            else ambientTransparent.add(q, transparent.size(), context,shaderRole);
+            // Whole segments are sorted, not entire trails; crossed trails remain consistently ordered.
+            transparent.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
+            surfaces.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
+            ambientTransparent.sort(); ambientSurfaces.sort();
+            // Accepted faces already determine the exact vertex count. Their arrays belong to this
+            // extraction and can be handed off without growing or copying submitted storage.
+            int translucentQuads = transparent.size() + ambientTransparent.size;
+            Builder translucent = new Builder(MAX_TRANSLUCENT_VERTICES, translucentQuads * 6);
+            pack(transparent, ambientTransparent, translucent, context);
+            Builder surface = new Builder(MAX_TRANSLUCENT_VERTICES - translucentQuads * 6,
+                    (surfaces.size() + ambientSurfaces.size) * 6);
+            pack(surfaces, ambientSurfaces, surface, context);
+            SceneGeometry geometry = new SceneGeometry(opaque.finish(), translucent.finish(), surface.finish());
+            if (ambient instanceof AmbientSceneSnapshot.FaceView view) view.counters = grouped.trace.finish();
+            completed = true;
+            return geometry;
+        } finally {
+            queues.release(completed);
         }
-        // Whole segments are sorted, not entire trails; crossed trails remain consistently ordered.
-        transparent.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
-        surfaces.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
-        ambientTransparent.sort(); ambientSurfaces.sort();
-        // Accepted faces already determine the exact vertex count. Their arrays belong to this
-        // extraction and can be handed off without growing or copying submitted storage.
-        int translucentQuads = transparent.size() + ambientTransparent.size;
-        Builder translucent = new Builder(MAX_TRANSLUCENT_VERTICES, translucentQuads * 6);
-        pack(transparent, ambientTransparent, translucent, context);
-        Builder surface = new Builder(MAX_TRANSLUCENT_VERTICES - translucentQuads * 6,
-                (surfaces.size() + ambientSurfaces.size) * 6);
-        pack(surfaces, ambientSurfaces, surface, context);
-        SceneGeometry geometry = new SceneGeometry(opaque.finish(), translucent.finish(), surface.finish());
-        if (ambient instanceof AmbientSceneSnapshot.FaceView view) view.counters = grouped.trace.finish();
-        return geometry;
     }
 
     /** Generated faces precede ambient faces in the original stable global sort. */
@@ -555,14 +565,83 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     private record Quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int ca, int cb, int cc, int cd,
                         double distanceSquared, AmbientQuad.Material material, int frame, AmbientQuad.UvRect uvRect) { }
 
-    /** Extraction-local references and primitive keys; none of this storage reaches submitted state. */
+    private static QueueScratch acquireQueues() {
+        QueueScratch cached = QUEUES.get();
+        if (cached == null) {
+            cached = new QueueScratch(true);
+            QUEUES.set(cached);
+        }
+        // A source-list/frustum callback may recursively extract on this same thread.
+        // Nested storage is scoped to that call and never grows the retained pool.
+        QueueScratch selected = cached.leased ? new QueueScratch(false) : cached;
+        selected.acquire(); return selected;
+    }
+
+    /** Invalidate capacity reuse without ever clearing another extraction's active inputs. */
+    static void invalidateExtractionScratch() {
+        long epoch = QUEUE_EPOCH.incrementAndGet();
+        QueueScratch cached = QUEUES.get(); // Lifecycle-only threads create no queue storage.
+        if (cached != null) cached.invalidate(epoch);
+    }
+
+    /** One retained pair per extraction thread. Idle storage has only null references and primitive values. */
+    private static final class QueueScratch {
+        final AmbientQueue transparent = new AmbientQueue(), surfaces = new AmbientQueue();
+        final long owner = Thread.currentThread().threadId();
+        final boolean cached;
+        long epoch = QUEUE_EPOCH.get();
+        boolean leased, discardOnReturn;
+        QueueScratch(boolean cached) { this.cached = cached; }
+        private void owner() {
+            if (Thread.currentThread().threadId() != owner) throw new IllegalStateException("Extraction scratch moved between threads");
+        }
+        void acquire() {
+            owner();
+            if (leased) throw new IllegalStateException("Extraction scratch is already leased");
+            long current = QUEUE_EPOCH.get();
+            if (epoch != current) discard(current);
+            leased = true;
+        }
+        void invalidate(long current) {
+            owner();
+            if (leased) discardOnReturn = true;
+            else discard(current);
+        }
+        void release(boolean completed) {
+            owner();
+            if (!leased) throw new IllegalStateException("Extraction scratch is not leased");
+            transparent.clearUsed(); surfaces.clearUsed(); leased = false;
+            long current = QUEUE_EPOCH.get();
+            // Failed growth/sort/packing may have only partially updated queue capacity.
+            // Keep no such storage for the next extraction, including an exceptional exit.
+            if (!completed || !cached || discardOnReturn || epoch != current) discard(current);
+        }
+        private void discard(long current) {
+            transparent.discard(); surfaces.discard(); epoch = current; discardOnReturn = false;
+        }
+    }
+
+    /** Leased extraction-local references and primitive keys; none of this storage reaches submitted state. */
     private static final class AmbientQueue {
         Object[] faces;
         byte[] compactFaces;
         double[] distances;
         int[] order;
         byte[] shaderRoles;
+        private int[] sortIndices, sortScratch;
         int size;
+
+        // The historical no-argument constructor deliberately remains a cold, standalone queue.
+        private AmbientQueue() { }
+
+        private void clearUsed() {
+            if (faces != null) Arrays.fill(faces, 0, Math.min(size, faces.length), null);
+            size = 0; order = null;
+        }
+        private void discard() {
+            clearUsed(); faces = null; distances = null; compactFaces = null; shaderRoles = null;
+            sortIndices = null; sortScratch = null;
+        }
 
         void add(AmbientQuad q, int generatedSize, Context context) {
             add(q,generatedSize,context,(byte)0);
@@ -641,8 +720,13 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
 
         /** Stable descending Double.compare order, including equal keys, NaNs and signed zero. */
         void sort() {
-            if (size < 2) return;
-            int[] sorted = new int[size], scratch = new int[size];
+            if (size < 2) { order = null; return; }
+            if (sortIndices == null || sortScratch == null || sortIndices.length < size || sortScratch.length < size) {
+                int capacity = Math.min(MAX_QUADS, Math.max(size, sortIndices == null ? 16 : sortIndices.length * 2));
+                int[] nextIndices = new int[capacity], nextScratch = new int[capacity];
+                sortIndices = nextIndices; sortScratch = nextScratch;
+            }
+            int[] sorted = sortIndices, scratch = sortScratch;
             for (int i = 0; i < size; i++) sorted[i] = i;
             for (int width = 1; width < size; width *= 2) {
                 for (int start = 0; start < size; start += width * 2) {

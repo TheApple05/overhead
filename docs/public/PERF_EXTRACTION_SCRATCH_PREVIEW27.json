@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "status": "single_matched_diagnostic_pair_not_release_acceptance",
+  "version": "0.3.0-preview.27-perf+mc26.3",
+  "baselineVersion": "0.3.0-preview.24-sky+mc26.3",
+  "baselineJarSha256": "b2852861958af454a099d55b723bff947cfbeeb87d71c9943bd98dd20a099924",
+  "candidateJarSha256": "aaf8f48f8998abe4f5ce7e82a2640787d2caafe221b9b95c91e86ef96ad6972f",
+  "candidateBytes": 748478,
+  "sourceBaseCommit": "f7313f2991c70a3d136d800ae5baf267bae15639",
+  "change": "Thread-owned ambient queue and sort scratch leases only; fresh submitted arrays, unchanged geometry/settings/population/validation/sort arithmetic.",
+  "cpuCorrectness": {
+    "tests": 371,
+    "newScratchTests": 9,
+    "failures": 0,
+    "skips": 0,
+    "portablePrograms": 13,
+    "packedGoldenFixtures": 45,
+    "cloudGoldenFixtures": 108,
+    "actualFrozenP24P27ExtractionFixtures": 125,
+    "actualEmitters": 4,
+    "selectedClassOriginsPerArtifact": 58,
+    "retainedOutputAndRoleMetadataChecked": true,
+    "cpuProofSha256": "91a6dfca94d5f3035744ab350df01ab61c7b36a24f7ef8eb819ea30b2aa9e863",
+    "actualP24P27OracleProofSha256": "40f1ba24d5430091b8e6976a91515775170cb92e2344e018a4baad284fcda266"
+  },
+  "nativeProtocol": {
+    "processesPerArtifact": 1,
+    "order": [
+      "P24",
+      "P27"
+    ],
+    "backend": "ordinary OpenGL",
+    "shaderOrLodProvider": "none",
+    "seed": 683015,
+    "routeBlocks": 512,
+    "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+    "preset": "Balanced defaults",
+    "framebuffer": [
+      1920,
+      1080
+    ],
+    "vsync": false,
+    "uncappedRequested": true,
+    "video": false,
+    "jfr": false,
+    "phasesPerProcess": 4,
+    "liveWarmupTicksPerPhase": 140,
+    "routeTicksPerPhase": 640,
+    "resetMode": "constructor-seeded-in-place-loaded-real-ticks-eye-camera-v4-satellite-aware",
+    "resetVariant": "satellite-pair-salted-rng-v1",
+    "sceneFinalFields": 10,
+    "sharedScopedQaSourceResourceFiles": 45,
+    "sharedScopedQaClassFiles": 103,
+    "equalAggregateRows": 640,
+    "excludedDiagnosticRawRenderCameraDriftRows": 639,
+    "allOtherAggregateFieldsEqual": true,
+    "warmupAndRouteCompatibilityExpansion": 0,
+    "nativePerFaceRoleOrGeometryStreamRecorded": false,
+    "effectsOnMeasuredWorldFrames": {
+      "surface": [
+        4381,
+        4385
+      ],
+      "underwater": [
+        4385,
+        4380
+      ]
+    }
+  },
+  "surfaceBeforeAfter": {
+    "innerGeometryMeanAllocatedBytes": [
+      131870.65601460854,
+      101819.26567844926
+    ],
+    "innerGeometryAllocationChangePercent": -22.78853479945547,
+    "ownedJavaMeanAllocatedBytes": [
+      132966.7381876284,
+      102915.94070695553
+    ],
+    "ownedJavaAllocationChangePercent": -22.600236638330106,
+    "ownedJavaMeanSpanMs": [
+      0.14679993152248344,
+      0.1499636944127708
+    ],
+    "ownedJavaP95SpanMs": [
+      0.1809,
+      0.1863
+    ],
+    "fullSimulationP95Ms": [
+      1.6013,
+      1.5884
+    ]
+  },
+  "underwaterBeforeAfter": {
+    "innerGeometryMeanAllocatedBytes": [
+      118457.88460661346,
+      92214.49315068492
+    ],
+    "innerGeometryAllocationChangePercent": -22.154195597093565,
+    "ownedJavaMeanAllocatedBytes": [
+      119553.88460661346,
+      93310.49315068492
+    ],
+    "ownedJavaAllocationChangePercent": -21.951098905971314,
+    "ownedJavaMeanSpanMs": [
+      0.134538244013683,
+      0.133407899543379
+    ],
+    "ownedJavaP95SpanMs": [
+      0.1709,
+      0.1673
+    ],
+    "fullSimulationP95Ms": [
+      1.4676,
+      1.4572
+    ]
+  },
+  "lifecycle": {
+    "exitCodes": [
+      0,
+      0
+    ],
+    "forcedTermination": [
+      false,
+      false
+    ],
+    "elapsedSeconds": [
+      191.922,
+      191.828
+    ]
+  },
+  "gpuEstimateValidity": {
+    "surface": [
+      false,
+      false
+    ],
+    "underwater": [
+      false,
+      true
+    ],
+    "reason": "Negative on-minus-off differences invalidate both surface estimates and baseline underwater; remaining nonnegative candidate estimate is diagnostic only.",
+    "additionalGpuBudgetAccepted": false
+  },
+  "preservedPreparationAndAnalysisEvents": {
+    "firstReferenceRejectedBeforeJava": "DLI logging XML was outside new reference; new reference uses byte-identical local XML.",
+    "postRunAnalysisBytecodeCacheFiles": 3,
+    "createdAfterBothNativeRuns": true,
+    "originalPinnedInputsAndRawReportsUnchanged": true,
+    "futureSeriesNeedsNewCleanControllerNamespace": true
+  },
+  "evidenceDigestStatus": "Recorded; one matched diagnostic pair only, no release acceptance.",
+  "acceptance": {
+    "fiveInterleavedRunsCompleted": false,
+    "cpuReduction25PercentReached": false,
+    "allocationReduction50PercentReached": false,
+    "simulationP95AtMost1MsReached": false,
+    "performanceAcceptance": false,
+    "visualAcceptance": false,
+    "shaderOrLodCompatibilityAcceptance": false,
+    "release030": false
+  },
+  "nativeEvidenceDigests": {
+    "rawNativeReportSha256": {
+      "p24": "29150a271bd6e1dcd7b544f61d06cb912fed358a9b3e6cbc7bcbc96e3015ca1f",
+      "p27": "3983ceb46ff84fa1be95155bd24276855faf4ca934ddc6d5608bff318c85af3d"
+    },
+    "frozenComparatorProofSha256": "2773e0f9e5884a8452490ea098625ae401e716a47b0f655c5276473fdde5f294",
+    "authorReviewProofSha256": "c92dce75bd2b98415dcf4acb24be43ab455a4e81463b616c694405a81d4ad350"
+  }
+}
