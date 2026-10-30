@@ -623,6 +623,39 @@ class OceanComparisonTests(unittest.TestCase):
         self.assertEqual('legacy_extraction_only_diagnostic', result['ownedRenderWorkInstrumentation']['status'])
         self.assertIn('not established', result['finalFiveInterleavedReleaseGate'])
 
+    def test_negative_gpu_control_subtraction_cannot_pass_even_when_other_artifact_is_positive(self):
+        for invalid_label in ('before', 'after'):
+            with self.subTest(invalid_label=invalid_label):
+                before, after = report(), report(True)
+                selected = before if invalid_label == 'before' else after
+                for phase in selected['timingPasses']:
+                    if phase['view'] == 'underwater':
+                        phase['nativeWorldTiming']['gpuWorldRender']['meanMs'] = .2 if phase['effectsEnabled'] else 1.
+                result = module.compare(before, after)
+                view = result['views']['underwater']
+                estimate = view['incrementalEstimates'][invalid_label]
+                self.assertAlmostEqual(estimate['gpuMeanDifferenceMs'], -.8)
+                self.assertFalse(estimate['gpuMeanEstimateUsable'])
+                self.assertEqual(estimate['gpuMeanEstimateReason'], 'negative_on_minus_off_gpu_mean_difference')
+                other = view['incrementalEstimates']['after' if invalid_label == 'before' else 'before']
+                self.assertTrue(other['gpuMeanEstimateUsable'])
+                self.assertFalse(view['earlyBudgetObservations']['incrementalGpuMeanAtMostHalfMs'])
+                self.assertFalse(view['earlyBudgetObservations']['incrementalGpuMeanEstimatesUsable'])
+                self.assertEqual(view['earlyBudgetObservations']['incrementalGpuMeanUnusableReasons'],
+                                 {invalid_label: 'negative_on_minus_off_gpu_mean_difference'})
+                self.assertTrue(result['views']['surface']['earlyBudgetObservations']['incrementalGpuMeanAtMostHalfMs'])
+                self.assertEqual(result['status'], 'early_comparison_requires_visual_review_and_final_interleaved_benchmarks')
+
+    def test_invalid_gpu_duration_cannot_create_a_positive_budget_pass(self):
+        before, after = report(), report(True)
+        for phase in before['timingPasses']:
+            if phase['view'] == 'underwater':
+                phase['nativeWorldTiming']['gpuWorldRender']['meanMs'] = .2 if phase['effectsEnabled'] else -.1
+        result = module.compare(before, after)['views']['underwater']
+        self.assertAlmostEqual(result['incrementalEstimates']['before']['gpuMeanDifferenceMs'], .3)
+        self.assertEqual(result['incrementalEstimates']['before']['gpuMeanEstimateReason'], 'invalid_gpu_mean_input')
+        self.assertFalse(result['earlyBudgetObservations']['incrementalGpuMeanAtMostHalfMs'])
+
     def test_timing_only_windows_do_not_claim_coverage_or_video(self):
         baseline, candidate = report(), report(True)
         for value in (baseline, candidate):

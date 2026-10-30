@@ -317,6 +317,7 @@ public final class LivingOceanVisualFixture {
         boolean timingOnly = Boolean.getBoolean("overhead.qa.earlyOceanTimingOnly");
         boolean pixelControls = Boolean.getBoolean("overhead.qa.earlyOceanPixelControls");
         boolean detailProbe = OceanDetailProbe.requested();
+        boolean logicalPrefixObservation = Boolean.getBoolean(BenchmarkLogicalFaces.PROPERTY);
         CloudPublicationProfiler.validateRequestedMode();
         SurfaceMaterialProbe.validateRequestedMode();
         require((footageOnly ? 1 : 0) + (allocationOnly ? 1 : 0) + (timingOnly ? 1 : 0) <= 1,
@@ -324,6 +325,8 @@ public final class LivingOceanVisualFixture {
         require(!pixelControls || footageOnly && !timingOnly && !allocationOnly, "Integrated pixels require the separate footage-only mode");
         require(!detailProbe || timingOnly && !allocationOnly && !footageOnly && !pixelControls && repeats == 1,
                 "Detail probe requires its separate four-phase diagnostic mode");
+        require(!logicalPrefixObservation || (allocationOnly || timingOnly) && !detailProbe && !footageOnly && !pixelControls,
+                "Logical prefix observation requires its explicit controlled timing/allocation mode");
         boolean oldHud = context.computeOnClient(client -> client.gui.hud.isHidden());
         boolean oldVsync = context.computeOnClient(client -> client.options.enableVsync().get());
         int oldLimit = context.computeOnClient(client -> client.options.framerateLimit().get());
@@ -340,6 +343,8 @@ public final class LivingOceanVisualFixture {
         report.put("repeatsPerView", repeats); report.put("uncappedRequested", uncapped);
         report.put("footageOnly", footageOnly); report.put("allocationOnly", allocationOnly);
         report.put("timingOnly", timingOnly);
+        if (logicalPrefixObservation)
+            report.put("logicalPrefixObservationPolicy", BenchmarkLogicalFaces.POLICY);
         if (timingOnly || allocationOnly) {
             report.put("sourceSceneWarmupMode", detailProbe ? OceanDetailProbe.MODE : BenchmarkSceneReset.MODE);
             report.put("simulationCameraPolicy", BenchmarkObservationCamera.POLICY);
@@ -411,6 +416,7 @@ public final class LivingOceanVisualFixture {
                     context.runOnClient(client -> {
                         if (detailProbe) driver.armDetailProbe(name);
                         else {
+                            if (logicalPrefixObservation) driver.enableLogicalPrefixObservation();
                             NativeFrameProfiler.prepare(100_000);
                             driver.armBenchmark(NativeFrameProfiler::startPrepared, NativeFrameProfiler::stopCollection);
                         }
@@ -715,6 +721,8 @@ public final class LivingOceanVisualFixture {
         Driver driver = new Driver(integrated, route, true);
         driver.integrated = true; driver.collectProjected = false;
         driver.readinessTicket = BenchmarkLoadedReadiness.await(context, world, route.at(0, true));
+        if (Boolean.getBoolean(BenchmarkLogicalFaces.PROPERTY))
+            context.runOnClient(client -> driver.enableLogicalPrefixObservation());
         context.runOnClient(client -> SimulationStageProfiler.prepare());
         Path destination = output.resolve("allocation-underwater.jfr");
         try (Recording recording = new Recording()) {
@@ -880,7 +888,13 @@ public final class LivingOceanVisualFixture {
         boolean detailProbe;
         String detailProbePhase;
         Map<String, Object> detailProbeTrace;
+        BenchmarkLogicalFaces.Session logicalFaces;
         Driver(SwarmBridge bridge, Route route, boolean underwater) { this.bridge = bridge; this.route = route; this.underwater = underwater; }
+        void enableLogicalPrefixObservation() {
+            require(integrated && !collectProjected && !moving && !measuring && benchmarkBoundary == null && logicalFaces == null,
+                    "Logical prefix observation must be prepared before the controlled benchmark");
+            logicalFaces = BenchmarkLogicalFaces.prepare();
+        }
         void armBenchmark(Runnable start, Runnable stop) {
             require(benchmarkBoundary == null && readinessTicket != null && !moving && !measuring && recorder == null && integrated && !collectProjected,
                     "Controlled benchmark arm is not a fresh timing/allocation driver");
@@ -900,6 +914,7 @@ public final class LivingOceanVisualFixture {
                     if (boundary == BenchmarkSceneReset.TickBoundary.Step.DONE) return;
                     if (boundary == BenchmarkSceneReset.TickBoundary.Step.RESET) {
                         terrainReadiness = readinessTicket.beforeReset(client);
+                        if (logicalFaces != null) logicalFaces.beforeReset();
                         benchmarkSession = BenchmarkSceneReset.resetClient();
                         BenchmarkObservationCamera.begin(client); benchmarkCameraAbi = BenchmarkObservationCamera.abi();
                         if (detailProbe) OceanDetailProbe.begin(client, detailProbePhase);
@@ -907,6 +922,7 @@ public final class LivingOceanVisualFixture {
                     }
                     if (boundary == BenchmarkSceneReset.TickBoundary.Step.WARMUP) return;
                     if (boundary == BenchmarkSceneReset.TickBoundary.Step.START) {
+                        if (logicalFaces != null) logicalFaces.afterWarmup();
                         benchmarkStartState = benchmarkSession.checkpoint(BenchmarkSceneReset.WARMUP_TICKS);
                         benchmarkWindowStart = NativeWindowDiagnostics.read(client);
                         benchmarkStart.run(); measuring = true; moving = true; benchmarkStarted = true;
@@ -931,10 +947,13 @@ public final class LivingOceanVisualFixture {
                     peakSharedQuads = Math.max(peakSharedQuads, environment.snapshot().size());
                     require(environment.lastBlockReads() <= EnvironmentEffects.maxBlockReads(DEFAULTS.performance()), "Default production environment exceeded its shared read cap");
                     require(environment.snapshot().size() <= EnvironmentEffects.MAX_QUADS, "Default production environment exceeded its quad cap");
-                    // Ocean occupies the reserved prefix; linear equality avoids a quadratic
-                    // diagnostic scan influencing the paired native performance measurement.
-                    retainedOceanGeometry &= environment.snapshot().size() >= quads.size()
-                            && environment.snapshot().subList(0, quads.size()).equals(quads);
+                    // The controlled profiler compares logical descriptors, retaining exact
+                    // prefix semantics without asking compact production faces for objects.
+                    // Footage and separate correctness/detail runs retain their legacy check.
+                    retainedOceanGeometry &= logicalFaces == null
+                            ? environment.snapshot().size() >= quads.size()
+                                && environment.snapshot().subList(0, quads.size()).equals(quads)
+                            : logicalFaces.prefixEquals(environment.snapshot(), quads);
                     require(retainedOceanGeometry, "Other environment geometry truncated aquatic geometry");
                 }
                 peakReads = Math.max(peakReads, bridge.reads()); peakQuads = Math.max(peakQuads, quads.size());
@@ -966,6 +985,7 @@ public final class LivingOceanVisualFixture {
                         int routeTarget = detailProbe ? OceanDetailProbe.ROUTE_TICKS : BenchmarkSceneReset.ROUTE_TICKS;
                         require(tick == routeTarget, "Controlled route did not finish at its exact live tick boundary");
                         benchmarkEndState = benchmarkSession.checkpoint(BenchmarkSceneReset.WARMUP_TICKS + routeTarget);
+                        if (logicalFaces != null) logicalFaces.finish();
                         benchmarkStop.run(); benchmarkCameraSummary = BenchmarkObservationCamera.finish();
                         if (detailProbe) detailProbeTrace = OceanDetailProbe.finish();
                         moving = false; measuring = false;
@@ -1003,6 +1023,7 @@ public final class LivingOceanVisualFixture {
             if (!detailProbe) result.put("simulationCpu", timing(simulationNanos));
             result.put("peakBlockReads", peakReads); result.put("peakQuads", peakQuads);
             result.put("samples", samples);
+            if (logicalFaces != null) result.put("logicalPrefixObservation", logicalFaces.report());
             if (detailProbe) result.put("passiveDetailTrace", detailProbeTrace);
             if (benchmarkBoundary != null) result.put("benchmarkControls", Map.of("identity", benchmarkBoundary.identity(),
                     "reset", benchmarkSession.reset, "start", benchmarkStartState, "end", benchmarkEndState,

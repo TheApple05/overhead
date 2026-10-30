@@ -76,6 +76,39 @@ Historical extract-only reports retain their original scope. The CPU-only
 `dev.overhead.qa.RenderWorkProfilerRegression` main verifies ordering, ownership,
 callback balance and exact production ABI without creating a graphics context.
 
+For compact-data profiling, `--logical-prefix-observation` explicitly selects the
+shared V6 observer in `allocation` or `timing` mode. It cannot share a component
+probe, footage, pixel controls or the passive actor/cache probe. The default
+controller adds no new property or helper requirement to historical launches;
+old V5 sources, classes, resources, specs and evidence remain frozen separately.
+Prepare V6 in a new reference directory, retaining the ordinary native dependency
+order and file hashes. Shader-specific references are separate inputs.
+
+Before starting Java, the controller checks the complete new helper family,
+its source inventory, executed Driver and identity collector, including exact
+method descriptors. It records their hashes and rechecks them before launch.
+The same frozen QA must run both the baseline and candidate. Cached optional
+scalar-cursor linkage is initialized before reset/warmup/measurement; absent
+compact classes retain ordinary record equality. Unknown compact APIs fail.
+
+During the controlled route, all 640 reserved-prefix checks compare complete
+logical faces. Shared immutable column/sprite identity avoids requesting the
+legacy object view; other cases compare the original record or scalar contents.
+Footage and separate correctness/detail runs retain their existing checks.
+Actual production simulation and publication work stays inside its existing
+inclusive profiler spans. All observations, count samples, camera, reset and
+loaded-terrain prerequisites retain their existing meaning.
+
+The receipt includes cumulative compatibility face/vector/cache-array/reference
+slot counters before reset, after warmup and at route end, with independently
+checked deltas. These observe expansion anywhere in the process. An older build
+without counters reports them unavailable, never as measured zeros. Nonzero
+expansion remains reported and requires review. QA cursor/counter overhead stays
+in whole-process JFR and cadence outside production spans; neither this observer
+nor a clean exit establishes the performance targets. Run
+`benchmarkLogicalFacesRegression` for portable scalar/equality, ownership,
+lifetime and actual selected-archive ABI checks.
+
 For a separate allocation diagnosis, `--cloud-publication-stages` enables the
 optional `cloud-publication-outer-call-stages-p15-v1` observer. It accepts only
 the exact verified P15 JAR and allocation mode. The controller writes an explicit
@@ -103,6 +136,14 @@ does not assess the appearance-preserving 25% CPU or 50% allocation targets.
 Those targets require controlled pure comparisons with matching, complete owned-work
 instrumentation. Historical extraction-only metrics remain diagnostics; mixed or
 partial scopes are rejected, and neither mode completes the final five-run gates.
+
+GPU mean estimates retain their raw ON-minus-OFF values. Each artifact has an
+explicit usability flag and reason: every required input must be finite and
+nonnegative, and a negative difference is unusable. A negative baseline estimate
+prevents the paired GPU budget observation from passing even when the candidate
+estimate is positive. Percentile subtraction is not an incremental-cost
+distribution, and partial GPU timestamp coverage cannot certify every frame.
+Derived analyses use a new output file; original reports retain their hashes.
 
 Controlled timing comparisons require the v3 scene-readiness mode and the
 unchanged v2 simulation-camera policy. Before resetting RNG or scene clocks, QA

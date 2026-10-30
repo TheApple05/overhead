@@ -372,6 +372,62 @@ class ControlledOceanTests(unittest.TestCase):
             self.assertFalse(result['forcedTermination'])
             self.assertEqual(0, process.terminations)
 
+    def test_logical_prefix_default_preserves_old_launch_without_new_property_or_preflight(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory)
+            with patch('run_controlled_ocean_qa.verify_logical_prefix_harness') as verify:
+                plan = prepare(args, workspace)
+            verify.assert_not_called()
+            self.assertFalse(any('logicalPrefixObservation' in item for item in plan.command))
+            self.assertNotIn('requestedLogicalPrefixObservation', plan.audit)
+            self.assertFalse((plan.private / 'logical-prefix-reference.json').exists())
+
+    def test_logical_prefix_option_rejects_old_harness_before_profile_creation_or_native_launch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory); args.logical_prefix_observation = True
+            with patch('subprocess.Popen') as process:
+                with self.assertRaises(ValueError): prepare(args, workspace)
+            process.assert_not_called()
+            self.assertFalse((workspace / 'build/controlled-ocean' / args.profile).exists())
+
+    def test_logical_prefix_selection_requires_timing_or_allocation_and_no_other_probe(self):
+        for mode, value, cloud in (('footage', True, False), ('pixels', True, False), ('detail-probe', True, False),
+                                   ('timing', 'true', False), ('allocation', True, True)):
+            with self.subTest(mode=mode, value=value, cloud=cloud), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory)
+                args.mode=mode;args.logical_prefix_observation=value;args.cloud_publication_stages=cloud
+                with self.assertRaisesRegex(ControlledLaunchError, 'Logical prefix'): prepare(args, workspace)
+
+    def test_logical_prefix_property_and_frozen_helper_must_match_before_process_start(self):
+        for mutation in ('missing', 'duplicate', 'audit_type', 'changed_helper'):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory); args.logical_prefix_observation=True
+                with patch('run_controlled_ocean_qa.verify_logical_prefix_harness', return_value={'fixture': 'new-shared-qa'}) as verify:
+                    plan=prepare(args,workspace);prop='-Doverhead.qa.logicalPrefixObservation=true'
+                    if mutation=='missing':plan.command.remove(prop)
+                    elif mutation=='duplicate':plan.command.append(prop)
+                    elif mutation=='audit_type':plan.audit['requestedLogicalPrefixObservation']='true'
+                    else:verify.return_value={'fixture': 'changed-after-preparation'}
+                    with patch('subprocess.Popen') as process:
+                        with self.assertRaisesRegex(ControlledLaunchError, 'Logical prefix'): execute(plan,30)
+                    process.assert_not_called()
+
+    def test_logical_prefix_cannot_be_inherited_without_explicit_selection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, spec, _, _ = self.fixture(directory)
+            spec['jvmArgs'].append('-Doverhead.qa.logicalPrefixObservation=true');self.save(args,spec)
+            with self.assertRaisesRegex(ControlledLaunchError, 'explicit controller option'):prepare(args,workspace)
+
+    def test_logical_prefix_success_status_without_new_receipt_remains_invalid(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory);args.logical_prefix_observation=True
+            with patch('run_controlled_ocean_qa.verify_logical_prefix_harness', return_value={'fixture': 'new-shared-qa'}):
+                plan=prepare(args,workspace)
+                (plan.output/'early-ocean-report.json').write_text(json.dumps(self.mode_report('timing')),'utf-8')
+                with patch.dict(os.environ,{},clear=True),patch('subprocess.Popen',return_value=FakeProcess()),patch('run_controlled_ocean_qa.ProcessOwner',FakeOwner):
+                    result=execute(plan,30)
+            self.assertEqual(result['status'],'qa_report_missing_or_invalid')
+
     def test_only_timing_and_probe_reports_receive_the_larger_bounded_ledger_limit(self):
         for mode in ('timing', 'allocation', 'detail-probe'):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:

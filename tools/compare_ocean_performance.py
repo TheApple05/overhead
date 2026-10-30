@@ -38,6 +38,18 @@ def reduced_by(metric, percent):
     return metric['changePercent'] is not None and metric['changePercent'] <= -percent
 
 
+def gpu_mean_estimate_validity(active, controls, difference):
+    """A negative subtraction cannot demonstrate free GPU work; invalid passes cannot hide in a median."""
+    values = [nested(phase, ('nativeWorldTiming', 'gpuWorldRender', 'meanMs')) for phase in (*active, *controls)]
+    if any(not math.isfinite(value) or value < 0 for value in values):
+        return False, 'invalid_gpu_mean_input'
+    if not math.isfinite(difference):
+        return False, 'nonfinite_gpu_mean_difference'
+    if difference < 0:
+        return False, 'negative_on_minus_off_gpu_mean_difference'
+    return True, 'nonnegative_paired_mean_difference_diagnostic_only'
+
+
 def canonical_route_identity(report):
     route = report.get('route')
     if not isinstance(route, dict) or not route:
@@ -548,7 +560,7 @@ def compare(before, after, comparison_kind='pure-optimization'):
                                         'comparisonScope': 'Exact call-site inventory must match; actual production OverheadClient class hashes may change between releases and remain constant within each release.'}
                                        if before_scene is not None else None),
         'benchmarkSceneControls': scene_evidence,
-        'scope': 'Median repeated-pass summaries on the same route and runtime. Candidate minus effects-off controls estimates incremental GPU cost; percentile subtraction is not a measured distribution of per-frame incremental GPU cost. This early milestone does not certify the full compatibility/performance release gates.',
+        'scope': 'Median repeated-pass summaries on the same route and runtime. Candidate minus effects-off controls estimates incremental GPU cost; negative or invalid estimates make that view\'s paired GPU budget observation unusable. Percentile subtraction is not a measured distribution of per-frame incremental GPU cost, and partial timestamp coverage does not certify every frame. This early milestone does not certify the full compatibility/performance release gates.',
         'views': {},
         'coverageBefore': before.get('coverageAcceptance', {'status': 'not_collected_timing_only'}),
         'coverageAfter': after.get('coverageAcceptance', {'status': 'not_collected_timing_only'}),
@@ -599,12 +611,19 @@ def compare(before, after, comparison_kind='pure-optimization'):
                 'gpuP95DifferenceEstimateMs': median_metric(active, metrics['worldGpuP95Ms']) - median_metric(controls, metrics['worldGpuP95Ms']),
                 'geometryMeanDifferenceMs': median_metric(active, metrics['geometryExtractionMeanMs']) - median_metric(controls, metrics['geometryExtractionMeanMs']),
             }
+            usable, reason = gpu_mean_estimate_validity(active, controls, incremental[label]['gpuMeanDifferenceMs'])
+            incremental[label]['gpuMeanEstimateUsable'] = usable
+            incremental[label]['gpuMeanEstimateReason'] = reason
             if complete_work:
                 incremental[label]['ownedFrameCpuMeanDifferenceMs'] = work_metric(label, active, ('cpu', 'meanMs')) - work_metric(label, controls, ('cpu', 'meanMs'))
         candidate = groups['after'][1]
+        gpu_estimates_usable = all(value['gpuMeanEstimateUsable'] for value in incremental.values())
         compared['earlyBudgetObservations'] = {
             'fullSimulationP95AtMost1Ms': compared['fullSimulationP95Ms']['after'] <= 1,
-            'incrementalGpuMeanAtMostHalfMs': incremental['after']['gpuMeanDifferenceMs'] <= .5,
+            'incrementalGpuMeanAtMostHalfMs': gpu_estimates_usable and incremental['after']['gpuMeanDifferenceMs'] <= .5,
+            'incrementalGpuMeanEstimatesUsable': gpu_estimates_usable,
+            'incrementalGpuMeanUnusableReasons': {label: value['gpuMeanEstimateReason'] for label, value in incremental.items()
+                                                if not value['gpuMeanEstimateUsable']},
             'allOceanQuadsRetained': all(phase.get('allOceanQuadsRetainedInEnvironment') for phase in candidate),
         }
         if complete_work:

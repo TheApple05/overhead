@@ -20,6 +20,7 @@ from early_ocean_detail_probe import DETAIL_PROBE_MODE, DETAIL_PROBE_STATUS, val
 from early_ocean_readiness import TERRAIN_READINESS_POLICY, validate_report_readiness
 from early_cloud_publication import CLOUD_PUBLICATION_JAR_SHA256, validate_cloud_publication_report
 from early_surface_material_probe import SURFACE_PROBE_JAR_SHA256, validate_surface_material_probe_report
+from early_logical_prefix import PROPERTY as LOGICAL_PREFIX_PROPERTY, verify_logical_prefix_harness, validate_logical_prefix_report
 
 
 class ControlledLaunchError(ValueError):
@@ -251,6 +252,10 @@ def prepare(args, workspace: Path) -> LaunchPlan:
     workspace = workspace.resolve(); reference = args.reference_project.resolve(); jar = args.jar.resolve()
     cloud_publication_stages = getattr(args, 'cloud_publication_stages', False)
     surface_material_probe = getattr(args, 'surface_material_probe', False)
+    logical_prefix_observation = getattr(args, 'logical_prefix_observation', False)
+    if type(logical_prefix_observation) is not bool or logical_prefix_observation and (
+            args.mode not in ('timing', 'allocation') or cloud_publication_stages or surface_material_probe):
+        raise ControlledLaunchError('Logical prefix observation requires explicit timing/allocation mode without another component probe')
     if type(surface_material_probe) is not bool:
         raise ControlledLaunchError('Surface material probe requires an explicit boolean selection')
     if surface_material_probe and (args.mode != 'pixels' or cloud_publication_stages
@@ -282,6 +287,7 @@ def prepare(args, workspace: Path) -> LaunchPlan:
     entries = spec['classpath'].split(os.pathsep)
     classpath = swap_classpath(entries, reference, jar)
     verify_qa_resources(reference, entries)
+    logical_prefix_harness = verify_logical_prefix_harness(reference, entries) if logical_prefix_observation else None
     run = scoped(workspace / 'build/controlled-ocean' / args.profile, workspace / 'build')
     if run.exists():
         raise ControlledLaunchError('The profile already exists; use a new label to preserve previous evidence/worlds')
@@ -308,6 +314,8 @@ def prepare(args, workspace: Path) -> LaunchPlan:
                   'overhead.qa.interactionsOnly': 'true', 'overhead.qa.evidenceJar': str(jar),
                   'overhead.qa.videoEncoder': str(args.video_encoder.resolve()) if args.mode in ('footage', 'pixels') else '',
                   'overhead.qa.backend': 'OPENGL', 'fabric.dli.config': str(private / 'launch.cfg').replace('@', '@@0040').replace(' ', '@@0020')}
+    if logical_prefix_observation:
+        properties[LOGICAL_PREFIX_PROPERTY] = 'true'
     jvm, seen, original_config = [], set(), None
     for value in spec['jvmArgs']:
         if not isinstance(value, str) or '\n' in value or '\r' in value:
@@ -328,6 +336,8 @@ def prepare(args, workspace: Path) -> LaunchPlan:
             if name in seen or re.search(r'(?i)token|password|auth|session|uuid|credential|client.?id|xuid|username', name):
                 raise ControlledLaunchError('Duplicate or authentication JVM property')
             seen.add(name)
+            if name == LOGICAL_PREFIX_PROPERTY and not logical_prefix_observation:
+                raise ControlledLaunchError('An inherited logical prefix property requires its explicit controller option')
             if not (name.startswith(('fabric.', 'overhead.')) or name in {'file.encoding', 'user.country', 'user.language', 'user.variant'}):
                 raise ControlledLaunchError('Unsupported JVM property for this development client contract')
             if name.startswith('fabric.') and name not in FABRIC_JVM_PROPERTIES:
@@ -348,6 +358,8 @@ def prepare(args, workspace: Path) -> LaunchPlan:
     jvm += ['-D' + name + '=' + value for name, value in properties.items() if name not in seen]
     for path in (private, game, output):
         path.mkdir(parents=True, exist_ok=False)
+    if logical_prefix_observation:
+        (private / 'logical-prefix-reference.json').write_text(json.dumps({'reference': str(reference), 'entries': entries}, indent=2) + '\n', 'utf-8')
     (private / 'launch.cfg').write_text(config, 'utf-8', newline='\n')
     cp = os.pathsep.join(classpath).replace('\\', '\\\\').replace('"', '\\"')
     (private / 'classpath.args').write_text('-classpath\n"' + cp + '"\n', 'utf-8', newline='\n')
@@ -362,6 +374,9 @@ def prepare(args, workspace: Path) -> LaunchPlan:
              'productionEntriesReplaced': 4, 'qaSourceRuntimeResourcesMatched': True, 'preparedOnly': True}
     audit['requestedCloudPublicationStages'] = cloud_publication_stages
     audit['requestedSurfaceMaterialProbe'] = surface_material_probe
+    if logical_prefix_observation:
+        audit['requestedLogicalPrefixObservation'] = True
+        audit['logicalPrefixHarness'] = logical_prefix_harness
     if args.mode in ('timing', 'allocation'):
         audit['requestedSourceSceneWarmupMode'] = BENCHMARK_SCENE_MODE
         audit['requestedSimulationCameraPolicy'] = SIMULATION_CAMERA_POLICY
@@ -380,6 +395,21 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
         raise ControlledLaunchError('The production JAR changed after launch preparation')
     cloud_publication_stages = plan.audit.get('requestedCloudPublicationStages', False)
     surface_material_probe = plan.audit.get('requestedSurfaceMaterialProbe', False)
+    logical_prefix_observation = plan.audit.get('requestedLogicalPrefixObservation', False)
+    logical_properties = [value for value in plan.command if value.startswith('-D' + LOGICAL_PREFIX_PROPERTY + '=')]
+    if type(logical_prefix_observation) is not bool or logical_properties != (
+            ['-D' + LOGICAL_PREFIX_PROPERTY + '=true'] if logical_prefix_observation else []) or (
+            logical_prefix_observation and (plan.audit['mode'] not in ('timing', 'allocation')
+            or cloud_publication_stages or surface_material_probe)):
+        raise ControlledLaunchError('Logical prefix launch selection/property differs from its controlled contract')
+    if logical_prefix_observation:
+        # Revalidate the small, explicitly recorded helper source/class family before native startup.
+        # Full executed QA/dependency identities remain independently recorded by the native report.
+        # The source reference is deliberately recorded only in private launch preparation.
+        reference_record = plan.private / 'logical-prefix-reference.json'
+        saved = json.loads(read_input(reference_record))
+        if set(saved) != {'reference', 'entries'} or verify_logical_prefix_harness(Path(saved['reference']), saved['entries']) != plan.audit.get('logicalPrefixHarness'):
+            raise ControlledLaunchError('Logical prefix source/classes changed after preparation')
     surface_properties = [value for value in plan.command if value.startswith('-Doverhead.qa.surfaceMaterialProbe=')]
     if type(surface_material_probe) is not bool or surface_properties != [
             '-Doverhead.qa.surfaceMaterialProbe=' + str(surface_material_probe).lower()] or (
@@ -433,6 +463,7 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
             raise ControlledLaunchError('The benchmark report lacks the requested loaded/tick-camera controls; older runs remain diagnostics')
         if plan.audit['mode'] in ('timing', 'allocation', 'detail-probe'):
             validate_report_readiness(qa_report, plan.audit['mode'])
+        validate_logical_prefix_report(qa_report, requested=logical_prefix_observation, mode=plan.audit['mode'])
         if plan.audit['mode'] == 'pixels' and qa_status == SAFE_REPORTS['pixels']:
             from early_ocean_pixels import validate_pixel_report
             validate_pixel_report(qa_report, plan.output)
@@ -460,6 +491,8 @@ def main() -> int:
                         help='Collect optional bounded cloud substage diagnostics for the exact verified P15 allocation run')
     parser.add_argument('--surface-material-probe', action='store_true',
                         help='Capture12 optional surface Packed material-isolation PNGs for exact P15 pixels mode; no acceptance')
+    parser.add_argument('--logical-prefix-observation', action='store_true',
+                        help='Use the new shared exact logical-prefix observer for controlled timing/allocation; old QA is rejected before launch')
     parser.add_argument('--timeout', type=int, default=360)
     parser.add_argument('--dry-run', action='store_true', help='Prepare private launch files without starting Java')
     args = parser.parse_args()

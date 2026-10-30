@@ -37,6 +37,10 @@ A [constructed Photon material comparison](docs/public/SHADER_MATERIAL_DIAGNOSTI
 identifies a clearer emissive route for jellyfish strands. Fish bodies and bells
 remain too dark; the diagnostic does not establish natural visibility or compatibility.
 
+The [compact-plankton candidate](docs/public/PERF_COMPACT_PLANKTON_PREVIEW22.md)
+reduces simulation allocations in one matched pair, with slightly higher frame
+costs. The simulation and release targets remain open.
+
 ## Install
 
 Use Minecraft **26.3**, Java **25+**, Fabric Loader **0.19.5+**, and a compatible

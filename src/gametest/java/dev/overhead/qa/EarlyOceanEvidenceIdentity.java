@@ -22,6 +22,7 @@ final class EarlyOceanEvidenceIdentity {
             "dev/overhead/qa/BenchmarkSceneReset",
             "dev/overhead/qa/BenchmarkObservationCamera",
             "dev/overhead/qa/BenchmarkLoadedReadiness",
+            "dev/overhead/qa/BenchmarkLogicalFaces",
             "dev/overhead/qa/OceanDetailProbe",
             "dev/overhead/qa/IntegratedPixelControl",
             "dev/overhead/qa/SurfaceMaterialProbe",

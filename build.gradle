@@ -251,6 +251,15 @@ tasks.register('benchmarkResetRegression', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.register('benchmarkLogicalFacesRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify exact logical ocean prefix observation, optional compact ABI and cumulative expansion counters without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.BenchmarkLogicalFacesRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
 tasks.register('integratedPixelControlRegression', JavaExec) {
     group = 'verification'
     description = 'Verify QA mesh suppression ABI on the real compiled geometry without a graphics context.'

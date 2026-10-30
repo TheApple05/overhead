@@ -1,0 +1,433 @@
+{
+  "schemaVersion": 1,
+  "status": "single_native_allocation_and_timing_pairs_with_frame_cost_tradeoff_not_release_acceptance",
+  "baseline": {
+    "version": "0.3.0-preview.21+mc26.3",
+    "productionJarSha256": "e21610b3163e471f12467ec894e78bbfd907ad41d02ffe29cf182ccd182c2664"
+  },
+  "candidate": {
+    "version": "0.3.0-preview.22-perf+mc26.3",
+    "sourceCommit": "97e28bf391de2404b9ed243d90ffb6d7b8c2d519",
+    "productionJar": "overhead-0.3.0-preview.22-perf+mc26.3.jar",
+    "productionJarBytes": 738629,
+    "productionJarSha256": "e2888c44b0916f0d771e9eadc7ab1ae4c2f221e4adcda04bed0d1f7722ec0db2",
+    "productionQaClassEntries": 0,
+    "artworkSettingsPopulationReadAndQuadBudgetsPreserved": true
+  },
+  "runtime": {
+    "minecraft": "26.3",
+    "java": "25",
+    "fabricLoader": "0.19.5",
+    "fabricApi": "0.161.0+26.3",
+    "backend": "OpenGL",
+    "performancePreset": "BALANCED",
+    "activity": 1,
+    "sodium": false,
+    "iris": false,
+    "distantHorizons": false,
+    "voxy": false,
+    "sameDeviceSettingsDependenciesHarnessAndReadiness": true,
+    "nonOverheadModOriginsMatched": true,
+    "nonOverheadModOriginEntries": 52,
+    "nonOverheadModOriginsSha256": "845fa0f24b86719b61b43273c82ad7137a0df53bdbfd1036cf302445de3436a7",
+    "originComparisonExcludedMods": [
+      "overhead"
+    ],
+    "rawMinecraftClientSha256": "75183ea63aa3ca8c9e130dccaa36f1669c262031ebbc3916b02a382f485c1394",
+    "rawMinecraftCommonSha256": "36e2f86c21c10a6872bbb7794d5b31a551d0abe5553769e54ee8af788034a40c"
+  },
+  "sharedQa": {
+    "generation": "V6",
+    "policy": "logical-ocean-prefix-no-compatibility-expansion-v1",
+    "sourceSha256": "794ce55077098a7824259224dc37360ae9dd3b838f6d9ac232a0be4b973a8f5d",
+    "classSha256": "7fad214619c92678f39368ed1615cf8edd99b7d138cced87a5f606ae0e69c223",
+    "jarSha256": "452b7161615185c06d41bd8e9aedf2c75339953a56e658c077415731557492c3",
+    "resourceSha256": "fb822d42da39aec7afa3dd9e24cccaa28f4a4715c3e6311bcf2ac9ce68e5f47b",
+    "scopedSourcesAndResources": 45,
+    "scopedRuntimeClasses": 103,
+    "qaArchiveMembers": 106,
+    "registeredClientMixins": 17,
+    "literalClasspathEntries": 143,
+    "entriesAfterFourProductionOutputsBecomeOneJar": 140,
+    "oldV5FrozenInputsPreserved": true,
+    "baseline021ProductionClassesPreservedInReference": 129
+  },
+  "allocationDiagnostic": {
+    "runsPerArtifact": 1,
+    "warmupTicks": 140,
+    "measuredTicks": 640,
+    "routeDistanceBlocks": 512,
+    "view": "underwater",
+    "sampleIntervalTicks": 4,
+    "completeSimulationRecordsMatched": 160,
+    "onlyExcludedSampleField": "diagnostic rawRenderCamera",
+    "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+    "actualObservationsCountsAndSeededClocksMatched": true,
+    "fullProductionPublicationIncluded": true,
+    "fullSimulation": {
+      "callsPerArtifact": 640,
+      "allocationSamplesPerArtifact": 640,
+      "allocatedBytesPerTick": {
+        "baselineMean": 1058508.2875,
+        "candidateMean": 858259.2125,
+        "meanReductionBytes": 200249.07500000007,
+        "meanReductionPercent": 18.918045079547863,
+        "baselineP50": 1014680.0,
+        "candidateP50": 818736.0,
+        "baselineP95": 1529816.0,
+        "candidateP95": 1329424.0
+      },
+      "elapsedMs": {
+        "baselineMean": 1.1265690625,
+        "candidateMean": 1.12611484375,
+        "meanChangePercent": -0.04031876652036415,
+        "baselineP95": 1.7751,
+        "candidateP95": 1.7875,
+        "scheduledThreadCpu": false,
+        "causalCpuImprovementEstablished": false
+      }
+    },
+    "oceanCore": {
+      "callsPerArtifact": 640,
+      "allocationSamplesPerArtifact": 640,
+      "allocatedBytesPerTick": {
+        "baselineMean": 770549.35,
+        "candidateMean": 633924.525,
+        "meanReductionBytes": 136624.82499999995,
+        "meanReductionPercent": 17.73083385249756,
+        "baselineP50": 775296.0,
+        "candidateP50": 639792.0,
+        "baselineP95": 803360.0,
+        "candidateP95": 667808.0
+      },
+      "elapsedMs": {
+        "baselineMean": 0.56263796875,
+        "candidateMean": 0.57871203125,
+        "meanChangePercent": 2.856910374483146,
+        "baselineP95": 0.679,
+        "candidateP95": 0.7075,
+        "scheduledThreadCpu": false,
+        "causalCpuImprovementEstablished": false
+      }
+    },
+    "scenePublication": {
+      "callsPerArtifact": 640,
+      "allocationSamplesPerArtifact": 640,
+      "allocatedBytesPerTick": {
+        "baselineMean": 122176.1875,
+        "candidateMean": 69763.8375,
+        "meanReductionBytes": 52412.350000000006,
+        "meanReductionPercent": 42.898989625126426,
+        "baselineP50": 122232.0,
+        "candidateP50": 69792.0,
+        "baselineP95": 126808.0,
+        "candidateP95": 73360.0
+      },
+      "elapsedMs": {
+        "baselineMean": 0.11474015625,
+        "candidateMean": 0.1120684375,
+        "meanChangePercent": -2.3284949553134315,
+        "baselineP95": 0.1739,
+        "candidateP95": 0.1661,
+        "scheduledThreadCpu": false,
+        "causalCpuImprovementEstablished": false
+      }
+    },
+    "inclusiveStagesOverlapDoNotSum": true,
+    "simulationP95Gate": {
+      "targetMs": 1,
+      "candidateMs": 1.7875,
+      "passed": false
+    },
+    "baselineExit": {
+      "code": 0,
+      "forcedTermination": false,
+      "elapsedSeconds": 67.328
+    },
+    "candidateExit": {
+      "code": 0,
+      "forcedTermination": false,
+      "elapsedSeconds": 67.671
+    },
+    "baselineRawReportSha256": "f0e8c5b93444cdcf9533cd439c40c1aae3e3176a176c6b3d0210095f88d14cbb",
+    "candidateRawReportSha256": "bda8dd54f974d26a805d2aa5a9bdd1dc649b3480399c346a02a22334c43423d1",
+    "comparisonReportSha256": "4b907ca93c69f1d50f694cc7bdf1fdd40653833036b4b170ebffe83d7bacb385",
+    "independentReviewSha256": "42343c8ed10adc8859af920f54c48afa2a149289aa8c03b3a66f3943f808cef5"
+  },
+  "timingDiagnostic": {
+    "runsPerArtifact": 1,
+    "phasesPerArtifact": 4,
+    "phaseOrder": [
+      "effects-off surface",
+      "effects-off underwater",
+      "defaults surface",
+      "defaults underwater"
+    ],
+    "warmupTicksPerPhase": 140,
+    "measuredTicksPerPhase": 640,
+    "completeSimulationRecordsMatchedPerPhase": 160,
+    "totalCompleteSimulationRecordsMatched": 640,
+    "onlyExcludedSampleField": "diagnostic rawRenderCamera",
+    "sameFullHarnessSettingsDeviceNonOverheadOriginsControlsReadinessAndClocks": true,
+    "nonOverheadModOriginEntries": 52,
+    "candidateWarmupAndRouteCompatibilityExpansion": 0,
+    "window": {
+      "width": 1920,
+      "height": 1080,
+      "vsync": false,
+      "configuredFpsLimit": 260
+    },
+    "limiterScope": "Minecraft maximum/unlimited setting; actual frame intervals are separately measured",
+    "views": {
+      "surface": {
+        "ownedJavaElapsedMsPerFrame": {
+          "baselineMean": 0.13860615875912408,
+          "candidateMean": 0.1437424041970803,
+          "meanChangePercent": 3.705640127349756,
+          "baselineP95": 0.1715,
+          "candidateP95": 0.1774
+        },
+        "ownedJavaAllocatedBytesPerFrame": {
+          "baselineMean": 131011.950729927,
+          "candidateMean": 132799.99087591242,
+          "meanChangePercent": 1.3647916362006944
+        },
+        "fullExtractionCallbackElapsedMsPerFrame": {
+          "baselineMean": 0.12274003193430656,
+          "candidateMean": 0.1280630246350365,
+          "baselineP95": 0.1509,
+          "candidateP95": 0.1583
+        },
+        "fullSimulationP95Ms": {
+          "baseline": 1.6197,
+          "candidate": 1.6293,
+          "candidateMeets1MsTarget": false
+        },
+        "worldFrameIntervalP95Ms": {
+          "baseline": 13.9096,
+          "candidate": 13.9091
+        },
+        "ownedJavaWorldFrameSamples": {
+          "baseline": 4384,
+          "candidate": 4384
+        },
+        "gpuMeanOnMinusOffEstimateMs": {
+          "baseline": 0.009097215161280814,
+          "candidate": 0.008538949781812688
+        }
+      },
+      "underwater": {
+        "ownedJavaElapsedMsPerFrame": {
+          "baselineMean": 0.1287173011169364,
+          "candidateMean": 0.13640946840063883,
+          "meanChangePercent": 5.976016601462366,
+          "baselineP95": 0.1608,
+          "candidateP95": 0.1682
+        },
+        "ownedJavaAllocatedBytesPerFrame": {
+          "baselineMean": 117870.26943241394,
+          "candidateMean": 119500.95368469084,
+          "meanChangePercent": 1.3834567954491053
+        },
+        "fullExtractionCallbackElapsedMsPerFrame": {
+          "baselineMean": 0.11481821290175519,
+          "candidateMean": 0.12200310289755875,
+          "baselineP95": 0.1436,
+          "candidateP95": 0.151
+        },
+        "fullSimulationP95Ms": {
+          "baseline": 1.4473,
+          "candidate": 1.4471,
+          "candidateMeets1MsTarget": false
+        },
+        "worldFrameIntervalP95Ms": {
+          "baseline": 13.8851,
+          "candidate": 13.8796
+        },
+        "ownedJavaWorldFrameSamples": {
+          "baseline": 4387,
+          "candidate": 4383
+        },
+        "gpuMeanOnMinusOffEstimateMs": {
+          "baseline": -0.24562455534709182,
+          "candidate": 0.11602428372628909
+        },
+        "pairedGpuMeanEstimateUsable": false,
+        "gpuUnusableReason": "negative_on_minus_off_gpu_mean_difference_in_baseline"
+      }
+    },
+    "ownedJavaScope": "Completed world-frame union of Overhead-owned setup, full extraction callbacks, submission, queued callbacks and emitters; overlapping spans are not summed",
+    "elapsedWallTimeNotScheduledThreadCpu": true,
+    "fullFrameLedgersAndNestedCpuAllocationUnionReconciled": true,
+    "gpuQueryCoverage": {
+      "minimumBracketedWorldFrameFraction": 0.49955555555555553,
+      "maximumBracketedWorldFrameFraction": 0.5001110370863868,
+      "acceptedTimestampSamplesPerPhaseMinimum": 2127,
+      "acceptedTimestampSamplesPerPhaseMaximum": 2133,
+      "coversEveryWorldFrame": false,
+      "incrementalGpuCostGateEstablished": false,
+      "p95SubtractionIsIncrementalCostDistribution": false
+    },
+    "baselineExit": {
+      "code": 0,
+      "forcedTermination": false,
+      "elapsedSeconds": 192.14
+    },
+    "candidateExit": {
+      "code": 0,
+      "forcedTermination": false,
+      "elapsedSeconds": 193.485
+    },
+    "baselineRawReportSha256": "4cd6276c387e1ac6b44fa5f17a437d559414c133ae29f8d8887dd4891541dd2f",
+    "candidateRawReportSha256": "69dd2406c41812de76b2acecafb750bd8073f7c8f6c773d65522ca764f744a98",
+    "originalComparisonReportSha256": "69e09a8e8ea47327b36e80001708f5fe5a1871e1dd0a4d38bd7e9fa6bba5dd88",
+    "independentReviewSha256": "32face91b5784998706eecc4533bb47f16eb3a730b9d3f13be4fb91d8c2ad81b",
+    "originalComparisonAndNativeReportsPreserved": true,
+    "frameCpuOrAllocationReductionEstablished": false,
+    "fiveInterleavedPairsCompleted": false,
+    "repeatableFrameTimeRegressionConclusion": false,
+    "performanceAcceptance": false,
+    "correctedDerivedComparisonReportSha256": "23b9dcd04e0c2e9f811e075249df03cb2405c46ca2238df4b51b222baf88215e",
+    "correctedGpuBudgetObservation": {
+      "incrementalGpuMeanAtMostHalfMs": false,
+      "bothArtifactsMeanEstimatesUsable": false,
+      "unusableReasons": {
+        "before": "negative_on_minus_off_gpu_mean_difference"
+      },
+      "scope": "Early diagnostic only; raw original comparison and native reports remain unchanged"
+    }
+  },
+  "logicalPrefixObservation": {
+    "checksPerArtifact": 640,
+    "failedChecks": 0,
+    "comparedLogicalFacesPerArtifact": 1171315,
+    "candidateSharedImmutableColumnComparisons": 550365,
+    "candidateRawRecordComparisons": 620950,
+    "candidateScalarFallbackComparisons": 0,
+    "candidateCompatibilityCountersAvailable": true,
+    "baselineCompatibilityCounters": "unavailable_not_measured_zero",
+    "candidateWarmupExpansion": {
+      "faces": 0,
+      "cornerVectors": 0,
+      "cacheArrays": 0,
+      "cacheReferenceSlots": 0
+    },
+    "candidateRouteExpansion": {
+      "faces": 0,
+      "cornerVectors": 0,
+      "cacheArrays": 0,
+      "cacheReferenceSlots": 0
+    },
+    "additionalWorldQueries": 0,
+    "qaObserverWorkRemainsInProcessJfrOutsideProductionSpans": true
+  },
+  "verification": {
+    "javaTests": 340,
+    "newCompactJavaTests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "existingPackedFixtures": 45,
+    "existingPackedPayloadSha256": "13dca02a2cda04ec745673056b8fe7bf4b84df132e5125f8b7284431f20efe78",
+    "existingCloudFixtures": 108,
+    "existingCloudPayloadSha256": "ffeeedaae45a83728474d0208f12f4eab50b6465101e1bceb70ebeba2a7bb113",
+    "independentFrozenPreview21Oracle": {
+      "producerCases": 1260,
+      "extractionCases": 99,
+      "allFourEmitterStreamsAndStoredAttributesMatched": true,
+      "retainedScalarAndPackedMatched": true,
+      "actualSelectedArchiveClassOriginsAndResourcesVerified": true,
+      "producerRawPayloadSha256": "1901e78275a128d4287ae13e530973d8ff19b96a9c521f2db72c733eb22ba77c",
+      "reportSha256": "e9b959809a670c507beb6be35cf1015d475a80f079bf1a70d304b758dbb1dc32",
+      "compatibilityExpansion": 0
+    },
+    "sharedFrozenQaPackagedCpuOriginIdentityChecks": 28,
+    "actualSelectedCompactAbi": {
+      "baseline": false,
+      "candidate": true
+    },
+    "newLogicalPrefixPortableChecks": 22,
+    "narrowExistingTestCorrections": {
+      "privateQueueArrayCast": "AmbientQuad[] to Object[]; capacity/rejection assertions retained",
+      "nonNaNRawBitsRemainExact": true,
+      "NaNSignVariationReproducedInFrozenPreview21": true,
+      "allInvalidCompactCornersRejectedAcrossEmitters": true
+    },
+    "initialV6PythonRootTests": 63,
+    "initialV6PythonNestedTests": 153,
+    "initialV6ExpectedPythonSkips": 1,
+    "correctedGpuComparatorTests": 42,
+    "newNegativeOrInvalidGpuControlTests": 2
+  },
+  "costsAndLimits": [
+    "Each column owns 60 doubles and 5 colors plus array/object headers; new owner tables, composite lists/cursors, indirection and a queue sprite-index array add costs.",
+    "Legacy get, iteration or equality can allocate compatibility quads/vectors/cache arrays; cumulative counters are counts, not byte/time measurements.",
+    "One allocation-instrumented native run per archive is not five interleaved release benchmark pairs.",
+    "Java elapsed spans include JFR and profiler overhead and are not scheduled-thread CPU.",
+    "QA observation remains in whole-process JFR and cadence; production simulation/publication spans keep actual production work.",
+    "No causal CPU gain is established; ocean elapsed mean rises 2.86 percent and full simulation p95 remains above 1 ms.",
+    "One separate matched timing pair observes higher owned Java frame time and allocations despite lower simulation allocation; no frame optimization gate is established.",
+    "GPU timestamp coverage is about half of world frames and the baseline underwater ON-minus-OFF estimate is negative; neither that value nor a p95 subtraction establishes a GPU gate.",
+    "Full-route detailed actor/cache equivalence, natural visibility/anatomy, shader/LOD/lifecycle matrix, extended exploration and stable-release gates require separate work."
+  ],
+  "performanceAcceptance": false,
+  "visualAcceptance": false,
+  "shaderCompatibilityAcceptance": false,
+  "lodCompatibilityAcceptance": false,
+  "stableReleaseAcceptance": false,
+  "shortActorAndWaterCacheEquivalence": {
+    "status": "four_short_correctness_probes_match_no_performance_acceptance",
+    "phases": 4,
+    "warmupTicksPerPhase": 140,
+    "measuredTicksPerPhase": 20,
+    "routeDistanceBlocksPerPhase": 16,
+    "completeOrderedStatesCompared": 640,
+    "warmupStatesCompared": 560,
+    "measuredStatesCompared": 80,
+    "shortRouteAggregateRowsCompared": 20,
+    "wholeOrderedPreAndPostActorsDetailViewsVisibleAnimalsCacheCellsAndLatchedInputsMatch": true,
+    "duplicateAnimalIdsPreservedInOrder": true,
+    "onlyExcludedHeadField": "diagnostic raw/interpolated cameraPosition",
+    "rawDiagnosticCameraPositionDriftRows": 76,
+    "rawDiagnosticCameraPositionDriftRowsPerPhase": [
+      19,
+      19,
+      19,
+      19
+    ],
+    "actualLatchedSimulationCameraAndDetailViewInputsMatch": true,
+    "fullLegacyGeometryPrefixValidationActive": true,
+    "comparisonSpecChange": "Only inherited logicalPrefixObservation=true removed for correctness probes.",
+    "detailSpecSha256": "d406a99363d3c954bf88822d9f611b0684fc56571dfa2ba58127506d5e0091b2",
+    "sharedQaSourceSha256": "794ce55077098a7824259224dc37360ae9dd3b838f6d9ac232a0be4b973a8f5d",
+    "sharedQaClassSha256": "7fad214619c92678f39368ed1615cf8edd99b7d138cced87a5f606ae0e69c223",
+    "baselineProductionJarSha256": "e21610b3163e471f12467ec894e78bbfd907ad41d02ffe29cf182ccd182c2664",
+    "candidateProductionJarSha256": "e2888c44b0916f0d771e9eadc7ab1ae4c2f221e4adcda04bed0d1f7722ec0db2",
+    "baselineProductionClassesComputedFromSelectedArchiveAndMatchedAtRuntime": 188,
+    "candidateProductionClassesComputedFromSelectedArchiveAndMatchedAtRuntime": 193,
+    "productionClassCountMethod": "Each selected archive enumerated dynamically; no fixed historical class-count expectation.",
+    "unchangedDependencyAndQaClasspathEntries": 139,
+    "baselineRawReportSha256": "1baa9f06aaae509f4350c229326676231606c6b31954d32d03945aea5506a562",
+    "candidateRawReportSha256": "f29d3d76b30574b353aa1818504269b53704897dd129d01b05866262e34106bd",
+    "comparisonReportSha256": "11ca744583bf2b0ef691f7997939c302fa653b3d4f911f9affbfa2e9b4b5e73d",
+    "comparisonHelperSha256": "4364acf2239a53dea2d440b19c125316d8ab24cb3852e328494de138c89e8994",
+    "validatedStateTotalsPerArtifact": {
+      "phases": 4,
+      "rows": 640,
+      "cacheCells": 162381,
+      "actorsBefore": 17752,
+      "actorsAfter": 17864,
+      "visibleActors": 15001,
+      "additionalWorldQueries": 0,
+      "timingOrPerformanceAcceptance": false
+    },
+    "separateFull512BlockAllocationRouteAggregateRowsMatched": 160,
+    "shortProbeIsNotFullRoutePrivateStateTrace": true,
+    "performanceAcceptance": false,
+    "limits": [
+      "These are four separate140warm+20route correctness probes, not640private actor/cache states along the512-block route.",
+      "The separate full512-block route supplies160matching aggregate samples, not full actor/cache traces.",
+      "Passive copying and full legacy prefix materialization change workload; these probes establish no allocation, CPU, GPU, frame-cost, visual, shader, LOD or release pass."
+    ]
+  }
+}
