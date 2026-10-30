@@ -18,7 +18,7 @@ visual follow-up. See the
 [preview changes and outstanding validation](docs/public/0.3-PREVIEW.md) before
 using it. The stable baseline's native checks do not certify this preview.
 
-The current production preview is **0.3.0-preview.18+mc26.3**, with 304 passing
+The latest visually reviewed preview is **0.3.0-preview.18+mc26.3**, with 304 passing
 Java tests. One natural ocean route records visible light in 95% of surface
 frames and recognizable underwater wildlife in 15/16 reviewed frames. Surface
 patterns and current cutoffs are softer; the long current accent still needs
@@ -28,6 +28,10 @@ See the [current measurements and limits](docs/public/OCEAN_SURFACE_PREVIEW18.md
 and the [earlier rendering measurements](docs/public/OCEAN_PERFORMANCE_PREVIEW15.md).
 Visual captures and performance comparisons retain their version-specific scope;
 the full compatibility and stable-release gates remain open.
+
+The [preview21 source checkpoint](docs/public/MATERIAL_ROLE_SOURCE_PREVIEW21.md)
+combines measured cache work and explicit material metadata. Its rendering route
+is unchanged; it is not a new shader compatibility pass.
 
 ## Install
 

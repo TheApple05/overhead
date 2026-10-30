@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "077fe8497c4b84d0ff3176735cc60100b5fcdce3",
+  "productionReproducedByteForByte": true,
+  "unitTests": {
+    "tests": 323,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "portableCpuPrograms": 10,
+  "cloudFixtures": 108,
+  "packedFixtures": 45,
+  "reviewedSourceFiles": 436,
+  "artifacts": [
+    {
+      "file": "overhead-0.3.0-preview.21+mc26.3.jar",
+      "bytes": 726033,
+      "sha256": "e21610b3163e471f12467ec894e78bbfd907ad41d02ffe29cf182ccd182c2664"
+    },
+    {
+      "file": "overhead-0.3.0-preview.21+mc26.3-sources.jar",
+      "bytes": 476577,
+      "sha256": "1d759d9cd7b12fb7e860a18e025b5232577c386ceef3e8f88584f25215de518c"
+    },
+    {
+      "file": "overhead-0.3.0-preview.21+mc26.3-project.zip",
+      "bytes": 4006214,
+      "sha256": "5151f707a7650dde4bc2761245c3a58b1196136576dbae78f99acce2f035c3c7"
+    }
+  ],
+  "pythonCleanExportTests": {
+    "rootTests": 57,
+    "nestedTests": 114,
+    "expectedWindowsSymlinkSkips": 1,
+    "allPassed": true
+  },
+  "stableReleaseAcceptance": false,
+  "shaderRouting": "unchanged",
+  "metadataCostNative": "unmeasured_combination",
+  "status": "source_reproduction_not_visual_or_release_acceptance",
+  "nativeCost": "unmeasured_combination"
+}
