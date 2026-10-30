@@ -52,7 +52,7 @@ class SceneGeometryTest {
         assertEquals(0, size.getInt(queue)); assertNull(faces.get(queue)); assertNull(distances.get(queue));
         add.invoke(queue, quad(new Vec3d(0, 0, 8), -1), 0, context);
         assertEquals(1, size.getInt(queue));
-        assertEquals(16, ((AmbientQuad[]) faces.get(queue)).length);
+        assertEquals(16, ((Object[]) faces.get(queue)).length);
         assertEquals(16, ((double[]) distances.get(queue)).length);
     }
 

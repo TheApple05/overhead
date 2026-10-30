@@ -39,12 +39,19 @@ class OceanBillboardEquivalenceTest {
         var after = List.of(actual.a(), actual.b(), actual.c(), actual.d());
         for (int corner = 0; corner < 4; corner++) {
             Vec3d a = before.get(corner), b = after.get(corner);
-            assertEquals(Double.doubleToRawLongBits(a.x()), Double.doubleToRawLongBits(b.x()));
-            assertEquals(Double.doubleToRawLongBits(a.y()), Double.doubleToRawLongBits(b.y()));
-            assertEquals(Double.doubleToRawLongBits(a.z()), Double.doubleToRawLongBits(b.z()));
+            sameCoordinate(a.x(), b.x());
+            sameCoordinate(a.y(), b.y());
+            sameCoordinate(a.z(), b.z());
         }
         assertEquals(expected, actual);
         assertNull(actual.previous());
+    }
+
+    private static void sameCoordinate(double expected, double actual) {
+        // Invalid-input arithmetic can produce either NaN sign after JIT compilation.
+        // Every non-NaN value, including signed zero and infinities, still needs exact bits.
+        if (Double.isNaN(expected)) assertTrue(Double.isNaN(actual));
+        else assertEquals(Double.doubleToRawLongBits(expected), Double.doubleToRawLongBits(actual));
     }
 
     /** Frozen a07d992 vector construction, including its normalization/fallback rounding. */

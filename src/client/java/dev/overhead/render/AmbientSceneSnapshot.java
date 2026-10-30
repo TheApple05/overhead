@@ -72,9 +72,10 @@ public final class AmbientSceneSnapshot {
                 end = range.firstQuad + range.quadCount;
             }
             List<MeshGroup> groups = new ArrayList<>(ranges.size());
+            AmbientFaceList.Cursor cursor = AmbientFaceList.cursor(faces);
             long visits = 0;
             for (Range range : ranges) {
-                BoundResult result = bounds(faces, range.firstQuad, range.quadCount);
+                BoundResult result = bounds(cursor, range.firstQuad, range.quadCount);
                 visits += result.visits;
                 groups.add(new MeshGroup(range.firstQuad, range.quadCount, range.wholeAnimal, result.box, range.shaderRoles));
             }
@@ -124,14 +125,15 @@ public final class AmbientSceneSnapshot {
                                                 PublicationWork work) {
         int total = 0;
         for (Batch batch : ordered) if (batch != null) total = Math.addExact(total, batch.faces.size());
-        List<AmbientQuad> faces = new ArrayList<>(total);
+        List<List<AmbientQuad>> faces = new ArrayList<>(ordered.size());
         List<PlacedBatch> placed = new ArrayList<>(ordered.size());
+        int first = 0;
         for (Batch batch : ordered) {
             if (batch == null) continue;
-            placed.add(new PlacedBatch(faces.size(), batch));
-            faces.addAll(batch.faces);
+            placed.add(new PlacedBatch(first, batch));
+            faces.add(batch.faces); first += batch.faces.size();
         }
-        return new AmbientSceneSnapshot(generation, worldIdentity, immutableFaces(faces), List.copyOf(placed),
+        return new AmbientSceneSnapshot(generation, worldIdentity, AmbientFaceList.concatenate(faces), List.copyOf(placed),
                 work == null ? PublicationWork.NONE : work);
     }
     public long generation() { return generation; }
@@ -141,21 +143,29 @@ public final class AmbientSceneSnapshot {
     boolean matchesWorld(Object currentWorld) { return currentWorld != null && worldIdentity == currentWorld; }
 
     private static List<AmbientQuad> immutableFaces(List<AmbientQuad> source) {
-        if (source == null) return List.of();
-        try { return List.copyOf(source); }
-        catch (NullPointerException malformed) {
-            // The raw extractor already skips null faces; malformed metadata must not hide valid neighbors.
-            return Collections.unmodifiableList(new ArrayList<>(source));
-        }
+        return AmbientFaceList.immutable(source);
     }
 
     private record BoundResult(AABB box, long visits) { }
-    private static BoundResult bounds(List<AmbientQuad> faces, int first, int count) {
+    private static BoundResult bounds(AmbientFaceList.Cursor cursor, int first, int count) {
         double minX = Double.POSITIVE_INFINITY, minY = minX, minZ = minX;
         double maxX = Double.NEGATIVE_INFINITY, maxY = maxX, maxZ = maxX;
         long visits = 0;
         for (int i = first; i < first + count; i++) {
-            AmbientQuad q = faces.get(i);
+            cursor.select(i);
+            PlanktonColumn column = cursor.column();
+            if (column != null) {
+                int face = cursor.sprite();
+                for (int corner = 0; corner < 4; corner++) {
+                    visits++;
+                    double x = column.coordinate(face, corner, 0), y = column.coordinate(face, corner, 1), z = column.coordinate(face, corner, 2);
+                    if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return new BoundResult(null, visits);
+                    minX = Math.min(minX, x); minY = Math.min(minY, y); minZ = Math.min(minZ, z);
+                    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); maxZ = Math.max(maxZ, z);
+                }
+                continue;
+            }
+            AmbientQuad q = cursor.quad();
             if (q == null) return new BoundResult(null, visits);
             AmbientQuad.Previous previous = q.previous();
             for (int corner = 0; corner < (previous == null ? 4 : 8); corner++) {
@@ -215,7 +225,7 @@ public final class AmbientSceneSnapshot {
         @Override public int size() { return Math.min(faces.size(), SOURCE_QUAD_LIMIT); }
         Prepared prepare(Frustum frustum, Vec3d camera) {
             Trace trace = new Trace(snapshot == null ? 0 : snapshot.generation, size());
-            return snapshot == null ? new Prepared(faces.subList(0, size()), new BitSet(), List.of(), trace)
+            return snapshot == null ? new Prepared(faces, new BitSet(), List.of(), trace)
                     : snapshot.prepare(currentWorld, frustum, camera, rangePolicy, trace, retainShaderRoles);
         }
     }
@@ -253,7 +263,7 @@ public final class AmbientSceneSnapshot {
                 }
             }
         }
-        return new Prepared(rawFaces.subList(0, limit), rejected, List.copyOf(animals), trace,
+        return new Prepared(rawFaces, rejected, List.copyOf(animals), trace,
                 retainShaderRoles ? batches : List.of());
     }
 
@@ -263,6 +273,7 @@ public final class AmbientSceneSnapshot {
         private final BitSet rejected;
         private final List<Range> animals;
         private final List<PlacedBatch> roleBatches;
+        private final AmbientFaceList.Cursor cursor;
         final Trace trace;
         private int animalCursor;
         private int roleBatchCursor,roleGroupCursor,previousRoleIndex=-1;
@@ -272,12 +283,24 @@ public final class AmbientSceneSnapshot {
         private Prepared(List<AmbientQuad> faces,BitSet rejected,List<Range> animals,Trace trace,List<PlacedBatch> roleBatches) {
             this.faces = faces; this.rejected = rejected; this.animals = animals; this.trace = trace;
             this.roleBatches=roleBatches;
+            cursor=AmbientFaceList.cursor(faces);
         }
-        int size() { return faces.size(); }
-        AmbientQuad face(int index) { return rejected.get(index) ? null : faces.get(index); }
+        int size() { return Math.min(faces.size(),trace.sourcePrefixFaces); }
+        AmbientQuad face(int index) {
+            if(index<0 || index>=size())throw new IndexOutOfBoundsException(index);
+            return rejected.get(index) ? null : faces.get(index);
+        }
+        boolean select(int index) {
+            if(index<0 || index>=size())throw new IndexOutOfBoundsException(index);
+            if(rejected.get(index))return false;
+            cursor.select(index);return true;
+        }
+        AmbientQuad selectedFace() { return cursor.quad(); }
+        PlanktonColumn selectedColumn() { return cursor.column(); }
+        int selectedSprite() { return cursor.sprite(); }
         /** Walk existing immutable groups by original source index; rejected faces never shift roles. */
         ShaderMaterialRoles.Role roleAt(int index) {
-            if(index<0 || index>=faces.size() || rejected.get(index))return ShaderMaterialRoles.Role.LEGACY;
+            if(index<0 || index>=size() || rejected.get(index))return ShaderMaterialRoles.Role.LEGACY;
             if(index<previousRoleIndex) {roleBatchCursor=0;roleGroupCursor=0;}
             previousRoleIndex=index;
             while(roleBatchCursor<roleBatches.size()) {
@@ -311,6 +334,7 @@ public final class AmbientSceneSnapshot {
             trace.facesDeliveredToInterpolation++;
             if (q.previous() != null) trace.interpolatedVertices += 4;
         }
+        void deliveringCompact() { trace.facesDeliveredToInterpolation++; }
     }
 
     static final class Trace {

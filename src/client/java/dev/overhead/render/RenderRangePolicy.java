@@ -55,6 +55,17 @@ public record RenderRangePolicy(boolean nearbyOnly, double horizontalRadius) {
         return padded(minX, minZ, maxX, maxZ, camera);
     }
 
+    boolean allowsQuad(PlanktonColumn column,int face,Vec3d camera) {
+        if(!nearbyOnly)return true;
+        double minX=Double.POSITIVE_INFINITY,minZ=minX,maxX=Double.NEGATIVE_INFINITY,maxZ=maxX;
+        for(int corner=0;corner<4;corner++) {
+            double x=column.coordinate(face,corner,0),y=column.coordinate(face,corner,1),z=column.coordinate(face,corner,2);
+            if(!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z))return false;
+            minX=Math.min(minX,x);minZ=Math.min(minZ,z);maxX=Math.max(maxX,x);maxZ=Math.max(maxZ,z);
+        }
+        return padded(minX,minZ,maxX,maxZ,camera);
+    }
+
     boolean allowsQuad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, Vec3d camera) {
         if (!nearbyOnly) return true;
         if (a == null || b == null || c == null || d == null || !a.isFinite() || !b.isFinite() || !c.isFinite() || !d.isFinite()) return false;

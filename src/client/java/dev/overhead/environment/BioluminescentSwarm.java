@@ -1,6 +1,8 @@
 package dev.overhead.environment;
 
 import dev.overhead.render.AmbientQuad;
+import dev.overhead.render.AmbientFaceList;
+import dev.overhead.render.PlanktonColumn;
 import dev.overhead.render.ShaderMaterialRoles;
 import dev.overhead.scene.Observation;
 import dev.overhead.scene.SceneSettings;
@@ -300,10 +302,11 @@ public final class BioluminescentSwarm {
     static int opportunityDelay(double activity, boolean populated) { return (int)Math.ceil((populated?90:24)/Math.clamp(activity,.25,2)); }
     private void extractAndMove(boolean advance) {
         ArrayList<AmbientQuad> extracted = new ArrayList<>();
+        ArrayList<PlanktonColumn> compactColumns = new ArrayList<>();
         ArrayList<VisibleAnimal> creatures = new ArrayList<>();
         ArrayList<VisibleEffect> effects = new ArrayList<>();
         planktonQuads=0;currentQuads=0;surfaceQuads=0;
-        if(!previewMode) extractHabitats(extracted,effects);
+        if(!previewMode) extractHabitats(extracted,effects,compactColumns);
         // Stable round-robin across schools gives each region readable silhouettes before
         // any one school gets all its detail faces. Limit close mesh detail explicitly.
         LinkedHashMap<Long,List<Animal>> grouped=new LinkedHashMap<>();
@@ -362,7 +365,7 @@ public final class BioluminescentSwarm {
                     OceanWildlifeGeometry.shaderRoleLayout(animal.jelly,detailed,mesh)));
             if(detailed)detailedCount++;
         }
-        snapshot=List.copyOf(extracted);visibleAnimals=List.copyOf(creatures);visibleEffects=List.copyOf(effects);
+        snapshot=AmbientFaceList.compact(extracted,compactColumns);visibleAnimals=List.copyOf(creatures);visibleEffects=List.copyOf(effects);
     }
     private record AnimalPose(Vec3d position, double yaw, double distance, int age, int alpha) { }
     private AnimalPose pose(Animal animal, boolean advance) {
@@ -380,7 +383,8 @@ public final class BioluminescentSwarm {
         int alpha=(int)Math.round(230*fade*(.88+.12*Math.sin(age*.035+animal.phase)));
         return new AnimalPose(candidate,yaw,distance,age,alpha);
     }
-    private void extractHabitats(ArrayList<AmbientQuad> out,ArrayList<VisibleEffect> effects) {
+    private void extractHabitats(ArrayList<AmbientQuad> out,ArrayList<VisibleEffect> effects,List<PlanktonColumn> compactColumns) {
+        PlanktonColumn.Scratch plankton = null;
         double night=nightVisibility(observation.dayFraction());
         List<Habitat> ordered=habitats.values().stream().sorted(Comparator.comparingDouble(h -> h.anchor.distanceTo(observation.camera()))).toList();
         int ambientReadEnd=Math.min(readLimit,reads+(int)Math.floor(readLimit*.65));
@@ -417,8 +421,15 @@ public final class BioluminescentSwarm {
                 if(!water(center))continue;
                 int hue=mix(0x39ffe5,0x6d98ff,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+band))*.65);
                 // Four organisms share the existing validated column; no new source cell is queried.
-                List<AmbientQuad> bloom=planktonColumnMesh(center,observation.camera(),hash,phase,ticks,hue,fade);
-                if(emit(out,effects,"plankton",center,.7,bloom,PLANKTON_ROLES))planktonQuads+=bloom.size();
+                if(plankton==null)plankton=new PlanktonColumn.Scratch();
+                planktonColumnInto(plankton,center,observation.camera(),hash,phase,ticks,hue,fade);
+                if(out.size()+PlanktonColumn.FACES<=Math.min(MAX_QUADS,ambientQuadBudget()) && verified(plankton,center,center)) {
+                    int first=out.size();
+                    compactColumns.add(plankton.freeze(first));
+                    for(int face=0;face<PlanktonColumn.FACES;face++)out.add(null);
+                    effects.add(new VisibleEffect("plankton",center,.7,first,PlanktonColumn.FACES,PLANKTON_ROLES));
+                    planktonQuads+=PlanktonColumn.FACES;
+                }
             }
             if(reads>=ambientReadEnd)continue;
             Vec3d surface=new Vec3d(Math.floor(habitat.anchor.x())+.5,habitat.surface-.025,Math.floor(habitat.anchor.z())+.5);
@@ -487,6 +498,45 @@ public final class BioluminescentSwarm {
             bloom.add(billboard(point,camera,size,color,AmbientQuad.Material.PLANKTON));
         }
         return bloom;
+    }
+    /** Same procedural positions and billboard arithmetic as the historical object helper. */
+    static void planktonColumnInto(PlanktonColumn.Scratch out,Vec3d center,Vec3d camera,long hash,
+                                   double phase,double time,int hue,double fade) {
+        billboardInto(out,0,center.x(),center.y(),center.z(),camera,.33,tint(hue,(int)(145*fade)));
+        for(int mote=0;mote<4;mote++) {
+            double p=phase+mote*2.3999632297;
+            double radial=.12+.12*OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+73));
+            double x=center.x()+Math.cos(p+time*.004)*radial;
+            double y=center.y()+Math.sin(p*1.7+time*.013)*.23;
+            double z=center.z()+Math.sin(p+time*.004)*radial;
+            double size=.085+.025*(.5+.5*Math.sin(time*.06+p));
+            int rgb=mix(hue,0xc8fff5,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+81))*.65);
+            int color=tint(rgb,(int)(245*fade*(.72+.28*Math.sin(time*.045+p))));
+            billboardInto(out,mote+1,x,y,z,camera,size,color);
+        }
+    }
+    private static void billboardInto(PlanktonColumn.Scratch out,int face,double x,double y,double z,
+                                      Vec3d camera,double radius,int argb) {
+        double nx=camera.x()-x,ny=camera.y()-y,nz=camera.z()-z;
+        double length=Math.sqrt(nx*nx+ny*ny+nz*nz);
+        if(length<1e-10) { nx=0;ny=0;nz=0; }
+        else { double inverse=1/length;nx*=inverse;ny*=inverse;nz*=inverse; }
+        if(nx*nx+ny*ny+nz*nz<1e-10) {nx=0;ny=0;nz=1;}
+        double rx=nz,ry=0,rz=-nx;
+        length=Math.sqrt(rx*rx+ry*ry+rz*rz);
+        if(length<1e-10) {rx=0;ry=0;rz=0;}
+        else {double inverse=1/length;rx*=inverse;ry*=inverse;rz*=inverse;}
+        if(rx*rx+ry*ry+rz*rz<1e-10) {rx=1;ry=0;rz=0;}
+        double ux=ny*rz,uy=nz*rx-nx*rz,uz=-ny*rx;
+        length=Math.sqrt(ux*ux+uy*uy+uz*uz);
+        if(length<1e-10) {ux=0;uy=0;uz=0;}
+        else {double inverse=1/length;ux*=inverse;uy*=inverse;uz*=inverse;}
+        rx*=radius;ry*=radius;rz*=radius;ux*=radius;uy*=radius;uz*=radius;
+        out.vertex(face,0,(x-rx)-ux,(y-ry)-uy,(z-rz)-uz);
+        out.vertex(face,1,(x+rx)-ux,(y+ry)-uy,(z+rz)-uz);
+        out.vertex(face,2,(x+rx)+ux,(y+ry)+uy,(z+rz)+uz);
+        out.vertex(face,3,(x-rx)+ux,(y-ry)+uy,(z-rz)+uz);
+        out.color(face,argb);
     }
     /** A rounded, flow-aligned accent; none of its faces has a hard full-cell texture edge. */
     static List<AmbientQuad> surfaceGlint(Vec3d center,Vec3d direction,double phase,double time,double fade) {
@@ -665,6 +715,20 @@ public final class BioluminescentSwarm {
     }
     private boolean verified(List<AmbientQuad> mesh,Vec3d from,Vec3d to) {
         return verified(mesh,null,from,to);
+    }
+    private boolean verified(PlanktonColumn.Scratch mesh,Vec3d from,Vec3d to) {
+        if(!water(from) || !water(from.lerp(to,.5)) || !water(to))return false;
+        double minX=to.x(),minY=to.y(),minZ=to.z(),maxX=minX,maxY=minY,maxZ=minZ;
+        for(int face=0;face<PlanktonColumn.FACES;face++)for(int corner=0;corner<4;corner++) {
+            double x=mesh.coordinate(face,corner,0),y=mesh.coordinate(face,corner,1),z=mesh.coordinate(face,corner,2);
+            if(!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z))return false;
+            minX=Math.min(minX,x);minY=Math.min(minY,y);minZ=Math.min(minZ,z);
+            maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);maxZ=Math.max(maxZ,z);
+        }
+        for(int x=(int)Math.floor(minX);x<=(int)Math.floor(maxX);x++)
+            for(int y=(int)Math.floor(minY);y<=(int)Math.floor(maxY);y++)
+                for(int z=(int)Math.floor(minZ);z<=(int)Math.floor(maxZ);z++)if(!water(x,y,z))return false;
+        return true;
     }
     private boolean verified(List<AmbientQuad> mesh,List<AmbientQuad> previous,Vec3d from,Vec3d to) {
         if(!water(from) || !water(from.lerp(to,.5)) || !water(to))return false;

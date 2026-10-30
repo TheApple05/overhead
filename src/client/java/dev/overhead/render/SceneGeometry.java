@@ -82,6 +82,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         for (var rainbow : scene.rainbows()) rainbow(transparent, rainbow, context);
         for (var aurora : scene.auroras()) aurora(transparent, aurora, context);
         int ambientLimit = grouped == null ? Math.min(ambient.size(), 8_192) : grouped.size();
+        AmbientFaceList.Cursor compactCursor=grouped==null && ambient instanceof AmbientFaceList ? AmbientFaceList.cursor(ambient):null;
         for (int i = 0; i < ambientLimit
                 && transparent.size() + surfaces.size() + ambientTransparent.size + ambientSurfaces.size < MAX_QUADS; i++) {
             if (grouped != null) {
@@ -89,7 +90,21 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                         - ambientTransparent.size - ambientSurfaces.size);
                 if (next > i) { i = next - 1; continue; }
             }
-            AmbientQuad q = grouped == null ? ambient.get(i) : grouped.face(i);
+            AmbientQuad q;
+            PlanktonColumn column=null;int sprite=-1;
+            if(grouped!=null) {
+                if(!grouped.select(i))continue;
+                column=grouped.selectedColumn();sprite=grouped.selectedSprite();q=grouped.selectedFace();
+            } else if(compactCursor!=null) {
+                compactCursor.select(i);column=compactCursor.column();sprite=compactCursor.sprite();q=compactCursor.quad();
+            } else q=ambient.get(i);
+            if(column!=null) {
+                if(!rangePolicy.allowsQuad(column,sprite,camera))continue;
+                if(grouped!=null)grouped.deliveringCompact();
+                byte shaderRole=retainShaderRoles ? ShaderMaterialRoles.code(grouped.roleAt(i)):0;
+                ambientTransparent.add(column,sprite,transparent.size(),context,shaderRole);
+                continue;
+            }
             if (q == null || !rangePolicy.allowsQuad(q, camera)) continue;
             if (grouped != null) grouped.delivering(q);
             byte shaderRole=retainShaderRoles ? ShaderMaterialRoles.code(grouped.roleAt(i)) : 0;
@@ -123,8 +138,12 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 out.quad(generated.get(generatedIndex++), context.camera);
             } else {
                 int slot = ambient.slot(ambientIndex++);
-                if(ambient.shaderRoles==null)out.quad(ambient.faces[slot],ambient.distances[slot],context);
-                else out.quad(ambient.faces[slot],ambient.distances[slot],context,ambient.shaderRoles[slot]);
+                Object source=ambient.faces[slot];
+                if(source instanceof PlanktonColumn column)
+                    out.quad(column,ambient.compactFaces[slot],ambient.distances[slot],context,
+                            ambient.shaderRoles==null?0:ambient.shaderRoles[slot]);
+                else if(ambient.shaderRoles==null)out.quad((AmbientQuad)source,ambient.distances[slot],context);
+                else out.quad((AmbientQuad)source,ambient.distances[slot],context,ambient.shaderRoles[slot]);
             }
         }
     }
@@ -491,7 +510,8 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
 
     /** Extraction-local references and primitive keys; none of this storage reaches submitted state. */
     private static final class AmbientQueue {
-        AmbientQuad[] faces;
+        Object[] faces;
+        byte[] compactFaces;
         double[] distances;
         int[] order;
         byte[] shaderRoles;
@@ -532,15 +552,41 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             double far = q.material() == AmbientQuad.Material.CLOUD ? Math.max(512, context.far) : context.far;
             float fade = (float) Math.clamp((far - Math.sqrt(distanceSquared)) / (far * .22), 0, 1);
             if (fade < .002) return;
+            append(q,-1,distanceSquared,shaderRole);
+        }
+
+        void add(PlanktonColumn column,int face,int generatedSize,Context context,byte shaderRole) {
+            double ax=column.coordinate(face,0,0),ay=column.coordinate(face,0,1),az=column.coordinate(face,0,2);
+            double bx=column.coordinate(face,1,0),by=column.coordinate(face,1,1),bz=column.coordinate(face,1,2);
+            double cx=column.coordinate(face,2,0),cy=column.coordinate(face,2,1),cz=column.coordinate(face,2,2);
+            double dx=column.coordinate(face,3,0),dy=column.coordinate(face,3,1),dz=column.coordinate(face,3,2);
+            if(!finite(ax,ay,az) || !finite(bx,by,bz) || !finite(cx,cy,cz) || !finite(dx,dy,dz))return;
+            int color=column.color(face);
+            if(generatedSize+size>=MAX_QUADS || color>>>24==0)return;
+            if(!context.visible(ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz))return;
+            // Keep the corner-sum order rather than substituting the procedural center.
+            double x=(ax+bx+cx+dx)*.25-context.camera.x();
+            double y=(ay+by+cy+dy)*.25-context.camera.y();
+            double z=(az+bz+cz+dz)*.25-context.camera.z();
+            double distanceSquared=x*x+y*y+z*z;
+            float fade=(float)Math.clamp((context.far-Math.sqrt(distanceSquared))/(context.far*.22),0,1);
+            if(fade<.002)return;
+            append(column,face,distanceSquared,shaderRole);
+        }
+
+        private void append(Object source,int face,double distanceSquared,byte shaderRole) {
             if (faces == null || size == faces.length) {
                 int capacity = Math.min(MAX_QUADS, faces == null ? 16 : faces.length * 2);
-                faces = faces == null ? new AmbientQuad[capacity] : Arrays.copyOf(faces, capacity);
+                faces = faces == null ? new Object[capacity] : Arrays.copyOf(faces, capacity);
                 distances = distances == null ? new double[capacity] : Arrays.copyOf(distances, capacity);
+                if(compactFaces!=null)compactFaces=Arrays.copyOf(compactFaces,capacity);
                 if(shaderRoles!=null)shaderRoles=Arrays.copyOf(shaderRoles,capacity);
             }
+            if(face>=0 && compactFaces==null)compactFaces=new byte[faces.length];
+            if(compactFaces!=null)compactFaces[size]=(byte)face;
             if(shaderRoles==null && shaderRole!=0)shaderRoles=new byte[faces.length];
             if(shaderRoles!=null)shaderRoles[size]=shaderRole;
-            faces[size] = q; distances[size++] = distanceSquared;
+            faces[size] = source; distances[size++] = distanceSquared;
         }
 
         int slot(int index) { return order == null ? index : order[index]; }
@@ -744,6 +790,20 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         void quad(AmbientQuad q,double distanceSquared,Context context,byte shaderRole) {
             currentShaderRole=shaderRole;
             quad(q,distanceSquared,context);
+            currentShaderRole=0;
+        }
+        void quad(PlanktonColumn column,int face,double distanceSquared,Context context,byte shaderRole) {
+            currentShaderRole=shaderRole;
+            double ax=column.coordinate(face,0,0),ay=column.coordinate(face,0,1),az=column.coordinate(face,0,2);
+            double bx=column.coordinate(face,1,0),by=column.coordinate(face,1,1),bz=column.coordinate(face,1,2);
+            double cx=column.coordinate(face,2,0),cy=column.coordinate(face,2,1),cz=column.coordinate(face,2,2);
+            double dx=column.coordinate(face,3,0),dy=column.coordinate(face,3,1),dz=column.coordinate(face,3,2);
+            int ca=column.color(face),cb=ca,cc=ca,cd=ca;
+            float fade=(float)Math.clamp((context.far-Math.sqrt(distanceSquared))/(context.far*.22),0,1);
+            ca=multiplyAlpha(ca,fade);cb=multiplyAlpha(cb,fade);cc=multiplyAlpha(cc,fade);cd=multiplyAlpha(cd,fade);
+            AmbientQuad.Material material=PlanktonColumn.material(face);
+            triangle(ax,ay,az,bx,by,bz,cx,cy,cz,ca,cb,cc,context.camera,material,0,0,0,1,0,1,1);
+            triangle(ax,ay,az,cx,cy,cz,dx,dy,dz,ca,cc,cd,context.camera,material,0,0,0,1,1,0,1);
             currentShaderRole=0;
         }
         void triangle(Vec3d a, Vec3d b, Vec3d c, int ca, int cb, int cc, Vec3d camera,

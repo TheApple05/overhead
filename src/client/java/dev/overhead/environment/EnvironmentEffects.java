@@ -2,6 +2,7 @@ package dev.overhead.environment;
 
 import dev.overhead.config.ExpandedSettings;
 import dev.overhead.render.AmbientQuad;
+import dev.overhead.render.AmbientFaceList;
 import dev.overhead.scene.Observation;
 import dev.overhead.scene.SceneSettings;
 import dev.overhead.scene.Vec3d;
@@ -839,10 +840,11 @@ public final class EnvironmentEffects {
     }
 
     private void extract() {
-        ArrayList<AmbientQuad> quads = new ArrayList<>(512);
+        List<AmbientQuad> ocean=swarm.snapshot();
+        ArrayList<AmbientQuad> quads = new ArrayList<>(Math.max(512,ocean.size()));
         // Reserve the complete ocean allocation before nearby incidental effects. Cutting
         // an animal's mesh mid-body when foam gets busy breaks both its silhouette and glow.
-        quads.addAll(swarm.snapshot());
+        for(int face=0;face<ocean.size();face++)quads.add(null);
         for (Mark mark : marks) drawMark(quads, mark);
         for (Wave wave : waves) drawWave(quads, wave);
         for (Flutter flutter : flutters) drawFlutter(quads, flutter);
@@ -852,7 +854,7 @@ public final class EnvironmentEffects {
         for (Shaft shaft : shafts) drawShaft(quads, shaft);
         for (Leaf leaf : leaves) drawLeaf(quads, leaf);
         for (OwnedWaterMote mote : waterMotes) drawWaterMote(quads, mote);
-        snapshot = List.copyOf(quads);
+        snapshot = AmbientFaceList.reservedPrefix(ocean,quads);
     }
 
     private void drawMark(List<AmbientQuad> out, Mark mark) {
