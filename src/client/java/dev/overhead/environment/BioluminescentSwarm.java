@@ -385,6 +385,7 @@ public final class BioluminescentSwarm {
     }
     private void extractHabitats(ArrayList<AmbientQuad> out,ArrayList<VisibleEffect> effects,List<PlanktonColumn> compactColumns) {
         PlanktonColumn.Scratch plankton = null;
+        PlanktonMotionScratch motion = null;
         double night=nightVisibility(observation.dayFraction());
         List<Habitat> ordered=habitats.values().stream().sorted(Comparator.comparingDouble(h -> h.anchor.distanceTo(observation.camera()))).toList();
         int ambientReadEnd=Math.min(readLimit,reads+(int)Math.floor(readLimit*.65));
@@ -416,13 +417,18 @@ public final class BioluminescentSwarm {
             double fade=habitatFade(habitat,distance,night);if(fade<=0)continue;
             long hash=habitat.cell.hash();double phase=habitat.cell.phase();
             int columns=distance<72?6:3;
+            boolean motionPrepared=false;
             for(int band=0;band<columns && reads<ambientReadEnd;band++) {
                 Vec3d center=OceanHabitatLayout.planktonColumn(habitat.cell,band,habitat.surface);
                 if(!water(center))continue;
                 int hue=mix(0x39ffe5,0x6d98ff,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+band))*.65);
                 // Four organisms share the existing validated column; no new source cell is queried.
                 if(plankton==null)plankton=new PlanktonColumn.Scratch();
-                planktonColumnInto(plankton,center,observation.camera(),hash,phase,ticks,hue,fade);
+                if(!motionPrepared) {
+                    if(motion==null)motion=new PlanktonMotionScratch();
+                    motion.prepare(hash,phase,ticks);motionPrepared=true;
+                }
+                planktonPreparedColumnInto(plankton,center,observation.camera(),motion,hue,fade);
                 if(out.size()+PlanktonColumn.FACES<=Math.min(MAX_QUADS,ambientQuadBudget()) && verified(plankton,center,center)) {
                     int first=out.size();
                     compactColumns.add(plankton.freeze(first));
@@ -512,6 +518,43 @@ public final class BioluminescentSwarm {
             double size=.085+.025*(.5+.5*Math.sin(time*.06+p));
             int rgb=mix(hue,0xc8fff5,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+81))*.65);
             int color=tint(rgb,(int)(245*fade*(.72+.28*Math.sin(time*.045+p))));
+            billboardInto(out,mote+1,x,y,z,camera,size,color);
+        }
+    }
+    /** One extraction-local workspace; no world, camera, source-column or snapshot references. */
+    static final class PlanktonMotionScratch {
+        private static final int STRIDE=6;
+        private final double[] values=new double[4*STRIDE];
+        private boolean prepared;
+
+        void prepare(long hash,double phase,double time) {
+            for(int mote=0;mote<4;mote++) {
+                int first=mote*STRIDE;
+                double p=phase+mote*2.3999632297;
+                double radial=.12+.12*OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+73));
+                values[first]=Math.cos(p+time*.004)*radial;
+                values[first+1]=Math.sin(p*1.7+time*.013)*.23;
+                values[first+2]=Math.sin(p+time*.004)*radial;
+                values[first+3]=.085+.025*(.5+.5*Math.sin(time*.06+p));
+                values[first+4]=OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+mote+81))*.65;
+                values[first+5]=.72+.28*Math.sin(time*.045+p);
+            }
+            prepared=true;
+        }
+    }
+    /** Band-specific hue/fade, fresh eye-facing corners and immutable publication remain column-local. */
+    static void planktonPreparedColumnInto(PlanktonColumn.Scratch out,Vec3d center,Vec3d camera,
+                                           PlanktonMotionScratch motion,int hue,double fade) {
+        if(!motion.prepared)throw new IllegalStateException("Prepare extraction-local plankton motion before use");
+        billboardInto(out,0,center.x(),center.y(),center.z(),camera,.33,tint(hue,(int)(145*fade)));
+        for(int mote=0;mote<4;mote++) {
+            int first=mote*PlanktonMotionScratch.STRIDE;
+            double x=center.x()+motion.values[first];
+            double y=center.y()+motion.values[first+1];
+            double z=center.z()+motion.values[first+2];
+            double size=motion.values[first+3];
+            int rgb=mix(hue,0xc8fff5,motion.values[first+4]);
+            int color=tint(rgb,(int)(245*fade*motion.values[first+5]));
             billboardInto(out,mote+1,x,y,z,camera,size,color);
         }
     }

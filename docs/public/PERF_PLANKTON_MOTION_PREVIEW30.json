@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "status": "cpu_correctness_only_no_candidate_native_measurement",
+  "version": "0.3.0-preview.30-perf+mc26.3",
+  "sourceBaseCommit": "f7313f2991c70a3d136d800ae5baf267bae15639",
+  "baselineJarSha256": "b2852861958af454a099d55b723bff947cfbeeb87d71c9943bd98dd20a099924",
+  "candidateJarSha256": "df6b067907eb6ffaa7d7007ea4354020fcb75a1d257b2b755e7446a4e1acad15",
+  "candidateBytes": 747825,
+  "candidateClasses": 197,
+  "includesSeparateP27Experiment": false,
+  "change": "One lazy extraction-local24-double workspace prepares band-invariant mote motion per habitat; column-specific hue/fade and fresh billboard/water/admission/freeze paths remain.",
+  "correctness": {
+    "unitTests": 367,
+    "newMotionTests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "rawCoordinateBitAndColorParityCases": 1329,
+    "largeCoordinateCasesIncluded": 6,
+    "retainedColumnRefillChecks": 16,
+    "portablePrograms": [
+      "benchmarkLogicalFacesRegression",
+      "oceanDetailProbeRegression",
+      "benchmarkReadinessRegression",
+      "benchmarkCameraRegression",
+      "benchmarkResetRegression"
+    ],
+    "compactLogicalChecks": 22,
+    "packedGoldenFixtures": 45,
+    "cloudGoldenFixtures": 108,
+    "actualFrozenP21ProofRequested": false,
+    "privateCpuProofSha256": "a341edabc6171c5e6608bb679af230fecf82de2444120c416228a7717d9361ac"
+  },
+  "unchangedOriginalSource": {
+    "columnHelperRawSourceSha256": "b986f741122ec0108e59f259cb024b1ef9967072d9e1637ab910813bc04e5567",
+    "billboardHelperRawSourceSha256": "4971f738a2a4353da1fae2f00e91a782a7845ebcf759f21e406afdac239d46db",
+    "rawSourceBytesEqualToBase": true
+  },
+  "productionClassComparison": {
+    "changedExistingClasses": [
+      "dev/overhead/environment/BioluminescentSwarm$1.class",
+      "dev/overhead/environment/BioluminescentSwarm$CurrentKnot.class",
+      "dev/overhead/environment/BioluminescentSwarm.class"
+    ],
+    "addedClasses": ["dev/overhead/environment/BioluminescentSwarm$PlanktonMotionScratch.class"],
+    "removedClasses": [],
+    "allOtherProductionClassesByteIdentical": true,
+    "allRendererAndOriginalEmitterClassesByteIdentical": true,
+    "companionByteDifferenceCauseIndependentlyEstablished": false
+  },
+  "motivationOnlyFromSeparateP22Diagnostic": {
+    "productionJarSha256": "e2888c44b0916f0d771e9eadc7ab1ae4c2f221e4adcda04bed0d1f7722ec0db2",
+    "completePlanktonGlintMeanWallMicroseconds": 137.5628125,
+    "completeLoopFractionOfFullMeanWall": 0.1149334564996654,
+    "columnCalls": 110073,
+    "consecutiveHabitatHashTimeGroups": 20166,
+    "duplicateCommonInputCalls": 89907,
+    "duplicateFraction": 0.8167943092311466,
+    "pureTrigCostMeasured": false,
+    "candidateSpeedupMeasured": false
+  },
+  "pending": [
+    "candidate native source/read-count equivalence",
+    "matched timing and allocation measurements including workspace cost",
+    "repeatable performance and complete release validation"
+  ],
+  "candidateNativeRunCompleted": false,
+  "performanceAcceptance": false,
+  "visualAcceptance": false,
+  "compatibilityAcceptance": false,
+  "releaseAcceptance": false
+}
