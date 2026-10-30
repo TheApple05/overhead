@@ -256,11 +256,15 @@ public final class OverheadRenderer implements AutoCloseable {
     }
 
     public static void invalidateRenderState() {
+        clearExtractionScratch();
         LodCompat.invalidate();
         frameState = null;
         frameIris = null;
         if (IRIS != null) IRIS.invalidate();
     }
+
+    /** Queue scratch owns no submitted buffers; an active extraction defers its cleanup. */
+    public static void clearExtractionScratch() { SceneGeometry.invalidateExtractionScratch(); }
 
     private static synchronized void registerLifecycle() {
         if (lifecycleRegistered) return;
@@ -381,5 +385,5 @@ public final class OverheadRenderer implements AutoCloseable {
     }
 
     /** Event registrations are global; closed instances deliberately become no-ops. */
-    @Override public void close() { closed = true; environmentSupplier = List::of; ambientSnapshotSupplier = null; }
+    @Override public void close() { closed = true; environmentSupplier = List::of; ambientSnapshotSupplier = null; clearExtractionScratch(); }
 }

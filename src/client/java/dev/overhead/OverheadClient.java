@@ -168,6 +168,7 @@ public final class OverheadClient implements ClientModInitializer {
     }
 
     private void clearScenery() {
+        OverheadRenderer.clearExtractionScratch();
         scene.clear(); environment.clear(); clouds.clear(); books.clear(); scenery = List.of();
         cloudGroups.clear(); ambientSnapshot = AmbientSceneSnapshot.empty(++sceneryGeneration);
         CloudControl.setReplacingVanilla(false);
