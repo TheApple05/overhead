@@ -3,6 +3,7 @@
   "package": "dev.overhead.qa.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": ["ProfileWorldRenderMixin", "ProfileGeometryMixin", "FixedIrisTimerMixin", "ProfileFramerateMixin",
-    "StageSceneMixin", "StageEnvironmentMixin", "StageCloudMixin", "StageBookMixin", "StageClientMixin", "StageOceanMixin"],
+    "StageSceneMixin", "StageEnvironmentMixin", "StageCloudMixin", "StageBookMixin", "StageClientMixin", "StageOceanMixin",
+    "ProfileFrameBoundaryMixin", "ProfileSubmissionMixin", "ProfilePackedEmissionMixin", "BenchmarkObservationCameraMixin"],
   "injectors": {"defaultRequire": 1}
 }

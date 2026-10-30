@@ -7,6 +7,7 @@ import com.mojang.renderpearl.api.commands.GpuQueryPool;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -38,6 +39,7 @@ public final class NativeFrameProfiler {
     /** Allocate GPU query resources outside a deterministic benchmark's warm/measurement boundaries. */
     public static void prepare(int samples) {
         close();
+        RenderWorkProfiler.prepare();
         pool = RenderSystem.getDevice().createTimestampQueryPool(2);
         cpu.clear(); gpu.clear(); geometry.clear(); frameIntervals.clear(); geometryBytes.clear(); geometryCalls.clear();
         extraction.set(0); extractionBytes.set(0); extractionCalls.set(0); allocationObserved = false;
@@ -51,11 +53,13 @@ public final class NativeFrameProfiler {
     public static void startPrepared() {
         if (!prepared || active || recording || pending) throw new IllegalStateException("Native profiler start is not balanced with preparation");
         active = true;
+        RenderWorkProfiler.start();
     }
 
     /** Stop new observations at an END_CLIENT_TICK boundary; retain submitted resources until close. */
     public static void stopCollection() {
         if (!active || recording || stoppedAtBoundary) throw new IllegalStateException("Native profiler stop is not at a balanced world-frame boundary");
+        RenderWorkProfiler.stop();
         active = false; stoppedAtBoundary = true;
     }
 
@@ -95,7 +99,10 @@ public final class NativeFrameProfiler {
             }
             pending = false;
         }
-        if (done()) { active = false; return; }
+        if (done()) {
+            if (RenderWorkProfiler.enabled()) throw new IllegalStateException("Timing GPU target reached before the controlled live-tick boundary");
+            active = false; return;
+        }
         pendingExtraction = extraction.getAndSet(0);
         pendingExtractionBytes = extractionBytes.getAndSet(0);
         pendingExtractionCalls = extractionCalls.getAndSet(0);
@@ -115,14 +122,18 @@ public final class NativeFrameProfiler {
             if (allFrameWarmup > 0) allFrameWarmup--;
             else { allGeometry.add(nanos); allGeometryBytes.add(bytes); allGeometryCalls.add(calls); }
         }
-        if (!recording) return;
-        pendingCpu = System.nanoTime() - cpuStart;
-        encoder.writeTimestamp(pool, 1);
-        encoder = null; recording = false; pending = true;
+        if (recording) {
+            pendingCpu = System.nanoTime() - cpuStart;
+            encoder.writeTimestamp(pool, 1);
+            encoder = null; recording = false; pending = true;
+        }
+        // Same completed-world callback/120-frame warmup, including deferred GPU-query frames.
+        // Bookkeeping follows the GPU/CPU bracket so its own ledger writes do not extend that bracket.
+        RenderWorkProfiler.afterWorld();
     }
 
     public static Map<String, Object> result() {
-        return Map.of("samples", cpu.size(), "warmupSamples", 120,
+        var result = new LinkedHashMap<String, Object>(Map.of("samples", cpu.size(), "warmupSamples", 120,
                 "renderCpu", stats(cpu), "gpuWorldRender", stats(gpu), "overheadGeometryCpu", stats(geometry),
                 "worldFrameInterval", stats(frameIntervals),
                 "gpuQueryCoverage", Map.of("observedWorldFrames", observedWorldFrames,
@@ -137,7 +148,14 @@ public final class NativeFrameProfiler {
                         "scope", "ThreadMXBean allocated-byte deltas around actual SceneGeometry.extract calls; test-only instrumentation, not whole-process allocation"),
                 "collectionBoundary", Map.of("stoppedAtLiveTickBoundary", stoppedAtBoundary,
                         "unresolvedTailTimestampPair", pending,
-                        "scope", "A final asynchronous GPU query may remain unresolved at the tick boundary; no post-boundary samples or new queries are accepted, and resources remain owned until cleanup"));
+                        "scope", "A final asynchronous GPU query may remain unresolved at the tick boundary; no post-boundary samples or new queries are accepted, and resources remain owned until cleanup")));
+        if (RenderWorkProfiler.enabled()) {
+            var work = RenderWorkProfiler.result();
+            if (((Number) work.get("samples")).intValue() != allGeometry.size())
+                throw new IllegalStateException("Render-work and legacy extraction frame cohorts differ");
+            result.put("allWorldFrameOverheadWork", work);
+        }
+        return result;
     }
 
     public static Map<String, Object> framePacing() {
@@ -164,6 +182,7 @@ public final class NativeFrameProfiler {
     }
 
     public static void close() {
+        RenderWorkProfiler.close();
         active = false; recording = false; pending = false; prepared = false; encoder = null;
         if (pool != null) { pool.close(); pool = null; }
     }

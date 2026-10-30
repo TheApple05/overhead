@@ -315,8 +315,13 @@ public final class LivingOceanVisualFixture {
         boolean footageOnly = Boolean.getBoolean("overhead.qa.earlyOceanFootageOnly");
         boolean allocationOnly = Boolean.getBoolean("overhead.qa.earlyOceanAllocationOnly");
         boolean timingOnly = Boolean.getBoolean("overhead.qa.earlyOceanTimingOnly");
+        boolean pixelControls = Boolean.getBoolean("overhead.qa.earlyOceanPixelControls");
+        boolean detailProbe = OceanDetailProbe.requested();
         require((footageOnly ? 1 : 0) + (allocationOnly ? 1 : 0) + (timingOnly ? 1 : 0) <= 1,
                 "Footage, timing and allocation diagnostics require separate runs");
+        require(!pixelControls || footageOnly && !timingOnly && !allocationOnly, "Integrated pixels require the separate footage-only mode");
+        require(!detailProbe || timingOnly && !allocationOnly && !footageOnly && !pixelControls && repeats == 1,
+                "Detail probe requires its separate four-phase diagnostic mode");
         boolean oldHud = context.computeOnClient(client -> client.gui.hud.isHidden());
         boolean oldVsync = context.computeOnClient(client -> client.options.enableVsync().get());
         int oldLimit = context.computeOnClient(client -> client.options.framerateLimit().get());
@@ -333,7 +338,16 @@ public final class LivingOceanVisualFixture {
         report.put("repeatsPerView", repeats); report.put("uncappedRequested", uncapped);
         report.put("footageOnly", footageOnly); report.put("allocationOnly", allocationOnly);
         report.put("timingOnly", timingOnly);
-        if (timingOnly || allocationOnly) report.put("sourceSceneWarmupMode", BenchmarkSceneReset.MODE);
+        if (timingOnly || allocationOnly) {
+            report.put("sourceSceneWarmupMode", detailProbe ? OceanDetailProbe.MODE : BenchmarkSceneReset.MODE);
+            report.put("simulationCameraPolicy", BenchmarkObservationCamera.POLICY);
+            report.put("terrainReadinessPolicy", BenchmarkLoadedReadiness.POLICY);
+        }
+        var probePasses = new ArrayList<Map<String, Object>>();
+        if (detailProbe) {
+            report.put("detailProbeMode", OceanDetailProbe.MODE); report.put("detailProbePasses", probePasses);
+            report.put("method", "Four explicitly unmeasured effects-off/on surface/underwater phases, each with140 actual warmup ticks and20 actual route ticks. Passive copies of existing camera/detail/animal/cache state only; no profiler, video, additional terrain queries or population forcing.");
+        }
         report.put("settings", DEFAULTS); report.put("expandedSettings", ExpandedSettings.defaults());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Driver driver = driverRef.get();
@@ -341,6 +355,10 @@ public final class LivingOceanVisualFixture {
         });
         try {
             report.put("runtimeIdentity", evidenceIdentity(context));
+            if (pixelControls) context.runOnClient(client -> {
+                try { IntegratedPixelControl.prevalidateGeometry(); }
+                catch (ReflectiveOperationException error) { throw new IllegalStateException("Pixel control geometry ABI unavailable", error); }
+            });
             world.getServer().runCommand("tick unfreeze");
             world.getServer().runCommand("gamemode spectator @p");
             world.getServer().runCommand("time set 18000");
@@ -384,11 +402,15 @@ public final class LivingOceanVisualFixture {
                 context.waitTicks(10);
                 Driver driver = new Driver(integrated, route, underwater);
                 driver.integrated = true; driver.collectProjected = false;
+                if (timingOnly) driver.readinessTicket = BenchmarkLoadedReadiness.await(context, world, route.at(0, underwater));
                 Map<String, Object> start;
                 if (timingOnly) {
                     context.runOnClient(client -> {
-                        NativeFrameProfiler.prepare(100_000);
-                        driver.armBenchmark(NativeFrameProfiler::startPrepared, NativeFrameProfiler::stopCollection);
+                        if (detailProbe) driver.armDetailProbe(name);
+                        else {
+                            NativeFrameProfiler.prepare(100_000);
+                            driver.armBenchmark(NativeFrameProfiler::startPrepared, NativeFrameProfiler::stopCollection);
+                        }
                         driverRef.set(driver);
                     });
                     context.waitFor(client -> driver.benchmarkStarted || driver.failure != null, 2_400); driver.failureCheck();
@@ -406,19 +428,27 @@ public final class LivingOceanVisualFixture {
                 context.runOnClient(client -> { driver.moving = false; driver.measuring = false; });
                 var phase = driver.report(name);
                 phase.put("effectsEnabled", enabled);
-                phase.put("nativeWorldTiming", context.computeOnClient(client -> NativeFrameProfiler.result()));
+                if (!detailProbe) phase.put("nativeWorldTiming", context.computeOnClient(client -> NativeFrameProfiler.result()));
                 phase.put("windowRestore", restored); phase.put("windowAtStart", start);
                 var end = timingOnly ? driver.benchmarkWindowEnd : context.computeOnClient(NativeWindowDiagnostics::read);
                 phase.put("windowAtEnd", end);
-                phase.put("performanceValid", performanceWindowValid(start) && performanceWindowValid(end)
-                        && (!uncapped || !Boolean.TRUE.equals(start.get("vsync"))
-                        && ((Number) start.get("configuredFpsLimit")).intValue() == 260));
-                phase.put("timingScope", "All default production effects. Projected-face counting, framebuffer readback, recording and encoding disabled. 260 is Minecraft's maximum/unlimited limiter setting; inspect actual cadence. CPU/GPU/allocated-byte instrumentation remains QA-only.");
+                if (!detailProbe) phase.put("performanceValid", performanceWindowValid(start) && performanceWindowValid(end)
+                            && (!uncapped || !Boolean.TRUE.equals(start.get("vsync"))
+                            && ((Number) start.get("configuredFpsLimit")).intValue() == 260));
+                phase.put("timingScope", detailProbe ? "Passive short diagnostic; no native profiler or performance acceptance. Copying full actor/cache state deliberately changes workload."
+                        : "All default production effects. Projected-face counting, framebuffer readback, recording and encoding disabled. 260 is Minecraft's maximum/unlimited limiter setting; inspect actual cadence. CPU/GPU/allocated-byte instrumentation remains QA-only.");
                 phase.put("allOceanQuadsRetainedInEnvironment", driver.retainedOceanGeometry);
                 phase.put("peakSharedEnvironmentReads", driver.peakSharedReads);
                 phase.put("peakSharedEnvironmentQuads", driver.peakSharedQuads);
-                timings.add(phase); driverRef.set(null); context.runOnClient(client -> NativeFrameProfiler.close());
+                if (detailProbe) probePasses.add(phase); else timings.add(phase);
+                driverRef.set(null); context.runOnClient(client -> NativeFrameProfiler.close());
                 writeEarlyProgress(output, report, name, "timing_complete");
+            }
+            if (detailProbe) {
+                require(probePasses.size() == OceanDetailProbe.MAX_PHASES, "Detail probe missed a phase");
+                report.put("status", "detail_probe_completed_unmeasured_no_acceptance");
+                report.put("timingStatus", "not_collected_passive_diagnostic"); report.put("videoStatus", "not_collected_passive_diagnostic");
+                return;
             }
             if (timingOnly) {
                 boolean valid = !timings.isEmpty() && timings.stream().allMatch(phase -> Boolean.TRUE.equals(phase.get("performanceValid")));
@@ -466,6 +496,7 @@ public final class LivingOceanVisualFixture {
                     writeEarlyProgress(output, report, name, "coverage_complete");
                 } finally { if (recorder != null) recorder.close(); }
             }
+            if (pixelControls) integratedPixelControls(context, world, output, report, route);
             boolean timingValid = timings.stream().allMatch(phase -> Boolean.TRUE.equals(phase.get("performanceValid")));
             boolean effects = coverage.stream().allMatch(phase -> ((Number) phase.get("effectCoverageFraction")).doubleValue() >= .9
                     && ((Number) phase.get("longestEmptyGapSeconds")).doubleValue() <= 3);
@@ -475,7 +506,9 @@ public final class LivingOceanVisualFixture {
             report.put("coverageAcceptance", Map.of("effectsAtLeast90Percent", effects, "underwaterAnimalsAtLeast80PercentAndP10AtLeastThree", animals));
             if (footageOnly) {
                 report.put("timingStatus", "not_collected_footage_only; 60fps native presentation, 20Hz traversal and 10fps lossless recording");
-                report.put("status", effects && animals ? "footage_only_coverage_pass_visual_review_required" : "footage_only_coverage_below_target");
+                report.put("status", pixelControls
+                        ? effects && animals ? "early_integrated_pixel_controls_completed_visual_review_required" : "early_integrated_pixel_controls_coverage_below_target"
+                        : effects && animals ? "footage_only_coverage_pass_visual_review_required" : "footage_only_coverage_below_target");
             } else {
                 report.put("performanceBoundaryChecksPassed", timingValid);
                 report.put("status", effects && animals && timingValid ? "early_measured_pass_visual_and_comparative_budget_review_required" : "early_evidence_below_target");
@@ -486,6 +519,8 @@ public final class LivingOceanVisualFixture {
         } finally {
             driverRef.set(null);
             try { context.runOnClient(client -> {
+                BenchmarkObservationCamera.clear();
+                OceanDetailProbe.clear();
                 NativeFrameProfiler.close(); SimulationStageProfiler.stop(); OverheadClient.config().save(oldSettings, oldExpanded);
                 client.options.enableVsync().set(oldVsync); client.options.framerateLimit().set(oldLimit);
                 if (client.gui.hud.isHidden() != oldHud) client.gui.hud.toggle();
@@ -495,6 +530,88 @@ public final class LivingOceanVisualFixture {
                 writeEarlyProgress(output, report, "finished", "finished");
             }
         }
+    }
+
+    private static void integratedPixelControls(ClientGameTestContext context, TestSingleplayerContext world, Path output,
+                                                Map<String, Object> report, Route route) throws Exception {
+        String type = "stationary-integrated-mesh-off-on-off";
+        var pairs = new ArrayList<Map<String, Object>>();
+        var ledger = new LinkedHashMap<String, Object>();
+        var identity = (Map<?, ?>) report.get("runtimeIdentity"); var harness = (Map<?, ?>) identity.get("qaHarness");
+        ledger.put("schemaVersion", 1); ledger.put("status", "running"); ledger.put("controlType", type);
+        ledger.put("runtimeIdentitySha256", sha256(canonicalJson(identity).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        ledger.put("routeSha256", report.get("routeSha256")); ledger.put("productionJarSha256", identity.get("evidenceJarSha256"));
+        ledger.put("qaSourceSha256", harness.get("sourceSha256")); ledger.put("qaClassSha256", harness.get("classSha256"));
+        ledger.put("expectedOffControls", 12); ledger.put("expectedOnControls", 6); ledger.put("pairs", pairs);
+        ledger.put("limits", "Three fixed terrain-route stations per view. The hide switch changes only submitted Overhead mesh. The existing scene freeze clears Overhead-owned ambient particles (native and soft replacements) equally for ON and OFF; vanilla/background particles, water tint, fog and texture animation remain. Stationary controls are not moving off-control videos, and light pixels do not prove recognizable anatomy.");
+        report.put("integratedPixelControls", ledger);
+        boolean freezesRestored = true;
+        for (boolean underwater : new boolean[]{false, true}) for (int station = 0; station < 3; station++) {
+            double distance = route.length * station / 2.0;
+            teleport(world, route, distance, underwater); context.waitTicks(6);
+            world.getConnection().waitForChunksRender(false); context.waitTicks(SETTLE_TICKS);
+            var pair = new LinkedHashMap<String, Object>();
+            pair.put("station", station); pair.put("view", underwater ? "underwater" : "surface");
+            pair.put("routeDistanceBlocks", distance); pair.put("controlType", type);
+            pair.put("frozenDuringPair", true); pair.put("backgroundSettingsPreserved", true);
+            pair.put("terrainSelectedPosition", route.at(distance, underwater));
+            SceneSettings settingsBefore = OverheadClient.config().get(); ExpandedSettings expandedBefore = OverheadClient.config().expanded();
+            IntegratedPixelControl.Scope scope = context.computeOnClient(client -> {
+                try { return IntegratedPixelControl.begin(); }
+                catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot begin integrated pixel controls", error); }
+            });
+            String prefix = "early-pixels-" + (underwater ? "underwater" : "surface") + "-s" + station;
+            try {
+                pair.put("sceneTimeBefore", context.computeOnClient(client -> scope.time()));
+                pair.put("offBefore", integratedPixelFrame(context, output, prefix + "-off-before", "OFF_BEFORE", true));
+                pair.put("on", integratedPixelFrame(context, output, prefix + "-on", "ON", false));
+                pair.put("offAfter", integratedPixelFrame(context, output, prefix + "-off-after", "OFF_AFTER", true));
+                pair.put("sceneTimeAfter", context.computeOnClient(client -> scope.time()));
+                require(pair.get("sceneTimeBefore").equals(pair.get("sceneTimeAfter")), "Scene animation advanced during paired pixel controls");
+                require(settingsBefore.equals(OverheadClient.config().get()) && expandedBefore.equals(OverheadClient.config().expanded()),
+                        "Pixel mesh controls changed saved/background effect settings");
+                pairs.add(pair);
+            } finally {
+                context.runOnClient(client -> scope.close()); context.waitTicks(6);
+                freezesRestored &= context.computeOnClient(client -> scope.freezeRestored());
+                ledger.put("sceneFreezeRestored", freezesRestored);
+                ledger.put("rendererHideFlagRestored", IntegratedPixelControl.restored());
+            }
+            writeEarlyProgress(output, report, prefix, "stationary_pixel_control_complete");
+        }
+        require(pairs.size() == 6 && freezesRestored && IntegratedPixelControl.restored(), "Incomplete integrated pixel controls or cleanup");
+        ledger.put("status", "completed_controls_verified");
+    }
+
+    private static Map<String, Object> integratedPixelFrame(ClientGameTestContext context, Path output,
+                                                            String name, String role, boolean hidden) throws Exception {
+        context.runOnClient(client -> { IntegratedPixelControl.select(hidden); client.gui.toastManager().clear(); });
+        // Live ticks plus observed extraction passes flush geometry queued before the visibility switch.
+        context.waitTicks(6); context.waitFor(client -> IntegratedPixelControl.flushed(hidden), 600);
+        var window = context.computeOnClient(NativeWindowDiagnostics::read);
+        require(performanceWindowValid(window) && ((Number) window.get("configuredFpsLimit")).intValue() == 60
+                        && ((Number) window.get("effectiveFpsLimit")).intValue() == 60 && !Boolean.TRUE.equals(window.get("vsync")),
+                "Pixel control lost its60fps native capture boundary");
+        require(!Files.exists(output.resolve(name + ".png")), "Pixel control filename already exists");
+        Path image = screenshot(context, output, name);
+        require(image.toRealPath().getParent().equals(output.toRealPath()), "Pixel image escaped its evidence directory");
+        var result = new LinkedHashMap<String, Object>(context.computeOnClient(client -> IntegratedPixelControl.counts()));
+        result.put("window", window);
+        result.put("camera", context.computeOnClient(client -> Map.of("x", client.gameRenderer.mainCamera().position().x,
+                "y", client.gameRenderer.mainCamera().position().y, "z", client.gameRenderer.mainCamera().position().z,
+                "yaw", client.player.getYRot(), "pitch", client.player.getXRot())));
+        result.put("playerFootPosition", context.computeOnClient(client -> Map.of(
+                "x", client.player.getX(), "y", client.player.getY(), "z", client.player.getZ())));
+        result.put("playerEyeHeight", context.computeOnClient(client -> client.player.getEyeHeight()));
+        result.put("role", role); result.put("file", image.getFileName().toString());
+        try (var stream = Files.newInputStream(image); NativeImage pixels = NativeImage.read(stream)) {
+            require(pixels.getWidth() == 1920 && pixels.getHeight() == 1080, "Unexpected native pixel-control dimensions");
+            result.put("width", pixels.getWidth()); result.put("height", pixels.getHeight());
+        }
+        MessageDigest hash = MessageDigest.getInstance("SHA-256");
+        try (var stream = Files.newInputStream(image)) { byte[] buffer = new byte[8192]; int n; while ((n = stream.read(buffer)) != -1) hash.update(buffer, 0, n); }
+        result.put("sha256", HexFormat.of().formatHex(hash.digest()));
+        return result;
     }
 
     private static void allocationRoute(ClientGameTestContext context, TestSingleplayerContext world, Path output,
@@ -508,6 +625,7 @@ public final class LivingOceanVisualFixture {
         world.getConnection().waitForChunksRender(false);
         Driver driver = new Driver(integrated, route, true);
         driver.integrated = true; driver.collectProjected = false;
+        driver.readinessTicket = BenchmarkLoadedReadiness.await(context, world, route.at(0, true));
         context.runOnClient(client -> SimulationStageProfiler.prepare());
         Path destination = output.resolve("allocation-underwater.jfr");
         try (Recording recording = new Recording()) {
@@ -665,11 +783,23 @@ public final class LivingOceanVisualFixture {
         Runnable benchmarkStart, benchmarkStop;
         volatile boolean benchmarkStarted;
         Map<String, Object> benchmarkStartState, benchmarkEndState, benchmarkWindowStart, benchmarkWindowEnd;
+        Map<String, Object> benchmarkCameraSummary, benchmarkCameraAbi;
+        BenchmarkLoadedReadiness.Ticket readinessTicket;
+        Map<String, Object> terrainReadiness;
+        boolean detailProbe;
+        String detailProbePhase;
+        Map<String, Object> detailProbeTrace;
         Driver(SwarmBridge bridge, Route route, boolean underwater) { this.bridge = bridge; this.route = route; this.underwater = underwater; }
         void armBenchmark(Runnable start, Runnable stop) {
-            require(benchmarkBoundary == null && !moving && !measuring && recorder == null && integrated && !collectProjected,
+            require(benchmarkBoundary == null && readinessTicket != null && !moving && !measuring && recorder == null && integrated && !collectProjected,
                     "Controlled benchmark arm is not a fresh timing/allocation driver");
             benchmarkBoundary = new BenchmarkSceneReset.TickBoundary(); benchmarkStart = start; benchmarkStop = stop;
+        }
+        void armDetailProbe(String phase) {
+            require(OceanDetailProbe.requested(), "Detail probe was not explicitly selected");
+            armBenchmark(() -> { }, () -> { });
+            detailProbe = true; detailProbePhase = phase;
+            benchmarkBoundary = new BenchmarkSceneReset.TickBoundary(OceanDetailProbe.ROUTE_TICKS);
         }
         void step(Minecraft client, AtomicReference<List<AmbientQuad>> renderData) {
             if (failure != null || client.level == null || client.player == null) return;
@@ -678,7 +808,11 @@ public final class LivingOceanVisualFixture {
                     var boundary = benchmarkBoundary.liveTick();
                     if (boundary == BenchmarkSceneReset.TickBoundary.Step.DONE) return;
                     if (boundary == BenchmarkSceneReset.TickBoundary.Step.RESET) {
-                        benchmarkSession = BenchmarkSceneReset.resetClient(); return;
+                        terrainReadiness = readinessTicket.beforeReset(client);
+                        benchmarkSession = BenchmarkSceneReset.resetClient();
+                        BenchmarkObservationCamera.begin(client); benchmarkCameraAbi = BenchmarkObservationCamera.abi();
+                        if (detailProbe) OceanDetailProbe.begin(client, detailProbePhase);
+                        return;
                     }
                     if (boundary == BenchmarkSceneReset.TickBoundary.Step.WARMUP) return;
                     if (boundary == BenchmarkSceneReset.TickBoundary.Step.START) {
@@ -716,13 +850,14 @@ public final class LivingOceanVisualFixture {
                 require(bridge.reads() <= (bridge.name.equals("baseline") ? 80 : BioluminescentSwarm.MAX_BLOCK_READS), "Ocean read cap exceeded");
                 require(quads.size() <= (bridge.name.equals("baseline") ? 960 : BioluminescentSwarm.MAX_QUADS), "Ocean quad cap exceeded");
                 if (measuring) {
-                    simulationNanos.add(cost);
+                    if (!detailProbe) simulationNanos.add(cost);
                     if (++tick % 4 == 0) {
                         boolean[] projected = collectProjected ? projectedQuads(client, quads) : new boolean[0];
                         int count = 0; for (boolean visible : projected) if (visible) count++;
                         var sample = new LinkedHashMap<String, Object>();
                         sample.put("tick", tick); sample.put("distance", distance);
-                        sample.put("camera", OverheadClient.observe(client).camera());
+                        if (benchmarkSession == null) sample.put("camera", OverheadClient.observe(client).camera());
+                        else sample.putAll(BenchmarkObservationCamera.sample(client, tick));
                         sample.put("activeAnimals", bridge.activeAnimals()); sample.put("emittedQuads", quads.size());
                         sample.put("projectedQuads", count); sample.put("projectedAnimals", collectProjected ? bridge.projectedAnimals(projected) : 0);
                         sample.put("projectedEffects", collectProjected ? bridge.projectedEffects(projected) : Map.of());
@@ -735,11 +870,14 @@ public final class LivingOceanVisualFixture {
                     recorder.capture(client, recordingTick, distance);
                     recorder.failureCheck();
                 }
-                if (moving && distance >= route.length) {
+                if (moving && (detailProbe ? tick >= OceanDetailProbe.ROUTE_TICKS : distance >= route.length)) {
                     if (benchmarkBoundary != null) {
-                        require(tick == BenchmarkSceneReset.ROUTE_TICKS, "Controlled route did not finish at640 live ticks");
-                        benchmarkEndState = benchmarkSession.checkpoint(BenchmarkSceneReset.WARMUP_TICKS + BenchmarkSceneReset.ROUTE_TICKS);
-                        benchmarkStop.run(); moving = false; measuring = false;
+                        int routeTarget = detailProbe ? OceanDetailProbe.ROUTE_TICKS : BenchmarkSceneReset.ROUTE_TICKS;
+                        require(tick == routeTarget, "Controlled route did not finish at its exact live tick boundary");
+                        benchmarkEndState = benchmarkSession.checkpoint(BenchmarkSceneReset.WARMUP_TICKS + routeTarget);
+                        benchmarkStop.run(); benchmarkCameraSummary = BenchmarkObservationCamera.finish();
+                        if (detailProbe) detailProbeTrace = OceanDetailProbe.finish();
+                        moving = false; measuring = false;
                         benchmarkBoundary.finish(); benchmarkWindowEnd = NativeWindowDiagnostics.read(client);
                     }
                     finished = true;
@@ -748,6 +886,8 @@ public final class LivingOceanVisualFixture {
                 if (benchmarkBoundary != null) {
                     moving = false; measuring = false;
                     if (benchmarkStarted && !finished) try { benchmarkStop.run(); } catch (Throwable cleanup) { error.addSuppressed(cleanup); }
+                    BenchmarkObservationCamera.clear();
+                    OceanDetailProbe.clear();
                 }
                 failure = error;
             }
@@ -769,11 +909,15 @@ public final class LivingOceanVisualFixture {
             result.put("animalCoverageFraction", Arrays.stream(animals).filter(v -> v > 0).count() / (double) animals.length);
             result.put("longestEmptyGapSeconds", longestEmpty * .2);
             result.put("projectedQuadDistribution", distribution(quads)); result.put("projectedAnimalDistribution", distribution(animals));
-            result.put("simulationCpu", timing(simulationNanos)); result.put("peakBlockReads", peakReads); result.put("peakQuads", peakQuads);
+            if (!detailProbe) result.put("simulationCpu", timing(simulationNanos));
+            result.put("peakBlockReads", peakReads); result.put("peakQuads", peakQuads);
             result.put("samples", samples);
+            if (detailProbe) result.put("passiveDetailTrace", detailProbeTrace);
             if (benchmarkBoundary != null) result.put("benchmarkControls", Map.of("identity", benchmarkBoundary.identity(),
                     "reset", benchmarkSession.reset, "start", benchmarkStartState, "end", benchmarkEndState,
-                    "scope", "Only Overhead simulation RNG/clocks reset in place. Natural live ticks and loaded-world validation retained; no world seed access, forced actors or footage changes. Minecraft/chunk/particle nondeterminism is not claimed controlled."));
+                    "camera", benchmarkCameraSummary, "cameraAbi", benchmarkCameraAbi,
+                    "terrainReadiness", terrainReadiness,
+                    "scope", "Overhead simulation RNG/clocks reset in place. Observation uses the actual local player's eye latched at production tick HEAD; all world attributes still execute production observation code. The driver moves the player at END after production simulation, so simulation camera is one route step behind the separately recorded post-step eye. Raw interpolated render camera is diagnostic only. Natural live ticks and loaded-world validation retained; no world seed access, forced actors or footage changes. Minecraft/chunk/native-particle nondeterminism is not claimed controlled."));
             result.put("projectedSampling", collectProjected);
             if (!collectProjected) {
                 result.remove("effectCoverageFraction"); result.remove("animalCoverageFraction");

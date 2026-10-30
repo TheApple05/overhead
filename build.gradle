@@ -80,6 +80,7 @@ loom.runs.clientGameTest {
     vmArg "-Doverhead.qa.earlyOcean=${providers.gradleProperty('qaEarlyOcean').getOrElse('false')}"
     vmArg "-Doverhead.qa.earlyOceanRepeats=${providers.gradleProperty('qaEarlyOceanRepeats').getOrElse('2')}"
     vmArg "-Doverhead.qa.earlyOceanFootageOnly=${providers.gradleProperty('qaEarlyOceanFootageOnly').getOrElse('false')}"
+    vmArg "-Doverhead.qa.earlyOceanPixelControls=${providers.gradleProperty('qaEarlyOceanPixelControls').getOrElse('false')}"
     vmArg "-Doverhead.qa.earlyOceanTimingOnly=${providers.gradleProperty('qaEarlyOceanTimingOnly').getOrElse('false')}"
     vmArg "-Doverhead.qa.earlyOceanAllocationOnly=${providers.gradleProperty('qaEarlyOceanAllocationOnly').getOrElse('false')}"
     vmArg "-Doverhead.qa.uncapped=${providers.gradleProperty('qaUncapped').getOrElse('false')}"
@@ -247,6 +248,51 @@ tasks.register('benchmarkResetRegression', JavaExec) {
     dependsOn tasks.named('gametestClasses')
     classpath = sourceSets.gametest.runtimeClasspath
     mainClass = 'dev.overhead.qa.BenchmarkSceneResetRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('integratedPixelControlRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify QA mesh suppression ABI on the real compiled geometry without a graphics context.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.IntegratedPixelControlRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('renderWorkProfilerRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify complete owned-render spans, completed-frame attribution and compiled renderer ABI without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.RenderWorkProfilerRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('benchmarkCameraRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify tick-eye observation latching, ownership and the exact compiled production camera callsites without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.BenchmarkObservationCameraRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('oceanDetailProbeRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify the separate short passive diagnostic, immutable bounded cache copies and selected production field ABI without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.OceanDetailProbeRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('benchmarkReadinessRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify the bounded loaded-only native terrain prerequisite and its actual no-load/reset callsites without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.BenchmarkLoadedReadinessRegression'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 

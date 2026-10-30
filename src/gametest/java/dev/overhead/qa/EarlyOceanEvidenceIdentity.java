@@ -20,9 +20,14 @@ final class EarlyOceanEvidenceIdentity {
     private static final List<String> CLASSES = List.of(
             "dev/overhead/qa/EarlyOceanEvidenceIdentity",
             "dev/overhead/qa/BenchmarkSceneReset",
+            "dev/overhead/qa/BenchmarkObservationCamera",
+            "dev/overhead/qa/BenchmarkLoadedReadiness",
+            "dev/overhead/qa/OceanDetailProbe",
+            "dev/overhead/qa/IntegratedPixelControl",
             "dev/overhead/qa/LivingOceanVisualFixture",
             "dev/overhead/qa/OverheadVisualGameTest",
             "dev/overhead/qa/NativeFrameProfiler",
+            "dev/overhead/qa/RenderWorkProfiler",
             "dev/overhead/qa/NativeGameplayRecorder",
             "dev/overhead/qa/NativePngCompression",
             "dev/overhead/qa/NativeWindowDiagnostics",
@@ -32,11 +37,15 @@ final class EarlyOceanEvidenceIdentity {
             "dev/overhead/qa/mixin/ProfileFramerateMixin",
             "dev/overhead/qa/mixin/ProfileGeometryMixin",
             "dev/overhead/qa/mixin/ProfileWorldRenderMixin",
+            "dev/overhead/qa/mixin/ProfileFrameBoundaryMixin",
+            "dev/overhead/qa/mixin/ProfileSubmissionMixin",
+            "dev/overhead/qa/mixin/ProfilePackedEmissionMixin",
             "dev/overhead/qa/mixin/StageSceneMixin",
             "dev/overhead/qa/mixin/StageEnvironmentMixin",
             "dev/overhead/qa/mixin/StageCloudMixin",
             "dev/overhead/qa/mixin/StageBookMixin",
             "dev/overhead/qa/mixin/StageClientMixin",
+            "dev/overhead/qa/mixin/BenchmarkObservationCameraMixin",
             "dev/overhead/qa/mixin/StageOceanMixin");
 
     private EarlyOceanEvidenceIdentity() { }
@@ -122,7 +131,7 @@ final class EarlyOceanEvidenceIdentity {
             if (!hash.equals(sources.get(relative))) throw new IllegalStateException("Runtime QA resource differs from scoped source; process QA resources before launch: " + name);
             runtimeResources.put(relative, hash);
         }
-        return Map.of("scope", "Executed early ocean entry point, route, recording, frame/stage profiling, deterministic benchmark scene reset/live boundaries, window diagnostics, Voxy startup probe and registered QA mixins; unrelated component fixtures excluded; QA metadata version excluded",
+        return Map.of("scope", "Executed early ocean entry point, route, recording, integrated pixel controls, frame/stage profiling, complete owned render-work frame ledger, deterministic benchmark scene reset/live boundaries, window diagnostics, Voxy startup probe and registered QA mixins; unrelated component fixtures excluded; QA metadata version excluded",
                 "sourceSha256", treeSha256(sources), "classSha256", treeSha256(classes),
                 "sourceFiles", sources, "classFiles", classes,
                 "runtimeResources", runtimeResources,

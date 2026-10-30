@@ -15,6 +15,9 @@ import sys
 import time
 import zipfile
 from controlled_process import ProcessOwner
+from compare_ocean_performance import BENCHMARK_SCENE_MODE, SIMULATION_CAMERA_POLICY
+from early_ocean_detail_probe import DETAIL_PROBE_MODE, DETAIL_PROBE_STATUS, validate_detail_probe_report
+from early_ocean_readiness import TERRAIN_READINESS_POLICY, validate_report_readiness
 
 
 class ControlledLaunchError(ValueError):
@@ -33,12 +36,18 @@ SAFE_REPORTS = {
     'footage': 'footage_only_coverage_pass_visual_review_required',
     'allocation': 'allocation_and_cpu_diagnostic_completed_no_performance_acceptance',
     'timing': 'timing_only_windows_valid_comparative_review_required',
+    'pixels': 'early_integrated_pixel_controls_completed_visual_review_required',
+    'detail-probe': DETAIL_PROBE_STATUS,
 }
 FABRIC_JVM_PROPERTIES = {'fabric.client.gametest', 'fabric.client.gametest.testModResourcesPath',
                          'fabric.dli.config', 'fabric.dli.env', 'fabric.dli.main'}
 DLI_PROPERTIES = {'fabric.development', 'fabric.classPathGroups', 'fabric.gameJarPath',
                   'fabric.gameJarPath.client', 'fabric.defaultModDistributionNamespace',
                   'fabric.defaultMixinRemapType', 'log4j.configurationFile', 'log4j2.formatMsgNoLookups'}
+MAX_INPUT_BYTES = 2_000_000
+# Four bounded completed-frame ledgers are much larger than a launch recipe.
+# Only final timing/probe reports receive this limit; inputs keep their small bound.
+MAX_TIMING_REPORT_BYTES = 128 * 1024 * 1024
 
 
 def digest(path: Path) -> str:
@@ -51,13 +60,13 @@ def reject_auth_file(path: Path) -> None:
         raise ControlledLaunchError('Authentication files are not launch inputs')
 
 
-def read_input(path: Path) -> str:
+def read_input(path: Path, *, max_bytes: int = MAX_INPUT_BYTES) -> str:
     reject_auth_file(path)
     for part in (path.absolute(), *path.absolute().parents):
         if part.is_symlink() or (hasattr(part, 'is_junction') and part.is_junction()):
             raise ControlledLaunchError('Launch inputs cannot traverse links')
     reject_auth_file(path.resolve())
-    if not path.is_file() or path.stat().st_size > 2_000_000:
+    if not path.is_file() or path.stat().st_size > max_bytes:
         raise ControlledLaunchError('A required bounded launch input is unavailable')
     return path.read_text('utf-8-sig')
 
@@ -268,18 +277,20 @@ def prepare(args, workspace: Path) -> LaunchPlan:
     if not java or not Path(java).is_file():
         raise ControlledLaunchError('Select an existing Java 25 executable with --java or PATH')
     reject_auth_file(Path(java))
-    if args.mode == 'footage' and (args.video_encoder is None or not args.video_encoder.is_file()):
+    if args.mode in ('footage', 'pixels') and (args.video_encoder is None or not args.video_encoder.is_file()):
         raise ControlledLaunchError('Footage requires an explicit local --video-encoder executable')
     if args.video_encoder is not None:
         reject_auth_file(args.video_encoder.resolve())
     properties = {'overhead.qa.profile': args.profile, 'overhead.qa.output': str(output),
                   'overhead.qa.livingOcean': 'true', 'overhead.qa.earlyOcean': 'true',
-                  'overhead.qa.earlyOceanFootageOnly': str(args.mode == 'footage').lower(),
+                  'overhead.qa.earlyOceanFootageOnly': str(args.mode in ('footage', 'pixels')).lower(),
+                  'overhead.qa.earlyOceanPixelControls': str(args.mode == 'pixels').lower(),
                   'overhead.qa.earlyOceanAllocationOnly': str(args.mode == 'allocation').lower(),
-                  'overhead.qa.earlyOceanTimingOnly': str(args.mode == 'timing').lower(),
-                  'overhead.qa.earlyOceanRepeats': '1', 'overhead.qa.uncapped': str(args.mode != 'footage').lower(),
+                  'overhead.qa.earlyOceanTimingOnly': str(args.mode in ('timing', 'detail-probe')).lower(),
+                  'overhead.qa.earlyOceanDetailProbe': str(args.mode == 'detail-probe').lower(),
+                  'overhead.qa.earlyOceanRepeats': '1', 'overhead.qa.uncapped': str(args.mode not in ('footage', 'pixels')).lower(),
                   'overhead.qa.interactionsOnly': 'true', 'overhead.qa.evidenceJar': str(jar),
-                  'overhead.qa.videoEncoder': str(args.video_encoder.resolve()) if args.mode == 'footage' else '',
+                  'overhead.qa.videoEncoder': str(args.video_encoder.resolve()) if args.mode in ('footage', 'pixels') else '',
                   'overhead.qa.backend': 'OPENGL', 'fabric.dli.config': str(private / 'launch.cfg').replace('@', '@@0040').replace(' ', '@@0020')}
     jvm, seen, original_config = [], set(), None
     for value in spec['jvmArgs']:
@@ -333,6 +344,15 @@ def prepare(args, workspace: Path) -> LaunchPlan:
              'sourceSpecSha256': digest(args.launch_spec), 'sourceDliSha256': digest(original_config),
              'javaExecutableSha256': digest(Path(java)), 'dependencyAndQaClasspathEntriesUnchanged': len(entries) - 4,
              'productionEntriesReplaced': 4, 'qaSourceRuntimeResourcesMatched': True, 'preparedOnly': True}
+    if args.mode in ('timing', 'allocation'):
+        audit['requestedSourceSceneWarmupMode'] = BENCHMARK_SCENE_MODE
+        audit['requestedSimulationCameraPolicy'] = SIMULATION_CAMERA_POLICY
+        audit['requestedTerrainReadinessPolicy'] = TERRAIN_READINESS_POLICY
+    elif args.mode == 'detail-probe':
+        audit['requestedDetailProbeMode'] = DETAIL_PROBE_MODE
+        audit['requestedSourceSceneWarmupMode'] = DETAIL_PROBE_MODE
+        audit['requestedSimulationCameraPolicy'] = SIMULATION_CAMERA_POLICY
+        audit['requestedTerrainReadinessPolicy'] = TERRAIN_READINESS_POLICY
     (private / 'launch-audit.json').write_text(json.dumps(audit, indent=2) + '\n', 'utf-8')
     return LaunchPlan(command, game, output, private, jar, audit)
 
@@ -362,8 +382,25 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
         descendants_reaped = owner.close()
     report_path = plan.output / 'early-ocean-report.json'
     try:
-        qa_status = json.loads(read_input(report_path)).get('status') if report_path.is_file() else None
-    except (OSError, ValueError):
+        report_limit = MAX_TIMING_REPORT_BYTES if plan.audit['mode'] in ('timing', 'detail-probe') else MAX_INPUT_BYTES
+        qa_report = json.loads(read_input(report_path, max_bytes=report_limit)) if report_path.is_file() else {}
+        if not isinstance(qa_report, dict):
+            raise ControlledLaunchError('The final QA report must be an object')
+        qa_status = qa_report.get('status')
+        if plan.audit['mode'] == 'detail-probe':
+            validate_detail_probe_report(qa_report)
+        elif 'detailProbeMode' in qa_report or 'detailProbePasses' in qa_report:
+            raise ControlledLaunchError('A passive detail probe cannot be accepted as another QA mode')
+        if plan.audit['mode'] in ('timing', 'allocation') and (
+                qa_report.get('sourceSceneWarmupMode') != BENCHMARK_SCENE_MODE
+                or qa_report.get('simulationCameraPolicy') != SIMULATION_CAMERA_POLICY):
+            raise ControlledLaunchError('The benchmark report lacks the requested loaded/tick-camera controls; older runs remain diagnostics')
+        if plan.audit['mode'] in ('timing', 'allocation', 'detail-probe'):
+            validate_report_readiness(qa_report, plan.audit['mode'])
+        if plan.audit['mode'] == 'pixels' and qa_status == SAFE_REPORTS['pixels']:
+            from early_ocean_pixels import validate_pixel_report
+            validate_pixel_report(qa_report, plan.output)
+    except (OSError, ValueError, TypeError, KeyError):
         qa_status = None
     status = ('interrupted' if interrupted else 'timed_out' if timed_out else 'owned_descendants_reaped' if descendants_reaped else 'process_failed' if code != 0
               else 'qa_report_valid_for_mode' if qa_status == SAFE_REPORTS[plan.audit['mode']] else 'qa_report_missing_or_invalid')

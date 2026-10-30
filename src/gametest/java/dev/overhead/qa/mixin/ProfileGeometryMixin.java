@@ -1,6 +1,7 @@
 package dev.overhead.qa.mixin;
 
 import dev.overhead.qa.NativeFrameProfiler;
+import dev.overhead.qa.IntegratedPixelControl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,14 +22,16 @@ public abstract class ProfileGeometryMixin {
     @Unique private static long overheadqa$allocatedBytes() {
         return overheadqa$allocation == null ? -1 : overheadqa$allocation.getThreadAllocatedBytes(Thread.currentThread().threadId());
     }
-    @Inject(method = "extract", at = @At("HEAD"), remap = false)
+    @Inject(method = "extract", at = @At("HEAD"), cancellable = true, remap = false)
     private static void overheadqa$before(CallbackInfoReturnable<Object> cir) {
         long[] state = overheadqa$start.get();
+        if (IntegratedPixelControl.isHidden()) { state[0] = 0; cir.setReturnValue(IntegratedPixelControl.suppressGeometry()); return; }
         if (!NativeFrameProfiler.isActive()) { state[0] = 0; return; }
         state[1] = overheadqa$allocatedBytes(); state[0] = System.nanoTime();
     }
     @Inject(method = "extract", at = @At("RETURN"), remap = false)
     private static void overheadqa$after(CallbackInfoReturnable<Object> cir) {
+        IntegratedPixelControl.observeVisible(cir.getReturnValue());
         long[] state = overheadqa$start.get();
         if (state[0] == 0) return;
         long duration = System.nanoTime() - state[0], bytes = overheadqa$allocatedBytes();

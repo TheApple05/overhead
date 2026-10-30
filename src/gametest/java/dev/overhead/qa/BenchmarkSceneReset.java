@@ -19,7 +19,7 @@ import java.util.Random;
 
 /** Opt-in timing/allocation fixture state; never replaces the renderer-bound scene or reads a world seed. */
 final class BenchmarkSceneReset {
-    static final String MODE = "constructor-seeded-in-place-real-ticks-v1";
+    static final String MODE = "constructor-seeded-in-place-loaded-real-ticks-eye-camera-v3";
     static final long SCENE_SEED = 0x4f76657268656164L;
     static final long ENVIRONMENT_SEED = 0x4f76657268656164L;
     static final int WARMUP_TICKS = 140, ROUTE_TICKS = 640;
@@ -144,6 +144,13 @@ final class BenchmarkSceneReset {
         enum Step { RESET, WARMUP, START, ROUTE, DONE }
         private boolean reset, finished;
         private int warmup, route, starts, stops;
+        private final int routeTarget;
+        TickBoundary() { this(ROUTE_TICKS); }
+        TickBoundary(int routeTarget) {
+            if (routeTarget != ROUTE_TICKS && routeTarget != OceanDetailProbe.ROUTE_TICKS)
+                throw new IllegalArgumentException("Unsupported full benchmark or short diagnostic route bound");
+            this.routeTarget = routeTarget;
+        }
         Step liveTick() {
             if (finished) return Step.DONE;
             if (!reset) { reset = true; return Step.RESET; }
@@ -151,17 +158,19 @@ final class BenchmarkSceneReset {
                 if (++warmup == WARMUP_TICKS) { starts++; return Step.START; }
                 return Step.WARMUP;
             }
-            if (++route > ROUTE_TICKS) throw new IllegalStateException("Benchmark route overran its live tick boundary");
+            if (++route > routeTarget) throw new IllegalStateException("Benchmark route overran its live tick boundary");
             return Step.ROUTE;
         }
         void finish() {
-            if (finished || warmup != WARMUP_TICKS || route != ROUTE_TICKS || starts != 1 || stops != 0)
+            if (finished || warmup != WARMUP_TICKS || route != routeTarget || starts != 1 || stops != 0)
                 throw new IllegalStateException("Unbalanced benchmark phase callbacks");
             stops++; finished = true;
         }
         Map<String, Object> identity() {
             if (!finished || starts != 1 || stops != 1) throw new IllegalStateException("Incomplete benchmark phase callbacks");
-            return Map.of("mode", MODE, "sceneSeed", SCENE_SEED, "environmentSeed", ENVIRONMENT_SEED,
+            return Map.of("mode", routeTarget == ROUTE_TICKS ? MODE : OceanDetailProbe.MODE, "simulationCameraPolicy", BenchmarkObservationCamera.POLICY,
+                    "terrainReadinessPolicy", BenchmarkLoadedReadiness.POLICY,
+                    "sceneSeed", SCENE_SEED, "environmentSeed", ENVIRONMENT_SEED,
                     "warmupTicks", warmup, "routeTicks", route, "startCallbacks", starts, "stopCallbacks", stops);
         }
     }

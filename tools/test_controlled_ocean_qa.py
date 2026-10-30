@@ -1,5 +1,6 @@
 """Controlled launcher regressions use fake files/processes and never start Java or Minecraft."""
 import argparse
+import copy
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,110 @@ from run_controlled_ocean_qa import (CONTROL_OUTPUTS, ControlledLaunchError, DEV
 from controlled_process import ProcessOwner
 
 
+def terrain_readiness_fixture(route, view, candidate=False):
+    """Independent fake receipt for a fully loaded pre-reset17x17 native window."""
+    import hashlib
+    import math
+    from early_ocean_readiness import TERRAIN_READINESS_POLICY, READINESS_QUERY_ABI
+    foot = {'x': route['x'], 'y': route['seaLevel'] + (-6.8 if view == 'underwater' else .7), 'z': route['z']}
+    x, z = math.floor(foot['x'] / 16), math.floor(foot['z'] / 16)
+    chunks = [{'x': cx, 'z': cz} for cx in range(x - 8, x + 9) for cz in range(z - 8, z + 9)]
+    encoded = ''.join('%d,%d\n' % (p['x'], p['z']) for p in chunks).encode('utf-8')
+    return {'identity': {'policy': TERRAIN_READINESS_POLICY, 'anchorFoot': foot.copy(), 'actualFootAtReady': foot.copy(),
+             'anchorChunkX': x, 'anchorChunkZ': z, 'nativeRenderDistanceChunks': 12,
+             'habitatRadiusBlocks': 112.0, 'validationMarginBlocks': 8.0, 'requiredChunkRadius': 8,
+             'requiredChunkCount': 289, 'requiredChunks': chunks,
+             'requiredChunkSetSha256': hashlib.sha256(encoded).hexdigest(), 'nativeViewMaskVerified': True,
+             'stableDistinctClientTicks': 2, 'renderAndLightReady': True, 'ready': True, 'readyAtReset': True},
+             'diagnostics': {'polls': 8 if candidate else 2, 'missingChunksAtFirstPoll': 4 if candidate else 0,
+                             'maxMissingChunks': 5 if candidate else 0, 'elapsedMs': 12.5 if candidate else .5,
+                             'waitedClientTicks': 7 if candidate else 1}, 'queryAbi': READINESS_QUERY_ABI.copy()}
+
+
+def detail_probe_report():
+    """Small complete fake diagnostic shared by controller and structural guard tests."""
+    from early_ocean_detail_probe import BOUNDS, DETAIL_PROBE_MODE, DETAIL_PROBE_STATUS, FIELD_INVENTORY
+    from compare_ocean_performance import BENCHMARK_COUNT_KEYS, SIMULATION_CAMERA_ABI, SIMULATION_CAMERA_POLICY
+    from early_ocean_readiness import TERRAIN_READINESS_POLICY
+    report = {'status': DETAIL_PROBE_STATUS, 'detailProbeMode': DETAIL_PROBE_MODE,
+              'sourceSceneWarmupMode': DETAIL_PROBE_MODE, 'simulationCameraPolicy': SIMULATION_CAMERA_POLICY,
+              'terrainReadinessPolicy': TERRAIN_READINESS_POLICY,
+              'timingOnly': True, 'footageOnly': False, 'allocationOnly': False, 'repeatsPerView': 1,
+              'timingPasses': [], 'coveragePasses': [], 'nativeGameplayVideos': [],
+              'timingStatus': 'not_collected_passive_diagnostic', 'videoStatus': 'not_collected_passive_diagnostic',
+              'route': {'x': .5, 'z': .5, 'dx': 1., 'dz': 0., 'seaLevel': 63, 'length': 512}, 'detailProbePasses': []}
+    for index in range(4):
+        enabled = index >= 2; view = 'underwater' if index % 2 else 'surface'; y = 57.82 if index % 2 else 65.32
+        name = 'timing-' + ('0' if enabled else 'control-off') + '-' + view
+        counts = {k: 0 for k in BENCHMARK_COUNT_KEYS}
+        if enabled: counts.update(oceanAnimals=1, oceanQuads=12, environmentQuads=12)
+        control = {'identity': {'mode': DETAIL_PROBE_MODE, 'simulationCameraPolicy': SIMULATION_CAMERA_POLICY,
+                   'terrainReadinessPolicy': TERRAIN_READINESS_POLICY,
+                   'sceneSeed': 0x4f76657268656164, 'environmentSeed': 0x4f76657268656164,
+                   'warmupTicks': 140, 'routeTicks': 20, 'startCallbacks': 1, 'stopCallbacks': 1},
+                   'camera': {'policy': SIMULATION_CAMERA_POLICY, 'simulationTicks': 160, 'positionSubstitutions': 160,
+                   'returnedObservations': 160, 'completedTicks': 160, 'invariantViolations': 0, 'stopped': True},
+                   'cameraAbi': {**SIMULATION_CAMERA_ABI, 'overheadClientClassSha256': 'a' * 64}}
+        control['terrainReadiness'] = terrain_readiness_fixture(report['route'], view)
+        for label, age in (('reset', 0), ('start', 140), ('end', 160)):
+            control[label] = {'ageTicks': age, 'environmentTicks': age, 'sceneTimeSeconds': age * .05, 'counts': counts.copy()}
+        samples = []
+        for tick in range(4, 21, 4):
+            camera = {'x': .5 + (tick - 1) * .8, 'y': y, 'z': .5}
+            samples.append({'tick': tick, 'distance': tick * .8, 'simulationTick': 140 + tick,
+                'camera': camera.copy(), 'postStepPlayerEye': {**camera, 'x': .5 + tick * .8}, 'rawRenderCamera': camera.copy(),
+                'simulationObservation': {'camera': camera.copy(), 'biome': 'COAST', 'dayFraction': .76, 'rain': 0., 'thunder': 0.,
+                    'overworld': True, 'openSky': not index % 2, 'terrainHeight': 38., 'renderDistance': 192.},
+                'benchmarkSceneCounts': counts.copy()})
+        rows = []
+        for tick in range(1, 161):
+            p = {'x': .5 + max(0, tick - 141) * .8, 'y': y, 'z': .5}
+            actor = {'id': 7, 'position': p.copy(), 'detailPreferred': False, 'previousMeshSize': 12,
+                     'emittedAt': tick, 'size': .8, 'jelly': False, 'yaw': 0.}
+            head = {'cameraInitialized': True, 'cameraPosition': p.copy(), 'forward': {'x': 1., 'y': 0., 'z': 0.},
+                    'up': {'x': 0., 'y': 1., 'z': 0.}, 'fov': 60., 'fovFloatBits': 0x42700000,
+                    'cameraYaw': 0., 'cameraPitch': 1., 'playerYaw': 0., 'playerPitch': 1., 'playerEye': p.copy(),
+                    'pixelWidth': 1920, 'pixelHeight': 1080, 'configuredFov': 70, 'fovEffectScale': 1.,
+                    'cameraType': 'FIRST_PERSON', 'animalsBefore': [copy.deepcopy(actor)] if enabled else []}
+            detail = {'known': enabled, 'verticalTangent': 1., 'horizontalTangent': 1.,
+                      'verticalRadiusScale': 1., 'horizontalRadiusScale': 1., 'focalPixels': 1000.}
+            if enabled: detail.update(camera=p.copy(), forward={'x': 1., 'y': 0., 'z': 0.},
+                                      right={'x': 0., 'y': 0., 'z': 1.}, up={'x': 0., 'y': 1., 'z': 0.})
+            state = {'detailView': detail, 'animals': [actor] if enabled else [],
+                     'visibleAnimals': [{'id': 7, 'center': p.copy(), 'radius': .4, 'jelly': False,
+                                         'firstQuad': 0, 'quadCount': 12}] if enabled else [],
+                     'reads': 2 if enabled else 0, 'readLimit': 512 if enabled else 0,
+                     'oceanTick': tick if enabled else 0, 'wind': {'x': 0., 'y': 0., 'z': 0.},
+                     'waterCache': [{'x': 0, 'y': 57, 'z': 0}, {'x': 0, 'y': 57, 'z': 1, 'stateRegistryId': 1}] if enabled else []}
+            rows.append({'simulationTick': tick, 'stage': 'warmup' if tick <= 140 else 'route',
+                         'routeTick': max(0, tick - 140), 'head': head, 'after': state})
+        trace = {'mode': DETAIL_PROBE_MODE, 'phase': name, 'rows': rows, 'warmupTicks': 140, 'routeTicks': 20,
+                 'timingOrPerformanceAcceptance': False, 'additionalWorldQueries': 0, 'bounds': BOUNDS.copy(),
+                 'abi': {'verifiedComplete': True, 'fieldInventory': FIELD_INVENTORY, 'swarmClassSha256': 'b' * 64,
+                         'detailSelectorClassSha256': 'c' * 64, 'readsOrWritesWorldState': False, 'mutatesAnimalOrDetailState': False}}
+        report['detailProbePasses'].append({'name': name, 'view': view, 'effectsEnabled': enabled, 'clientTicks': 20,
+            'routeDistanceBlocks': 16., 'sampleIntervalTicks': 4, 'projectedSampling': False, 'samples': samples,
+            'benchmarkControls': control, 'passiveDetailTrace': trace})
+    return report
+
+
 class ControlledOceanTests(unittest.TestCase):
+    def mode_report(self, mode):
+        from compare_ocean_performance import BENCHMARK_SCENE_MODE, SIMULATION_CAMERA_POLICY
+        from early_ocean_readiness import TERRAIN_READINESS_POLICY
+        if mode == 'detail-probe': return detail_probe_report()
+        report = {'status': SAFE_REPORTS[mode]}
+        if mode in ('timing', 'allocation'):
+            report.update(sourceSceneWarmupMode=BENCHMARK_SCENE_MODE, simulationCameraPolicy=SIMULATION_CAMERA_POLICY,
+                          terrainReadinessPolicy=TERRAIN_READINESS_POLICY,
+                          route={'x': .5, 'z': .5, 'dx': 1., 'dz': 0., 'seaLevel': 63, 'length': 512})
+            def phase(view):
+                return {'view': view, 'benchmarkControls': {'terrainReadiness': terrain_readiness_fixture(report['route'], view)},
+                        'samples': [{'simulationObservation': {'renderDistance': 192.}}]}
+            if mode == 'timing': report['timingPasses'] = [phase(v) for v in ('surface', 'underwater', 'surface', 'underwater')]
+            else: report['allocationRoute'] = phase('underwater')
+        return report
+
     def fixture(self, directory):
         root = Path(directory)
         workspace, reference = root / 'project', root / 'reference'
@@ -239,7 +343,7 @@ class ControlledOceanTests(unittest.TestCase):
     def test_successful_process_requires_the_expected_mode_report_and_never_claims_benchmark_acceptance(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace, _, args, _, _, _ = self.fixture(directory); plan = prepare(args, workspace)
-            (plan.output / 'early-ocean-report.json').write_text(json.dumps({'status': SAFE_REPORTS['timing']}), 'utf-8')
+            (plan.output / 'early-ocean-report.json').write_text(json.dumps(self.mode_report('timing')), 'utf-8')
             process = FakeProcess()
             with patch.dict(os.environ, {}, clear=True), patch('subprocess.Popen', return_value=process), patch('run_controlled_ocean_qa.ProcessOwner', FakeOwner):
                 result = execute(plan, 30)
@@ -247,6 +351,136 @@ class ControlledOceanTests(unittest.TestCase):
             self.assertFalse(result['performanceAcceptance'])
             self.assertFalse(result['forcedTermination'])
             self.assertEqual(0, process.terminations)
+
+    def test_only_timing_and_probe_reports_receive_the_larger_bounded_ledger_limit(self):
+        for mode in ('timing', 'allocation', 'detail-probe'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory); args.mode = mode
+                plan = prepare(args, workspace)
+                report = plan.output / 'early-ocean-report.json'
+                encoded = json.dumps({**self.mode_report(mode), 'ledger': 'x' * 512})
+                report.write_text(encoded, 'utf-8')
+                with patch.dict(os.environ, {}, clear=True), patch('subprocess.Popen', return_value=FakeProcess()), \
+                        patch('run_controlled_ocean_qa.ProcessOwner', FakeOwner), \
+                        patch('run_controlled_ocean_qa.MAX_INPUT_BYTES', 128), \
+                        patch('run_controlled_ocean_qa.MAX_TIMING_REPORT_BYTES', len(encoded.encode('utf-8')) + 1):
+                    result = execute(plan, 30)
+                self.assertEqual('qa_report_valid_for_mode' if mode != 'allocation' else 'qa_report_missing_or_invalid', result['status'])
+                # The timing/probe exception cannot bypass a file-size bound.
+                with self.assertRaisesRegex(ControlledLaunchError, 'bounded launch input'):
+                    read_input(report, max_bytes=128)
+
+    def test_launch_inputs_keep_the_original_small_size_bound(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'launch-spec.json'
+            path.write_bytes(b' ' * 2_000_001)
+            with patch.object(Path, 'read_text') as read:
+                with self.assertRaisesRegex(ControlledLaunchError, 'bounded launch input'):
+                    read_input(path)
+                read.assert_not_called()
+
+    def test_detail_probe_routes_to_its_separate_unmeasured_branch_and_audit(self):
+        from early_ocean_detail_probe import DETAIL_PROBE_MODE
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory); args.mode = 'detail-probe'
+            plan = prepare(args, workspace)
+            for key in ('earlyOceanTimingOnly', 'earlyOceanDetailProbe', 'uncapped'):
+                self.assertIn('-Doverhead.qa.' + key + '=true', plan.command)
+            for key in ('earlyOceanFootageOnly', 'earlyOceanAllocationOnly', 'earlyOceanPixelControls'):
+                self.assertIn('-Doverhead.qa.' + key + '=false', plan.command)
+            self.assertEqual(DETAIL_PROBE_MODE, plan.audit['requestedDetailProbeMode'])
+            self.assertEqual(DETAIL_PROBE_MODE, plan.audit['requestedSourceSceneWarmupMode'])
+            (plan.output / 'early-ocean-report.json').write_text(json.dumps(detail_probe_report()), 'utf-8')
+            with patch.dict(os.environ, {}, clear=True), patch('subprocess.Popen', return_value=FakeProcess()), \
+                    patch('run_controlled_ocean_qa.ProcessOwner', FakeOwner):
+                result = execute(plan, 30)
+            self.assertEqual('qa_report_valid_for_mode', result['status'])
+            self.assertFalse(result['performanceAcceptance'])
+
+    def test_detail_probe_success_label_alone_cannot_pass_or_masquerade_as_timing(self):
+        from early_ocean_detail_probe import DETAIL_PROBE_MODE
+        for mode in ('detail-probe', 'timing', 'allocation'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory); args.mode = mode
+                plan = prepare(args, workspace)
+                report = {'status': SAFE_REPORTS[mode]} if mode == 'detail-probe' else self.mode_report(mode)
+                if mode != 'detail-probe': report.update(detailProbeMode=DETAIL_PROBE_MODE, detailProbePasses=[])
+                (plan.output / 'early-ocean-report.json').write_text(json.dumps(report), 'utf-8')
+                with patch.dict(os.environ, {}, clear=True), patch('subprocess.Popen', return_value=FakeProcess()), \
+                        patch('run_controlled_ocean_qa.ProcessOwner', FakeOwner):
+                    result = execute(plan, 30)
+                self.assertEqual('qa_report_missing_or_invalid', result['status'])
+                self.assertFalse(result['performanceAcceptance'])
+
+    def test_existing_modes_explicitly_disable_the_passive_probe(self):
+        for mode in ('timing', 'allocation', 'footage', 'pixels'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, spec, _, _ = self.fixture(directory); args.mode = mode
+                spec['jvmArgs'].append('-Doverhead.qa.earlyOceanDetailProbe=true'); self.save(args, spec)
+                if mode in ('footage', 'pixels'):
+                    args.video_encoder = Path(directory) / 'fake-encoder'; args.video_encoder.write_bytes(b'not executable')
+                plan = prepare(args, workspace)
+                self.assertEqual(1, plan.command.count('-Doverhead.qa.earlyOceanDetailProbe=false'))
+                self.assertNotIn('-Doverhead.qa.earlyOceanDetailProbe=true', plan.command)
+
+    def test_benchmark_modes_reject_confounded_or_missing_camera_policy_even_with_success_status(self):
+        for mode in ('timing', 'allocation'):
+            for change in ('legacy_mode', 'unready_v2', 'missing_mode', 'missing_camera', 'wrong_camera',
+                           'missing_terrain', 'unknown_terrain', 'missing_receipt', 'not_ready', 'load_query'):
+                with self.subTest(mode=mode, change=change), tempfile.TemporaryDirectory() as directory:
+                    workspace, _, args, _, _, _ = self.fixture(directory); args.mode = mode
+                    plan = prepare(args, workspace); report = self.mode_report(mode)
+                    if change == 'legacy_mode': report['sourceSceneWarmupMode'] = 'constructor-seeded-in-place-real-ticks-v1'
+                    elif change == 'unready_v2': report['sourceSceneWarmupMode'] = 'constructor-seeded-in-place-real-ticks-eye-camera-v2'
+                    elif change == 'missing_mode': report.pop('sourceSceneWarmupMode')
+                    elif change == 'missing_camera': report.pop('simulationCameraPolicy')
+                    elif change == 'wrong_camera': report['simulationCameraPolicy'] = 'interpolated-render-camera'
+                    elif change == 'missing_terrain': report.pop('terrainReadinessPolicy')
+                    elif change == 'unknown_terrain': report['terrainReadinessPolicy'] = 'assume terrain loaded'
+                    else:
+                        phase = report['timingPasses'][0] if mode == 'timing' else report['allocationRoute']
+                        if change == 'missing_receipt': phase['benchmarkControls'].pop('terrainReadiness')
+                        elif change == 'not_ready': phase['benchmarkControls']['terrainReadiness']['identity']['ready'] = False
+                        else: phase['benchmarkControls']['terrainReadiness']['queryAbi']['createFalseVerified'] = False
+                    (plan.output / 'early-ocean-report.json').write_text(json.dumps(report), 'utf-8')
+                    with patch.dict(os.environ, {}, clear=True), patch('subprocess.Popen', return_value=FakeProcess()), \
+                            patch('run_controlled_ocean_qa.ProcessOwner', FakeOwner):
+                        result = execute(plan, 30)
+                    self.assertEqual('qa_report_missing_or_invalid', result['status'])
+                    self.assertFalse(result['performanceAcceptance'])
+
+    def test_pixels_mode_requires_encoder_and_preserves_separate_capped_footage_branch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory); args.mode = 'pixels'
+            with self.assertRaisesRegex(ControlledLaunchError, 'video-encoder'): prepare(args, workspace)
+            args.video_encoder = Path(directory) / 'fake-encoder'; args.video_encoder.write_bytes(b'not executable')
+            plan = prepare(args, workspace)
+            for key in ('earlyOceanFootageOnly', 'earlyOceanPixelControls'):
+                self.assertIn('-Doverhead.qa.' + key + '=true', plan.command)
+            for key in ('earlyOceanTimingOnly', 'earlyOceanAllocationOnly', 'uncapped'):
+                self.assertIn('-Doverhead.qa.' + key + '=false', plan.command)
+
+    def test_pixels_status_alone_cannot_certify_missing_off_on_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory); args.mode = 'pixels'
+            args.video_encoder = Path(directory) / 'fake-encoder'; args.video_encoder.write_bytes(b'not executable')
+            plan = prepare(args, workspace)
+            (plan.output / 'early-ocean-report.json').write_text(json.dumps({'status': SAFE_REPORTS['pixels']}), 'utf-8')
+            with patch.dict(os.environ, {}, clear=True), patch('subprocess.Popen', return_value=FakeProcess()), patch('run_controlled_ocean_qa.ProcessOwner', FakeOwner):
+                result = execute(plan, 30)
+            self.assertEqual('qa_report_missing_or_invalid', result['status'])
+            self.assertFalse(result['performanceAcceptance'])
+
+    def test_new_pixel_ledger_requirement_does_not_broaden_existing_footage_mode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory); args.mode = 'footage'
+            args.video_encoder = Path(directory) / 'fake-encoder'; args.video_encoder.write_bytes(b'not executable')
+            plan = prepare(args, workspace)
+            self.assertIn('-Doverhead.qa.earlyOceanPixelControls=false', plan.command)
+            (plan.output / 'early-ocean-report.json').write_text(json.dumps({'status': SAFE_REPORTS['footage']}), 'utf-8')
+            with patch.dict(os.environ, {}, clear=True), patch('subprocess.Popen', return_value=FakeProcess()), patch('run_controlled_ocean_qa.ProcessOwner', FakeOwner):
+                result = execute(plan, 30)
+            self.assertEqual('qa_report_valid_for_mode', result['status'])
 
     def test_timeout_cleans_only_the_owned_process_and_cannot_pass_even_with_a_success_report(self):
         with tempfile.TemporaryDirectory() as directory:

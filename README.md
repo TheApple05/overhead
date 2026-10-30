@@ -18,13 +18,13 @@ visual follow-up. See the
 [preview changes and outstanding validation](docs/public/0.3-PREVIEW.md) before
 using it. The stable baseline's native checks do not certify this preview.
 
-The latest [frozen preview.4 ocean comparison](docs/public/OCEAN_DETAIL_PREVIEW.md)
-includes matched natural gameplay captures and an independent still review:
-13/16 candidate underwater samples (81.25%) meet one recognition gate. A separate
-instrumented diagnostic misses the full-simulation p95 target. Further visual,
-performance and compatibility gates remain open. Later snapshot, cloud sampling
-and shader work is outside that frozen evidence and is not certified by it. See
-the [rendering work and verification scope](docs/public/RENDER_OPTIMIZATION_PREVIEW.md).
+The current production preview is **0.3.0-preview.11+mc26.3**, with 284 passing
+Java tests and a byte-identical clean-export rebuild. Its independent native
+review recognizes wildlife in 15/16 underwater stills. Surface light remains
+uneven, visible seams remain, and the full performance and compatibility gates
+are open. See the [current ocean measurements and limits](docs/public/OCEAN_PREVIEW10_11_EVIDENCE.md)
+and [rendering verification scope](docs/public/RENDER_OPTIMIZATION_PREVIEW.md).
+Historical matched comparisons retain their own version-specific scope.
 
 ## Install
 
