@@ -47,10 +47,14 @@ its runtime checks, while recognizable wildlife remains below the visual target.
 The playable **0.3.0-preview.24-sky+mc26.3** adds individual satellites and
 Starlink-style trains with separate Sky switches and a 14-light limit. One natural
 two-minute sky capture validates their scheduling and visible motion; normal
-ground/ocean views and shader/LOD compatibility remain under test. See the
+exploration and shader/LOD compatibility remain under test. See the
 [satellite checkpoint and its limits](docs/public/SATELLITES_PREVIEW24.md).
 This build includes compact plankton; the separate Photon material experiment
 has not been merged into it.
+
+Two later [fixed land/ocean checks](docs/public/SATELLITES_GROUND_PREVIEW24.md)
+exit cleanly. A train is recognizable in 5/12 land stills and remains outside the
+fixed ocean view; those runs do not establish consistent exploration visibility.
 
 ## Install
 
