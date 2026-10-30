@@ -2,7 +2,7 @@
 
 A client-only Fabric 26.3 mod for moving skies, wildlife and glowing nighttime oceans.
 
-Overhead adds local birds, contrails, meteors, rainbows, auroras, layered clouds,
+Overhead adds local birds, contrails, satellites, meteors, rainbows, auroras, layered clouds,
 shore foam, environmental sprites and living ocean habitats. Fish and jellyfish
 share world-positioned habitats with plankton, currents and surface light. Selected
 licensed assets add animated ripples, leaves, fireflies, enchanted-book glyphs and
@@ -18,7 +18,7 @@ visual follow-up. See the
 [preview changes and outstanding validation](docs/public/0.3-PREVIEW.md) before
 using it. The stable baseline's native checks do not certify this preview.
 
-The latest visually reviewed preview is **0.3.0-preview.18+mc26.3**, with 304 passing
+The latest visually reviewed ocean preview is **0.3.0-preview.18+mc26.3**, with 304 passing
 Java tests. One natural ocean route records visible light in 95% of surface
 frames and recognizable underwater wildlife in 15/16 reviewed frames. Surface
 patterns and current cutoffs are softer; the long current accent still needs
@@ -44,6 +44,14 @@ costs. The simulation and release targets remain open.
 The [Photon routing follow-up](docs/public/SHADER_PHOTON_PREVIEW25.md) completes
 its runtime checks, while recognizable wildlife remains below the visual target.
 
+The playable **0.3.0-preview.24-sky+mc26.3** adds individual satellites and
+Starlink-style trains with separate Sky switches and a 14-light limit. One natural
+two-minute sky capture validates their scheduling and visible motion; normal
+ground/ocean views and shader/LOD compatibility remain under test. See the
+[satellite checkpoint and its limits](docs/public/SATELLITES_PREVIEW24.md).
+This build includes compact plankton; the separate Photon material experiment
+has not been merged into it.
+
 ## Install
 
 Use Minecraft **26.3**, Java **25+**, Fabric Loader **0.19.5+**, and a compatible
@@ -52,7 +60,7 @@ one Overhead version in the instance's `mods` directory. Do not install the
 `-sources.jar`. Mod Menu 21 is optional.
 
 Open `/overhead settings`. Apply saves the draft; Cancel discards it. Balanced and
-Everyday are the defaults. Natural disables modern aircraft traffic. The cosmetic
+Everyday are the defaults. Natural disables modern aircraft and satellite traffic. The cosmetic
 options are stored in `config/overhead.json`, outside world saves. The built-in bow
 pack can be disabled or reordered through Minecraft's Resource Packs screen.
 
