@@ -347,6 +347,7 @@ public final class LivingOceanVisualFixture {
             report.put("logicalPrefixObservationPolicy", BenchmarkLogicalFaces.POLICY);
         if (timingOnly || allocationOnly) {
             report.put("sourceSceneWarmupMode", detailProbe ? OceanDetailProbe.MODE : BenchmarkSceneReset.MODE);
+            report.put("sceneResetMode", BenchmarkSceneReset.MODE);
             report.put("simulationCameraPolicy", BenchmarkObservationCamera.POLICY);
             report.put("terrainReadinessPolicy", BenchmarkLoadedReadiness.POLICY);
         }
@@ -972,7 +973,10 @@ public final class LivingOceanVisualFixture {
                         sample.put("projectedQuads", count); sample.put("projectedAnimals", collectProjected ? bridge.projectedAnimals(projected) : 0);
                         sample.put("projectedEffects", collectProjected ? bridge.projectedEffects(projected) : Map.of());
                         sample.put("blockReads", bridge.reads()); sample.put("diagnostics", bridge.diagnostics());
-                        if (benchmarkSession != null) sample.put("benchmarkSceneCounts", benchmarkSession.counts());
+                        if (benchmarkSession != null) {
+                            sample.put("benchmarkSceneCounts", benchmarkSession.counts());
+                            sample.put("benchmarkSatelliteCounts", benchmarkSession.satelliteCounts());
+                        }
                         samples.add(sample);
                     }
                 }

@@ -13,6 +13,12 @@ public final class SceneManager {
     private static final double TAU = Math.PI * 2;
     private static final double TRAIL_LIFETIME = 180;
     private final Random random;
+    // Modern sky traffic never consumes the original scenery RNG or its ID sequence.
+    private final Random satelliteRandom;
+    private final List<SatellitePass> satellitePasses = new ArrayList<>(3);
+    private long nextSatelliteId = Long.MIN_VALUE;
+    private double satellitesDue = 10, satelliteTrainsDue = 24;
+    private boolean satellitesEnabled, satelliteTrainsEnabled;
     private final List<Group> groups = new ArrayList<>();
     private final List<Pass> passes = new ArrayList<>();
     private final List<Streak> streaks = new ArrayList<>();
@@ -37,6 +43,7 @@ public final class SceneManager {
 
     public SceneManager(long seed) {
         random = new Random(seed);
+        satelliteRandom = new Random(seed ^ 0x536174656c6c6974L);
         for (BiomeKind biome : BiomeKind.values()) weights.put(biome, 0.0);
     }
 
@@ -44,6 +51,14 @@ public final class SceneManager {
     public boolean isFrozen() { return frozen; }
     public void setFrozen(boolean frozen) { this.frozen = frozen; }
     public Vec3d sharedWind() { return wind; }
+    /** Legacy SceneManager callers retain their original sky until explicitly enabled. */
+    public void setSatellites(boolean satellites, boolean trains) {
+        if (satellitesEnabled == satellites && satelliteTrainsEnabled == trains) return;
+        satellitesEnabled = satellites; satelliteTrainsEnabled = trains;
+        satellitePasses.removeIf(pass -> pass.train ? !trains : !satellites);
+        if (!satellites) satellitesDue = 10;
+        if (!trains) satelliteTrainsDue = 24;
+    }
     public void setAtmosphere(boolean rainbows, boolean meteorShowers) {
         setAtmosphere(rainbows, meteorShowers, aurorasEnabled);
     }
@@ -58,6 +73,7 @@ public final class SceneManager {
     /** Call on disconnect or dimension change. Clock and random generator intentionally remain monotonic. */
     public void clear() {
         groups.clear(); passes.clear(); streaks.clear(); arcs.clear(); curtains.clear();
+        satellitePasses.clear(); satellitesDue = 10; satelliteTrainsDue = 24;
         showerRemaining = 0; showerDue = 0; showerAnchor = null;
         previousCamera = null; targetBiome = null; previousRain = 0;
         birdsDue = 2; contrailsDue = 14; rareDue = 12; soundDue = 8;
@@ -91,6 +107,7 @@ public final class SceneManager {
                 && daylight(observation) && arcs.isEmpty()) spawnRainbow(observation);
         previousRain = observation.rain();
         schedule(observation, settings);
+        updateSatellites(observation, settings);
         extract(observation, settings, sounds);
     }
 
@@ -143,6 +160,7 @@ public final class SceneManager {
     double biomeWeight(BiomeKind biome) { return weights.get(biome); }
 
     private void enforceSettings(SceneSettings settings) {
+        if (settings.activity() <= 0 || settings.rareFrequency() <= 0) satellitePasses.clear();
         if (!settings.birds()) groups.clear();
         if (!settings.contrails()) passes.clear();
         if (!settings.meteors()) { streaks.clear(); showerRemaining = 0; }
@@ -383,6 +401,65 @@ public final class SceneManager {
         }
         streaks.removeIf(streak -> streak.age >= streak.duration);
     }
+
+    private static double satelliteVisibility(Observation observation) {
+        return 1 - smoothstep(-.08, .18, Math.sin(day(observation) * TAU));
+    }
+
+    private static boolean satelliteSky(Observation observation) {
+        return observation.openSky() && observation.rain() < .05 && observation.thunder() < .05
+                && observation.renderDistance() >= 96 && satelliteVisibility(observation) > .02;
+    }
+
+    private void updateSatellites(Observation observation, SceneSettings settings) {
+        if (!satellitesEnabled && !satelliteTrainsEnabled && satellitePasses.isEmpty()) return;
+        for (SatellitePass pass : satellitePasses) {
+            pass.previous = pass.position;
+            pass.age += TICK_SECONDS;
+            pass.position = pass.start.add(pass.velocity.multiply(pass.age));
+            pass.alpha = (float) (smoothstep(0, 4, pass.age)
+                    * (1 - smoothstep(pass.duration - 7, pass.duration, pass.age))
+                    * satelliteVisibility(observation) * .86);
+        }
+        satellitePasses.removeIf(pass -> pass.age >= pass.duration);
+        // Ineligible time does not spend cooldowns or accumulate missed arrivals.
+        if (!satelliteSky(observation) || settings.activity() <= 0 || settings.rareFrequency() <= 0) return;
+        double rate = settings.activity() * settings.rareFrequency();
+        if (satellitesEnabled) {
+            satellitesDue -= TICK_SECONDS * rate;
+            if (satellitesDue <= 0) {
+                if (satellitePasses.stream().filter(pass -> !pass.train).count() < 2) spawnSatellite(observation, false);
+                satellitesDue = 28 + satelliteRandom.nextDouble() * 27;
+            }
+        }
+        if (satelliteTrainsEnabled) {
+            satelliteTrainsDue -= TICK_SECONDS * rate;
+            if (satelliteTrainsDue <= 0) {
+                if (satellitePasses.stream().noneMatch(pass -> pass.train)) spawnSatellite(observation, true);
+                satelliteTrainsDue = 70 + satelliteRandom.nextDouble() * 45;
+            }
+        }
+    }
+
+    private void spawnSatellite(Observation observation, boolean train) {
+        int count = train ? 8 + satelliteRandom.nextInt(5) : 1;
+        double spacing = train ? 1.8 + satelliteRandom.nextDouble() * .4 : 0;
+        double halfLength = (count - 1) * spacing * .5;
+        double altitude = Math.max(48, observation.terrainHeight() - observation.camera().y() + 36);
+        // Select an actual local route at birth. Existing/far points are never pulled toward a camera.
+        double routeRadius = Math.min(180, observation.renderDistance() * .75);
+        if (altitude >= routeRadius) return;
+        double horizontal = Math.sqrt(routeRadius * routeRadius - altitude * altitude);
+        double halfTravel = Math.min(44, horizontal * .5) - halfLength;
+        if (halfTravel < 10) return;
+        double heading = satelliteRandom.nextDouble() * TAU;
+        Vec3d direction = new Vec3d(Math.cos(heading), 0, Math.sin(heading));
+        Vec3d center = observation.camera().add(-direction.z() * horizontal * .28,
+                altitude, direction.x() * horizontal * .28);
+        double duration = (train ? 60 : 48) + satelliteRandom.nextDouble() * 18;
+        satellitePasses.add(new SatellitePass(nextSatelliteId++, train, count, spacing, direction,
+                center.subtract(direction.multiply(halfTravel)), direction.multiply(2 * halfTravel / duration), duration));
+    }
     private void spawnRainbow(Observation observation) {
         double angle = day(observation) * TAU;
         // The sun crosses east to west. The bow stays opposite its horizontal direction.
@@ -408,6 +485,7 @@ public final class SceneManager {
         List<Meteor> meteors = new ArrayList<>();
         List<Rainbow> rainbows = new ArrayList<>();
         List<Aurora> auroras = new ArrayList<>();
+        List<Satellite> satellites = List.of();
         float visibility = (float) ((1 - Math.clamp(observation.rain(), 0, 1) * .7) * (1 - Math.clamp(observation.thunder(), 0, 1) * .8));
         double daylight = daylightVisibility(observation);
         double night = nightVisibility(observation);
@@ -450,7 +528,19 @@ public final class SceneManager {
         for (Curtain curtain : curtains) auroras.add(new Aurora(curtain.center, (float) curtain.radius, (float) curtain.direction,
                 (float) (fade(curtain.age, 120, 7, 25) * .6 * clearSky * night * distanceFade(curtain.center, observation)),
                 (float) (curtain.phase + curtain.age * .12)));
-        snapshot = new SceneSnapshot(time, birds, trails, aircraft, meteors, sounds, rainbows, auroras);
+        if (!satellitePasses.isEmpty() && satelliteSky(observation) && settings.activity() > 0 && settings.rareFrequency() > 0) {
+            satellites = new ArrayList<>(satellitePasses.size());
+            for (SatellitePass pass : satellitePasses) {
+                List<SatelliteLight> lights = new ArrayList<>(pass.count);
+                for (int member = 0; member < pass.count; member++) {
+                    Vec3d offset = pass.direction.multiply((member - (pass.count - 1) * .5) * pass.spacing);
+                    Vec3d position = pass.position.add(offset);
+                    lights.add(new SatelliteLight(frozen ? position : pass.previous.add(offset), position, pass.alpha));
+                }
+                satellites.add(new Satellite(pass.id, pass.train, lights));
+            }
+        }
+        snapshot = new SceneSnapshot(time, birds, trails, aircraft, meteors, sounds, rainbows, auroras, satellites);
     }
 
     private static double fade(double age, double duration, double arrival, double departure) {
@@ -489,6 +579,17 @@ public final class SceneManager {
         final long id; final Vec3d start, velocity; final double duration; Vec3d previous, position; double age;
         Streak(long id, Vec3d start, Vec3d velocity, double duration) {
             this.id = id; this.start = start; this.velocity = velocity; this.duration = duration;
+            previous = position = start;
+        }
+    }
+    private static final class SatellitePass {
+        final long id; final boolean train; final int count;
+        final double spacing, duration; final Vec3d direction, start, velocity;
+        Vec3d previous, position; double age; float alpha;
+        SatellitePass(long id, boolean train, int count, double spacing, Vec3d direction,
+                      Vec3d start, Vec3d velocity, double duration) {
+            this.id = id; this.train = train; this.count = count; this.spacing = spacing;
+            this.direction = direction; this.start = start; this.velocity = velocity; this.duration = duration;
             previous = position = start;
         }
     }

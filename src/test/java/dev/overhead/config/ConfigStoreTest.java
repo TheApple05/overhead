@@ -18,6 +18,8 @@ class ConfigStoreTest {
         ConfigStore store = new ConfigStore(file);
         assertEquals(SceneSettings.defaults(), store.load());
         assertEquals(ExpandedSettings.defaults(), store.expanded());
+        assertTrue(store.expanded().satellites());
+        assertTrue(store.expanded().satelliteTrains());
         assertFalse(Files.exists(file));
         assertNull(store.lastError());
     }
@@ -234,5 +236,88 @@ class ConfigStoreTest {
         assertFalse(previous.withDepthWaterStrength(.8).layeredClouds());
         assertFalse(previous.with(ExpandedSettings.Effect.WATER_RIPPLES, true).layeredClouds());
         assertTrue(previous.with(ExpandedSettings.Effect.LAYERED_CLOUDS, true).layeredClouds());
+    }
+
+    @Test void missingSatelliteSelectionsInheritIndependentModernSkyPreferencesWithoutRewriting() throws IOException {
+        Path file = directory.resolve("overhead.json");
+        for (boolean aircraft : new boolean[]{false, true}) {
+            for (boolean contrails : new boolean[]{false, true}) {
+                for (boolean legacyFormat : new boolean[]{false, true}) {
+                    String scene = "\"aircraft\":" + aircraft + ",\"contrails\":" + contrails;
+                    String original = legacyFormat ? "{" + scene + "}"
+                            : "{\"scene\":{" + scene + "},\"environment\":{\"puddles\":false}}";
+                    Files.writeString(file, original);
+                    ConfigStore store = new ConfigStore(file); store.load();
+                    assertEquals(aircraft, store.expanded().satellites());
+                    assertEquals(contrails, store.expanded().satelliteTrains());
+                    assertEquals(aircraft, store.get().aircraft());
+                    assertEquals(contrails, store.get().contrails());
+                    assertNull(store.lastError());
+                    assertEquals(original, Files.readString(file));
+                }
+            }
+        }
+    }
+
+    @Test void explicitSatellitePreferencesOverrideMigrationAndRoundTripIndependently() throws IOException {
+        Path file = directory.resolve("overhead.json");
+        String original = "{\"scene\":{\"aircraft\":false,\"contrails\":true},"
+                + "\"environment\":{\"satellites\":true,\"satelliteTrains\":false,\"bookGlyphs\":false}}";
+        Files.writeString(file, original);
+        ConfigStore store = new ConfigStore(file); store.load();
+        assertTrue(store.expanded().satellites());
+        assertFalse(store.expanded().satelliteTrains());
+        assertFalse(store.expanded().bookGlyphs());
+        assertEquals(original, Files.readString(file));
+        ExpandedSettings selected = store.expanded().with(ExpandedSettings.Effect.SATELLITES, false)
+                .with(ExpandedSettings.Effect.SATELLITE_TRAINS, true);
+        store.save(store.get(), selected);
+        ConfigStore reload = new ConfigStore(file); reload.load();
+        assertEquals(selected, reload.expanded());
+        assertFalse(reload.get().aircraft());
+        assertTrue(reload.get().contrails());
+        assertTrue(Files.readString(file).contains("\"satellites\": false"));
+        assertTrue(Files.readString(file).contains("\"satelliteTrains\": true"));
+    }
+
+    @Test void allHistoricalExpandedConstructorsKeepSatelliteEffectsOff() {
+        ExpandedSettings[] oldSelections = {
+                new ExpandedSettings(false, false, false, false, false, false, false,
+                        false, false, false, true, false, false, false, false, false, .35),
+                new ExpandedSettings(false, false, false, false, false, false, false,
+                        false, false, false, true, false, false, false, false, false, .35, true),
+                new ExpandedSettings(false, false, false, false, false, false, false,
+                        false, false, false, true, false, false, false, false, false, .35, true, true),
+                new ExpandedSettings(false, false, false, false, false, false, false,
+                        false, false, false, true, false, false, false, false, false, .35, true, true,
+                        true, AtmosphereOwner.OVERHEAD)
+        };
+        for (ExpandedSettings selection : oldSelections) {
+            assertFalse(selection.satellites());
+            assertFalse(selection.satelliteTrains());
+            assertFalse(selection.with(ExpandedSettings.Effect.WATER_RIPPLES, true).satellites());
+            assertFalse(selection.withDepthWaterStrength(.8).satelliteTrains());
+            assertFalse(selection.withAtmosphereOwner(AtmosphereOwner.SHADER).satellites());
+            assertTrue(selection.shoreFoam());
+        }
+        assertEquals(AtmosphereOwner.OVERHEAD, oldSelections[3].atmosphereOwner());
+        assertTrue(oldSelections[3].bookGlyphs());
+    }
+
+    @Test void modernSkyPresetsChangeBothSatelliteOptionsAndPreserveOtherSelections() {
+        ExpandedSettings original = ExpandedSettings.defaults().with(ExpandedSettings.Effect.SHORE_FOAM, false)
+                .with(ExpandedSettings.Effect.BOOK_GLYPHS, false).withDepthWaterStrength(.64)
+                .withAtmosphereOwner(AtmosphereOwner.SHADER);
+        for (boolean everyday : new boolean[]{false, true}) {
+            ExpandedSettings preset = original.withModernSkyPreset(everyday);
+            assertEquals(everyday, preset.satellites());
+            assertEquals(everyday, preset.satelliteTrains());
+            assertEquals(.64, preset.depthWaterStrength());
+            assertEquals(AtmosphereOwner.SHADER, preset.atmosphereOwner());
+            for (ExpandedSettings.Effect effect : ExpandedSettings.Effect.values()) {
+                if (effect != ExpandedSettings.Effect.SATELLITES && effect != ExpandedSettings.Effect.SATELLITE_TRAINS)
+                    assertEquals(original.enabled(effect), preset.enabled(effect), effect.name());
+            }
+        }
     }
 }

@@ -81,6 +81,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         for (var meteor : scene.meteors()) meteor(transparent, meteor, context);
         for (var rainbow : scene.rainbows()) rainbow(transparent, rainbow, context);
         for (var aurora : scene.auroras()) aurora(transparent, aurora, context);
+        satellites(transparent, scene.satellites(), context);
         int ambientLimit = grouped == null ? Math.min(ambient.size(), 8_192) : grouped.size();
         AmbientFaceList.Cursor compactCursor=grouped==null && ambient instanceof AmbientFaceList ? AmbientFaceList.cursor(ambient):null;
         for (int i = 0; i < ambientLimit
@@ -314,6 +315,52 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         ribbon(out, tail, head, .05, .52, alpha(0xff8cbfff, 0), alpha(0xffd9f3ff, opacity), ctx);
         ribbon(out, tail.lerp(head, .3), head, .15, 1.5,
                 alpha(0xff68a3fa, 0), alpha(0xff94cdff, opacity * .17f), ctx);
+    }
+
+    private static void satellites(List<Quad> out, List<SceneSnapshot.Satellite> passes, Context ctx) {
+        // Distant-terrain depth is not established by ordinary nearby depth testing.
+        if (ctx.rangePolicy.nearbyOnly()) return;
+        int points = 0, trains = 0, singles = 0;
+        for (var pass : passes) {
+            int count = pass.lights().size();
+            if (pass.train() ? trains >= 1 || count < 8 || count > 12 : singles >= 2 || count != 1) continue;
+            // Reserve both complete layers for every member before any per-point culling.
+            if (points + count > 16 || out.size() + count * 2 > MAX_QUADS) continue;
+            boolean valid = true;
+            for (var light : pass.lights()) {
+                if (light.previous() == null || light.position() == null
+                        || !light.previous().isFinite() || !light.position().isFinite()
+                        || !Float.isFinite(light.alpha()) || light.alpha() < 0 || light.alpha() > 1
+                        || !ctx.rangePolicy.allowsSpan(light.previous(), light.position(), .32, ctx.camera)) {
+                    valid = false; break;
+                }
+            }
+            if (!valid) continue;
+            points += count;
+            if (pass.train()) trains++; else singles++;
+            for (var light : pass.lights()) satelliteLight(out, light, ctx);
+        }
+    }
+
+    private static void satelliteLight(List<Quad> out, SceneSnapshot.SatelliteLight light, Context ctx) {
+        if (light.alpha() <= .002 || !ctx.visible(light.previous(), light.position(), .32)) return;
+        Vec3d position = light.previous().lerp(light.position(), ctx.partial);
+        Vec3d normal = position.subtract(ctx.camera).normalized();
+        if (normal.lengthSquared() < 1e-10) return;
+        Vec3d right = cross(normal, new Vec3d(0, 1, 0)).normalized();
+        if (right.lengthSquared() < 1e-10) right = new Vec3d(1, 0, 0);
+        Vec3d up = cross(right, normal).normalized();
+        // Fixed world-space radii, steady pale light; no screen-space size/range substitution.
+        satelliteDisc(out, position, right, up, .22, alpha(0xffe4edff, light.alpha() * .25f), ctx);
+        satelliteDisc(out, position, right, up, .075, alpha(0xfffff7e9, light.alpha()), ctx);
+    }
+
+    private static void satelliteDisc(List<Quad> out, Vec3d center, Vec3d right, Vec3d up,
+                                      double radius, int color, Context ctx) {
+        Vec3d x = right.multiply(radius), y = up.multiply(radius);
+        addQuad(out, center.subtract(x).subtract(y), center.add(x).subtract(y),
+                center.add(x).add(y), center.subtract(x).add(y), color, color, color, color,
+                ctx, AmbientQuad.Material.GLOW);
     }
 
     private static void ribbon(List<Quad> out, Vec3d a, Vec3d b, double widthA, double widthB,

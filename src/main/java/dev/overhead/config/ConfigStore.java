@@ -65,7 +65,9 @@ public final class ConfigStore {
                     bool(env, "bioluminescence", d.bioluminescence()),
                     bool(env, "layeredClouds", d.layeredClouds()),
                     bool(env, "bookGlyphs", bool(env, "biomeMotes", d.biomeMotes())),
-                    AtmosphereOwner.parse(string(env, "atmosphereOwner", "AUTO")));
+                    AtmosphereOwner.parse(string(env, "atmosphereOwner", "AUTO")),
+                    bool(env, "satellites", loaded.aircraft()),
+                    bool(env, "satelliteTrains", loaded.contrails()));
             settings = loaded;
             expanded = loadedExpanded;
         } catch (IOException | RuntimeException ex) {

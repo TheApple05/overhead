@@ -112,6 +112,7 @@ public final class OverheadClient implements ClientModInitializer {
         long start = System.nanoTime();
         var expanded = config.expanded();
         scene.setAtmosphere(expanded.rainbows(), expanded.meteorShowers(), expanded.auroras());
+        scene.setSatellites(expanded.satellites(), expanded.satelliteTrains());
         scene.tick(observation, config.get());
         boolean cloudEnabled = expanded.layeredClouds() && config.get().activity() > 0
                 && !CloudControl.externalClouds() && !externalAtmosphere(expanded);
