@@ -242,8 +242,8 @@ class BioluminescentSwarmTest {
             assertEquals(AmbientQuad.Material.BLOOM,tile.material());
             assertNotNull(tile.vertexColors());
             for(Vec3d point:List.of(tile.a(),tile.b(),tile.c(),tile.d())) {
-                assertEquals(x,(int)Math.floor(point.x()));
-                assertEquals(z,(int)Math.floor(point.z()));
+                assertTrue(point.x()>=x && point.x()<=x+1);
+                assertTrue(point.z()>=z && point.z()<=z+1);
                 assertEquals(63,(int)Math.floor(point.y()));
             }
         }

@@ -324,9 +324,7 @@ public final class BioluminescentSwarm {
             if (animal.emittedAt == ticks - 1 && animal.previousMesh.size() == mesh.size()) {
                 // Validate the swept volume before allowing render interpolation through it.
                 // A newly placed solid block disables interpolation as well as hiding invalid meshes.
-                List<AmbientQuad> swept = new ArrayList<>(mesh);
-                swept.addAll(animal.previousMesh);
-                if (verified(swept, animal.position, animal.position)) {
+                if (verified(mesh, animal.previousMesh, animal.position, animal.position)) {
                     ArrayList<AmbientQuad> interpolated = new ArrayList<>(mesh.size());
                     for (int face=0; face<mesh.size(); face++) interpolated.add(mesh.get(face).withPrevious(animal.previousMesh.get(face)));
                     animal.previousMesh = mesh; mesh = List.copyOf(interpolated);
@@ -530,14 +528,17 @@ public final class BioluminescentSwarm {
     private int ambientQuadBudget() { return settings.performance()==SceneSettings.Performance.LOW ? 768 : 1280; }
     static AmbientQuad surfaceBloomTile(Vec3d center,int x,int z,double phase,double time,double fade) {
         // Adjacent tiles use exactly the same hue/alpha at shared mathematical corners.
-        // A 0.0001-block inset keeps each face inside its freshly verified source cell.
+        // Internal edges meet exactly. The already transparent outside rim stays
+        // inset so its bounds never consume cells beyond this five-by-five patch.
         int ca=surfaceBloomColor(x-.5,z-.5,phase,time,fade);
         int cb=surfaceBloomColor(x+.5,z-.5,phase,time,fade);
         int cc=surfaceBloomColor(x+.5,z+.5,phase,time,fade);
         int cd=surfaceBloomColor(x-.5,z+.5,phase,time,fade);
         AmbientQuad.UvRect uv=x>=-2 && x<=2 && z>=-2 && z<=2 ? SURFACE_BLOOM_UV[x+2][z+2] : null;
-        return new AmbientQuad(center.add(-.4999,0,-.4999),center.add(.4999,0,-.4999),
-                center.add(.4999,0,.4999),center.add(-.4999,0,.4999),ca,true,true,AmbientQuad.Material.BLOOM,
+        double left=x==-2?.4999:.5,right=x==2?.4999:.5;
+        double north=z==-2?.4999:.5,south=z==2?.4999:.5;
+        return new AmbientQuad(center.add(-left,0,-north),center.add(right,0,-north),
+                center.add(right,0,south),center.add(-left,0,south),ca,true,true,AmbientQuad.Material.BLOOM,
                 null,new AmbientQuad.VertexColors(cb,cc,cd),0,uv);
     }
     static int surfaceBloomColor(double x,double z,double phase,double time,double fade) {
@@ -587,13 +588,20 @@ public final class BioluminescentSwarm {
         int first=out.size();out.addAll(mesh);effects.add(new VisibleEffect(kind,center,radius,first,mesh.size()));return true;
     }
     private boolean verified(List<AmbientQuad> mesh,Vec3d from,Vec3d to) {
+        return verified(mesh,null,from,to);
+    }
+    private boolean verified(List<AmbientQuad> mesh,List<AmbientQuad> previous,Vec3d from,Vec3d to) {
         if(!water(block(from)) || !water(block(from.lerp(to,.5))) || !water(block(to)))return false;
         double minX=to.x(),minY=to.y(),minZ=to.z(),maxX=minX,maxY=minY,maxZ=minZ;
-        for(AmbientQuad quad:mesh) for(int corner=0;corner<4;corner++) {
-            Vec3d p=switch(corner){case 0->quad.a();case 1->quad.b();case 2->quad.c();default->quad.d();};
-            if(!p.isFinite())return false;
-            minX=Math.min(minX,p.x());minY=Math.min(minY,p.y());minZ=Math.min(minZ,p.z());
-            maxX=Math.max(maxX,p.x());maxY=Math.max(maxY,p.y());maxZ=Math.max(maxZ,p.z());
+        // Keep the original current-then-previous endpoint order without copying both meshes.
+        for(int part=0;part<(previous==null?1:2);part++) {
+            List<AmbientQuad> faces=part==0?mesh:previous;
+            for(AmbientQuad quad:faces) for(int corner=0;corner<4;corner++) {
+                Vec3d p=switch(corner){case 0->quad.a();case 1->quad.b();case 2->quad.c();default->quad.d();};
+                if(!p.isFinite())return false;
+                minX=Math.min(minX,p.x());minY=Math.min(minY,p.y());minZ=Math.min(minZ,p.z());
+                maxX=Math.max(maxX,p.x());maxY=Math.max(maxY,p.y());maxZ=Math.max(maxZ,p.z());
+            }
         }
         for(int x=(int)Math.floor(minX);x<=(int)Math.floor(maxX);x++)
             for(int y=(int)Math.floor(minY);y<=(int)Math.floor(maxY);y++)

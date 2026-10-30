@@ -63,6 +63,8 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         Builder opaque = new Builder(MAX_SOLID_VERTICES);
         ArrayList<Quad> transparent = new ArrayList<>();
         ArrayList<Quad> surfaces = new ArrayList<>();
+        AmbientQueue ambientTransparent = new AmbientQueue();
+        AmbientQueue ambientSurfaces = new AmbientQueue();
         for (var bird : scene.birds()) bird(opaque, bird, context);
         for (var aircraft : scene.aircraft()) aircraft(opaque, aircraft, context);
         for (var trail : scene.trails()) trail(transparent, trail, context);
@@ -70,39 +72,49 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         for (var rainbow : scene.rainbows()) rainbow(transparent, rainbow, context);
         for (var aurora : scene.auroras()) aurora(transparent, aurora, context);
         int ambientLimit = grouped == null ? Math.min(ambient.size(), 8_192) : grouped.size();
-        for (int i = 0; i < ambientLimit && transparent.size() + surfaces.size() < MAX_QUADS; i++) {
+        for (int i = 0; i < ambientLimit
+                && transparent.size() + surfaces.size() + ambientTransparent.size + ambientSurfaces.size < MAX_QUADS; i++) {
             if (grouped != null) {
-                int next = grouped.skipAnimal(i, MAX_QUADS - transparent.size() - surfaces.size());
+                int next = grouped.skipAnimal(i, MAX_QUADS - transparent.size() - surfaces.size()
+                        - ambientTransparent.size - ambientSurfaces.size);
                 if (next > i) { i = next - 1; continue; }
             }
             AmbientQuad q = grouped == null ? ambient.get(i) : grouped.face(i);
             if (q == null || !rangePolicy.allowsQuad(q, camera)) continue;
             if (grouped != null) grouped.delivering(q);
-            Vec3d a = q.a(context.partial), b = q.b(context.partial), c = q.c(context.partial), d = q.d(context.partial);
-            if (!finite(a, b, c, d)) continue;
-            int ca = q.argb(), cb = q.colorB(), cc = q.colorC(), cd = q.colorD();
-            if (!q.emissive()) {
-                ca = shade(ca, context.daylight); cb = shade(cb, context.daylight);
-                cc = shade(cc, context.daylight); cd = shade(cd, context.daylight);
-            }
-            addQuad(q.afterTerrain() ? surfaces : transparent, a, b, c, d, ca, cb, cc, cd, context, q.material(), q.frame(), true, q.uvRect());
+            if (q.afterTerrain()) ambientSurfaces.add(q, surfaces.size(), context);
+            else ambientTransparent.add(q, transparent.size(), context);
         }
         // Whole segments are sorted, not entire trails; crossed trails remain consistently ordered.
         transparent.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
         surfaces.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
+        ambientTransparent.sort(); ambientSurfaces.sort();
         // Accepted faces already determine the exact vertex count. Their arrays belong to this
         // extraction and can be handed off without growing or copying submitted storage.
-        Builder translucent = new Builder(MAX_TRANSLUCENT_VERTICES, transparent.size() * 6);
-        for (Quad quad : transparent) {
-            translucent.quad(quad, camera);
-        }
-        Builder surface = new Builder(MAX_TRANSLUCENT_VERTICES - transparent.size() * 6, surfaces.size() * 6);
-        for (Quad quad : surfaces) {
-            surface.quad(quad, camera);
-        }
+        int translucentQuads = transparent.size() + ambientTransparent.size;
+        Builder translucent = new Builder(MAX_TRANSLUCENT_VERTICES, translucentQuads * 6);
+        pack(transparent, ambientTransparent, translucent, context);
+        Builder surface = new Builder(MAX_TRANSLUCENT_VERTICES - translucentQuads * 6,
+                (surfaces.size() + ambientSurfaces.size) * 6);
+        pack(surfaces, ambientSurfaces, surface, context);
         SceneGeometry geometry = new SceneGeometry(opaque.finish(), translucent.finish(), surface.finish());
         if (ambient instanceof AmbientSceneSnapshot.FaceView view) view.counters = grouped.trace.finish();
         return geometry;
+    }
+
+    /** Generated faces precede ambient faces in the original stable global sort. */
+    private static void pack(List<Quad> generated, AmbientQueue ambient, Builder out, Context context) {
+        int generatedIndex = 0, ambientIndex = 0;
+        while (generatedIndex < generated.size() || ambientIndex < ambient.size) {
+            if (ambientIndex == ambient.size || generatedIndex < generated.size()
+                    && Double.compare(generated.get(generatedIndex).distanceSquared,
+                    ambient.distance(ambientIndex)) >= 0) {
+                out.quad(generated.get(generatedIndex++), context.camera);
+            } else {
+                int slot = ambient.slot(ambientIndex++);
+                out.quad(ambient.faces[slot], ambient.distances[slot], context);
+            }
+        }
     }
 
     private static void bird(Builder out, SceneSnapshot.Bird bird, Context ctx) {
@@ -400,6 +412,10 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         return finite(a, b, c) && d != null && d.isFinite();
     }
 
+    private static boolean finite(double x, double y, double z) {
+        return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z);
+    }
+
     private static Vec3d cross(Vec3d a, Vec3d b) {
         return new Vec3d(a.y() * b.z() - a.z() * b.y(), a.z() * b.x() - a.x() * b.z(),
                 a.x() * b.y() - a.y() * b.x());
@@ -449,9 +465,89 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                     Math.max(Math.max(a.y(), b.y()), Math.max(c.y(), d.y())),
                     Math.max(Math.max(a.z(), b.z()), Math.max(c.z(), d.z()))));
         }
+        boolean visible(double ax, double ay, double az, double bx, double by, double bz,
+                        double cx, double cy, double cz, double dx, double dy, double dz) {
+            if (frustum == null) return true;
+            return frustum.isVisible(new AABB(Math.min(Math.min(ax, bx), Math.min(cx, dx)),
+                    Math.min(Math.min(ay, by), Math.min(cy, dy)), Math.min(Math.min(az, bz), Math.min(cz, dz)),
+                    Math.max(Math.max(ax, bx), Math.max(cx, dx)), Math.max(Math.max(ay, by), Math.max(cy, dy)),
+                    Math.max(Math.max(az, bz), Math.max(cz, dz))));
+        }
     }
     private record Quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int ca, int cb, int cc, int cd,
                         double distanceSquared, AmbientQuad.Material material, int frame, AmbientQuad.UvRect uvRect) { }
+
+    /** Extraction-local references and primitive keys; none of this storage reaches submitted state. */
+    private static final class AmbientQueue {
+        AmbientQuad[] faces;
+        double[] distances;
+        int[] order;
+        int size;
+
+        void add(AmbientQuad q, int generatedSize, Context context) {
+            Vec3d a = q.a(), b = q.b(), c = q.c(), d = q.d();
+            AmbientQuad.Previous previous = q.previous();
+            if (previous == null && !finite(a, b, c, d)) return;
+            double t = Math.clamp(context.partial, 0, 1);
+            double ax = previous == null ? a.x() : previous.a().x() + (a.x() - previous.a().x()) * t;
+            double ay = previous == null ? a.y() : previous.a().y() + (a.y() - previous.a().y()) * t;
+            double az = previous == null ? a.z() : previous.a().z() + (a.z() - previous.a().z()) * t;
+            double bx = previous == null ? b.x() : previous.b().x() + (b.x() - previous.b().x()) * t;
+            double by = previous == null ? b.y() : previous.b().y() + (b.y() - previous.b().y()) * t;
+            double bz = previous == null ? b.z() : previous.b().z() + (b.z() - previous.b().z()) * t;
+            double cx = previous == null ? c.x() : previous.c().x() + (c.x() - previous.c().x()) * t;
+            double cy = previous == null ? c.y() : previous.c().y() + (c.y() - previous.c().y()) * t;
+            double cz = previous == null ? c.z() : previous.c().z() + (c.z() - previous.c().z()) * t;
+            double dx = previous == null ? d.x() : previous.d().x() + (d.x() - previous.d().x()) * t;
+            double dy = previous == null ? d.y() : previous.d().y() + (d.y() - previous.d().y()) * t;
+            double dz = previous == null ? d.z() : previous.d().z() + (d.z() - previous.d().z()) * t;
+            if (!finite(ax, ay, az) || !finite(bx, by, bz) || !finite(cx, cy, cz) || !finite(dx, dy, dz)) return;
+            int ca = q.argb(), cb = q.colorB(), cc = q.colorC(), cd = q.colorD();
+            if (!q.emissive()) {
+                ca = shade(ca, context.daylight); cb = shade(cb, context.daylight);
+                cc = shade(cc, context.daylight); cd = shade(cd, context.daylight);
+            }
+            if (generatedSize + size >= MAX_QUADS || (ca | cb | cc | cd) >>> 24 == 0) return;
+            if (!context.visible(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz)) return;
+            double x = (ax + bx + cx + dx) * .25 - context.camera.x();
+            double y = (ay + by + cy + dy) * .25 - context.camera.y();
+            double z = (az + bz + cz + dz) * .25 - context.camera.z();
+            double distanceSquared = x * x + y * y + z * z;
+            double far = q.material() == AmbientQuad.Material.CLOUD ? Math.max(512, context.far) : context.far;
+            float fade = (float) Math.clamp((far - Math.sqrt(distanceSquared)) / (far * .22), 0, 1);
+            if (fade < .002) return;
+            if (faces == null || size == faces.length) {
+                int capacity = Math.min(MAX_QUADS, faces == null ? 16 : faces.length * 2);
+                faces = faces == null ? new AmbientQuad[capacity] : Arrays.copyOf(faces, capacity);
+                distances = distances == null ? new double[capacity] : Arrays.copyOf(distances, capacity);
+            }
+            faces[size] = q; distances[size++] = distanceSquared;
+        }
+
+        int slot(int index) { return order == null ? index : order[index]; }
+        double distance(int index) { return distances[slot(index)]; }
+
+        /** Stable descending Double.compare order, including equal keys, NaNs and signed zero. */
+        void sort() {
+            if (size < 2) return;
+            int[] sorted = new int[size], scratch = new int[size];
+            for (int i = 0; i < size; i++) sorted[i] = i;
+            for (int width = 1; width < size; width *= 2) {
+                for (int start = 0; start < size; start += width * 2) {
+                    int mid = Math.min(start + width, size), end = Math.min(start + width * 2, size);
+                    int left = start, right = mid;
+                    for (int target = start; target < end; target++) {
+                        if (right == end || left < mid
+                                && Double.compare(distances[sorted[left]], distances[sorted[right]]) >= 0)
+                            scratch[target] = sorted[left++];
+                        else scratch[target] = sorted[right++];
+                    }
+                }
+                int[] swap = sorted; sorted = scratch; scratch = swap;
+            }
+            order = sorted;
+        }
+    }
 
     private static final class Transform {
         final Vec3d origin;
@@ -567,6 +663,41 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             triangle(q.a, q.b, q.c, q.ca, q.cb, q.cc, camera, q.material, q.frame, u0, v0, u1, v0, u1, v1);
             triangle(q.a, q.c, q.d, q.ca, q.cc, q.cd, camera, q.material, q.frame, u0, v0, u1, v1, u0, v1);
         }
+        void quad(AmbientQuad q, double distanceSquared, Context context) {
+            // The immutable source is still this extraction's source; replay the same arithmetic
+            // instead of retaining four interpolated vector objects for every accepted face.
+            Vec3d a = q.a(), b = q.b(), c = q.c(), d = q.d();
+            AmbientQuad.Previous previous = q.previous();
+            double t = Math.clamp(context.partial, 0, 1);
+            double ax = previous == null ? a.x() : previous.a().x() + (a.x() - previous.a().x()) * t;
+            double ay = previous == null ? a.y() : previous.a().y() + (a.y() - previous.a().y()) * t;
+            double az = previous == null ? a.z() : previous.a().z() + (a.z() - previous.a().z()) * t;
+            double bx = previous == null ? b.x() : previous.b().x() + (b.x() - previous.b().x()) * t;
+            double by = previous == null ? b.y() : previous.b().y() + (b.y() - previous.b().y()) * t;
+            double bz = previous == null ? b.z() : previous.b().z() + (b.z() - previous.b().z()) * t;
+            double cx = previous == null ? c.x() : previous.c().x() + (c.x() - previous.c().x()) * t;
+            double cy = previous == null ? c.y() : previous.c().y() + (c.y() - previous.c().y()) * t;
+            double cz = previous == null ? c.z() : previous.c().z() + (c.z() - previous.c().z()) * t;
+            double dx = previous == null ? d.x() : previous.d().x() + (d.x() - previous.d().x()) * t;
+            double dy = previous == null ? d.y() : previous.d().y() + (d.y() - previous.d().y()) * t;
+            double dz = previous == null ? d.z() : previous.d().z() + (d.z() - previous.d().z()) * t;
+            int ca = q.argb(), cb = q.colorB(), cc = q.colorC(), cd = q.colorD();
+            if (!q.emissive()) {
+                ca = shade(ca, context.daylight); cb = shade(cb, context.daylight);
+                cc = shade(cc, context.daylight); cd = shade(cd, context.daylight);
+            }
+            double far = q.material() == AmbientQuad.Material.CLOUD ? Math.max(512, context.far) : context.far;
+            float fade = (float) Math.clamp((far - Math.sqrt(distanceSquared)) / (far * .22), 0, 1);
+            ca = multiplyAlpha(ca, fade); cb = multiplyAlpha(cb, fade);
+            cc = multiplyAlpha(cc, fade); cd = multiplyAlpha(cd, fade);
+            AmbientQuad.UvRect rect = q.uvRect();
+            float u0 = rect == null ? 0 : rect.u0(), v0 = rect == null ? 0 : rect.v0();
+            float u1 = rect == null ? 1 : rect.u1(), v1 = rect == null ? 1 : rect.v1();
+            triangle(ax, ay, az, bx, by, bz, cx, cy, cz, ca, cb, cc, context.camera,
+                    q.material(), q.frame(), u0, v0, u1, v0, u1, v1);
+            triangle(ax, ay, az, cx, cy, cz, dx, dy, dz, ca, cc, cd, context.camera,
+                    q.material(), q.frame(), u0, v0, u1, v1, u0, v1);
+        }
         void triangle(Vec3d a, Vec3d b, Vec3d c, int ca, int cb, int cc, Vec3d camera,
                       AmbientQuad.Material material, int frame, float au, float av, float bu, float bv, float cu, float cv) {
             if (colors == null) throw new IllegalStateException("Geometry builder has already been finished");
@@ -579,6 +710,22 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             }
             if (shaderLight != null) shaderLight[size / 3] = light;
             vertex(a, ca, camera, material, frame, au, av); vertex(b, cb, camera, material, frame, bu, bv); vertex(c, cc, camera, material, frame, cu, cv);
+        }
+        private void triangle(double ax, double ay, double az, double bx, double by, double bz,
+                              double cx, double cy, double cz, int ca, int cb, int cc, Vec3d camera,
+                              AmbientQuad.Material material, int frame, float au, float av, float bu, float bv, float cu, float cv) {
+            if (colors == null) throw new IllegalStateException("Geometry builder has already been finished");
+            if (size + 3 > maximum || !finite(ax, ay, az) || !finite(bx, by, bz) || !finite(cx, cy, cz)) return;
+            ensure(size + 3);
+            byte light = shaderLight(material);
+            if (shaderLight == null && light != FULLBRIGHT_LIGHT) {
+                shaderLight = new byte[(colors.length + 2) / 3];
+                Arrays.fill(shaderLight, FULLBRIGHT_LIGHT);
+            }
+            if (shaderLight != null) shaderLight[size / 3] = light;
+            vertex(ax, ay, az, ca, camera, material, frame, au, av);
+            vertex(bx, by, bz, cb, camera, material, frame, bu, bv);
+            vertex(cx, cy, cz, cc, camera, material, frame, cu, cv);
         }
         private static byte shaderLight(AmbientQuad.Material material) {
             // First shader-lighting step: assume full sky exposure for known aquatic bodies,
@@ -598,6 +745,14 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             positions[size * 3] = (float) (p.x() - camera.x());
             positions[size * 3 + 1] = (float) (p.y() - camera.y());
             positions[size * 3 + 2] = (float) (p.z() - camera.z());
+            uv[size * 2] = MaterialAtlas.u(material, frame, u); uv[size * 2 + 1] = MaterialAtlas.v(material, frame, v);
+            colors[size++] = color;
+        }
+        private void vertex(double x, double y, double z, int color, Vec3d camera,
+                            AmbientQuad.Material material, int frame, float u, float v) {
+            positions[size * 3] = (float) (x - camera.x());
+            positions[size * 3 + 1] = (float) (y - camera.y());
+            positions[size * 3 + 2] = (float) (z - camera.z());
             uv[size * 2] = MaterialAtlas.u(material, frame, u); uv[size * 2 + 1] = MaterialAtlas.v(material, frame, v);
             colors[size++] = color;
         }

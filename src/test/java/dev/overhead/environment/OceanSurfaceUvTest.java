@@ -5,10 +5,46 @@ import dev.overhead.scene.Vec3d;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.HashSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class OceanSurfaceUvTest {
+    @Test void bloomCellsShareExactGeometricEdgesAtOrdinaryAndFarWorldCoordinates() {
+        for(double origin:new double[]{-29_000_000,0,29_000_000})
+            for(int x=-2;x<2;x++)for(int z=-2;z<2;z++) {
+                Vec3d center=new Vec3d(origin+x+.5,63.968,-origin+z+.5);
+                var q=BioluminescentSwarm.surfaceBloomTile(center,x,z,1.3,0,.85);
+                var east=BioluminescentSwarm.surfaceBloomTile(center.add(1,0,0),x+1,z,1.3,0,.85);
+                var south=BioluminescentSwarm.surfaceBloomTile(center.add(0,0,1),x,z+1,1.3,0,.85);
+                assertEquals(q.b(),east.a()); assertEquals(q.c(),east.d());
+                assertEquals(q.d(),south.a()); assertEquals(q.c(),south.b());
+                if(x!=-2)assertEquals(Math.floor(center.x()),q.a().x());
+                else assertTrue(q.a().x()>Math.floor(center.x()));
+                if(x!=2)assertEquals(Math.floor(center.x())+1,q.b().x());
+                else assertTrue(q.b().x()<Math.floor(center.x())+1);
+                if(z!=-2)assertEquals(Math.floor(center.z()),q.a().z());
+                else assertTrue(q.a().z()>Math.floor(center.z()));
+                if(z!=2)assertEquals(Math.floor(center.z())+1,q.d().z());
+                else assertTrue(q.d().z()<Math.floor(center.z())+1);
+            }
+    }
+
+    @Test void joinedBloomBoundsNeverReadBeyondTheOriginalTwentyFiveWaterCells() {
+        for(double origin:new double[]{-29_000_000,0,29_000_000}) {
+            var cells=new HashSet<Long>();
+            for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++) {
+                var q=BioluminescentSwarm.surfaceBloomTile(new Vec3d(origin+x+.5,63.968,-origin+z+.5),x,z,1.3,0,.85);
+                for(var p:List.of(q.a(),q.b(),q.c(),q.d())) {
+                    int bx=(int)(Math.floor(p.x())-origin),bz=(int)(Math.floor(p.z())+origin);
+                    assertTrue(bx>=-2 && bx<=2); assertTrue(bz>=-2 && bz<=2);
+                    cells.add(((long)bx<<32)^(bz&0xffffffffL));
+                }
+            }
+            assertEquals(25,cells.size());
+        }
+    }
+
     @Test void oneBloomTextureSpansThePatchAndEverySharedEdgeHasTheSameUv() {
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
             var tile = tile(x, z, 0);

@@ -108,6 +108,13 @@ public final class CloudDensity {
                 density = union(density, layers[i].sample(position, offsets[i], rain));
             return density;
         }
+        /** Scalar positions avoid allocating a point for every cell in a density generation. */
+        public double sample(double x, double y, double z) {
+            double density = 0;
+            for (int i = 0; i < layers.length; i++)
+                density = union(density, layers[i].sample(x, y, z, offsets[i], rain));
+            return density;
+        }
         public int cachedBanks(int layer) { return layers[layer].banks.size(); }
         public long fallbackProbes() {
             long count = 0;
@@ -134,16 +141,19 @@ public final class CloudDensity {
             threshold = .76 + Math.clamp(rain, 0, 1) * .16;
         }
         private double sample(Vec3d position, Vec3d offset, double rain) {
-            if (Math.abs(position.y() - layer.height) > layer.halfHeight * 1.55 + 5) return 0;
-            double x = position.x() - offset.x(), z = position.z() - offset.z();
+            return sample(position.x(), position.y(), position.z(), offset, rain);
+        }
+        private double sample(double positionX, double positionY, double positionZ, Vec3d offset, double rain) {
+            if (Math.abs(positionY - layer.height) > layer.halfHeight * 1.55 + 5) return 0;
+            double x = positionX - offset.x(), z = positionZ - offset.z();
             long cellX = (long) Math.floor(x / layer.scale), cellZ = (long) Math.floor(z / layer.scale);
             // All nine neighbors must fit the primitive key. The legacy long-coordinate
             // implementation retains its original overflow/nonfinite behavior outside it.
-            if (!Double.isFinite(x) || !Double.isFinite(z) || !Double.isFinite(position.y())
+            if (!Double.isFinite(x) || !Double.isFinite(z) || !Double.isFinite(positionY)
                     || cellX <= Integer.MIN_VALUE || cellX >= Integer.MAX_VALUE
                     || cellZ <= Integer.MIN_VALUE || cellZ >= Integer.MAX_VALUE) {
                 fallbackProbes++;
-                return sampleLayer(position, layer, offset, rain);
+                return sampleLayer(new Vec3d(positionX, positionY, positionZ), layer, offset, rain);
             }
             double density = 0;
             for (long dz = -1; dz <= 1; dz++) for (long dx = -1; dx <= 1; dx++) {
@@ -154,7 +164,7 @@ public final class CloudDensity {
                     if (banks.size() == MAX_CACHED_BANKS_PER_LAYER) {
                         // A fixed cache never grows or allocates uncached bank objects per probe.
                         fallbackProbes++;
-                        return sampleLayer(position, layer, offset, rain);
+                        return sampleLayer(new Vec3d(positionX, positionY, positionZ), layer, offset, rain);
                     }
                     bank = bank(ix, iz); banks.put(key, bank);
                 }
@@ -163,7 +173,7 @@ public final class CloudDensity {
                 if (Math.abs(px) > layer.scale * .54 || Math.abs(pz) > layer.scale * .46) continue;
                 double rx = bank.rx, rz = bank.rz, ry = bank.ry;
                 // Preserve the two successive subtractions, not height+offset regrouping.
-                double py = position.y() - layer.height - bank.verticalOffset;
+                double py = positionY - layer.height - bank.verticalOffset;
                 double value = ellipsoid(px + rx * .43, py + ry * .10, pz - rz * .10, rx * .86, ry * .83, rz);
                 value = union(value, ellipsoid(px - rx * .41, py - ry * .16, pz + rz * .08, rx, ry, rz * .91));
                 value = union(value, ellipsoid(px + rx * .03, py - ry * .49, pz + rz * .18, rx * .69, ry * .82, rz * .77));

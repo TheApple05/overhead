@@ -296,6 +296,26 @@ tasks.register('benchmarkReadinessRegression', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.register('ambientPackingGolden', JavaExec) {
+    group = 'verification'
+    description = 'Compare all four packed vertex emitters with the frozen preview14 output oracle without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.render.AmbientPackingGolden'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    args providers.gradleProperty('packingGoldenOutput').getOrElse(
+            layout.buildDirectory.file('reports/ambient-packing-golden.json').get().asFile.absolutePath)
+    systemProperty 'overhead.qa.expectedPackingFixture', file('src/gametest/resources/dev/overhead/qa/packed-output-preview14.json').absolutePath
+    doFirst {
+        def geometryClass = sourceSets.client.output.classesDirs.files.collect {
+            new File(it, 'dev/overhead/render/SceneGeometry.class')
+        }.find { it.isFile() }
+        if (geometryClass == null) throw new GradleException('Compiled geometry class is missing')
+        systemProperty 'overhead.qa.expectedGeometryClassSha256',
+                java.security.MessageDigest.getInstance('SHA-256').digest(geometryClass.bytes).encodeHex().toString()
+    }
+}
+
 tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps = false
     reproducibleFileOrder = true

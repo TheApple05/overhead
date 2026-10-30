@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 1,
+  "status": "development_preview_release_gates_unmet",
+  "productionVersion": "0.3.0-preview.15+mc26.3",
+  "productionJarSha256": "91dc48435c03ad3a5337eb60cff541399cde9d57a6e3f449b2b0b96aeedda876",
+  "javaTests": {
+    "tests": 290,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "cpuQaMains": 7,
+  "qaHarness": {
+    "sourceSha256": "87258660603eebeb1d2275b742105b6f8ebf33f7bde0733932bfb27bc97287b3",
+    "classSha256": "9f4d5967f359307269999e188c2fef1f4ef41531d5560aa9b5a4bd94e5d672ef",
+    "readiness": "289 player-anchored FULL/create=false native chunks, then render/light drain and reset-time recheck",
+    "camera": "Actual local-player eye latched at production tick head; raw render interpolation remains diagnostic",
+    "route": "140 real warmup ticks followed by 640 measured ticks / 512 blocks, 160 retained count samples per phase",
+    "renderScope": "Overhead owned Java setup, extraction, submission and queued packing/emission entrypoints; nested work counted once"
+  },
+  "geometryOptimizationPreview5To9": {
+    "comparisonKind": "pure-optimization",
+    "baselineJarSha256": "8cce3db35c10294f4495564e651628ca6b100d117d717bc489454294de413d41",
+    "candidateJarSha256": "8717e1c26f638b45e78f74f33ae2157dc719268887e0e674606d93c2ff4a58f6",
+    "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+    "sceneAndAllRetainedCountsMatched": true,
+    "timingWindowMatched": true,
+    "views": {
+      "surface": {
+        "fullSimulationP95Ms": {
+          "before": 1.5026,
+          "after": 1.649,
+          "delta": 0.14640000000000009,
+          "changePercent": 9.74311193930521
+        },
+        "geometryExtractionMeanMs": {
+          "before": 0.27934569083447336,
+          "after": 0.1879470695553022,
+          "delta": -0.09139862127917117,
+          "changePercent": -32.7188226910325
+        },
+        "ownedFrameCpuMeanMs": {
+          "before": 0.29596171910624713,
+          "after": 0.20671192702394525,
+          "delta": -0.08924979208230188,
+          "changePercent": -30.155856761415194
+        },
+        "ownedFrameCpuP95Ms": {
+          "before": 0.3501,
+          "after": 0.2614,
+          "delta": -0.0887,
+          "changePercent": -25.33561839474436
+        },
+        "ownedFrameAllocatedMeanBytes": {
+          "before": 248864.44505243958,
+          "after": 192252.23443557584,
+          "delta": -56612.21061686374,
+          "changePercent": -22.748211623775617
+        },
+        "worldFrameIntervalP95Ms": {
+          "before": 13.7283,
+          "after": 13.8293,
+          "delta": 0.10099999999999909,
+          "changePercent": 0.7357065332196928
+        }
+      },
+      "underwater": {
+        "fullSimulationP95Ms": {
+          "before": 1.519,
+          "after": 1.5836,
+          "delta": 0.06459999999999999,
+          "changePercent": 4.2527978933508885
+        },
+        "geometryExtractionMeanMs": {
+          "before": 0.26410659666742753,
+          "after": 0.16952250855188142,
+          "delta": -0.09458408811554611,
+          "changePercent": -35.812845763428534
+        },
+        "ownedFrameCpuMeanMs": {
+          "before": 0.2790414517233509,
+          "after": 0.18471594070695552,
+          "delta": -0.09432551101639536,
+          "changePercent": -33.803404631764955
+        },
+        "ownedFrameCpuP95Ms": {
+          "before": 0.3288,
+          "after": 0.2293,
+          "delta": -0.09949999999999998,
+          "changePercent": -30.26155717761557
+        },
+        "ownedFrameAllocatedMeanBytes": {
+          "before": 233248.35425701895,
+          "after": 174231.01664766247,
+          "delta": -59017.33760935647,
+          "changePercent": -25.302359708966954
+        },
+        "worldFrameIntervalP95Ms": {
+          "before": 13.7497,
+          "after": 13.8544,
+          "delta": 0.10469999999999935,
+          "changePercent": 0.761471159370745
+        }
+      }
+    },
+    "runsPerVersion": 1,
+    "cleanExits": true,
+    "limits": "One sequential pair, not five interleaved release runs. Owned CPU/ThreadMX allocation cover Overhead Java entrypoints; native allocations, external dispatch and whole-process cost are outside that scope. GPU estimates are not certified."
+  },
+  "ambientQueuePreview14To15": {
+    "comparisonKind": "pure-optimization",
+    "baselineJarSha256": "7ac1c640a0300526362c6c7059b7574b540dcf40a3261a18fc76f0e1e1d02de6",
+    "candidateJarSha256": "91dc48435c03ad3a5337eb60cff541399cde9d57a6e3f449b2b0b96aeedda876",
+    "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+    "sceneAndAllRetainedCountsMatched": true,
+    "timingWindowMatched": true,
+    "views": {
+      "surface": {
+        "fullSimulationP95Ms": {
+          "before": 1.6556,
+          "after": 1.6249,
+          "delta": -0.03069999999999995,
+          "changePercent": -1.8543126359023887
+        },
+        "geometryExtractionMeanMs": {
+          "before": 0.1915894460907226,
+          "after": 0.1198919762935947,
+          "delta": -0.07169746979712789,
+          "changePercent": -37.42245267684383
+        },
+        "ownedFrameCpuMeanMs": {
+          "before": 0.20909740141326646,
+          "after": 0.13753188967403693,
+          "delta": -0.07156551173922954,
+          "changePercent": -34.225921152308004
+        },
+        "ownedFrameCpuP95Ms": {
+          "before": 0.2567,
+          "after": 0.171,
+          "delta": -0.08569999999999997,
+          "changePercent": -33.385274639657176
+        },
+        "ownedFrameAllocatedMeanBytes": {
+          "before": 192331.2915431958,
+          "after": 130506.09163437429,
+          "delta": -61825.19990882152,
+          "changePercent": -32.145159226436206
+        },
+        "worldFrameIntervalP95Ms": {
+          "before": 13.8347,
+          "after": 13.8884,
+          "delta": 0.05370000000000097,
+          "changePercent": 0.38815442329794625
+        }
+      },
+      "underwater": {
+        "fullSimulationP95Ms": {
+          "before": 1.5615,
+          "after": 1.5385,
+          "delta": -0.02300000000000013,
+          "changePercent": -1.4729426833173314
+        },
+        "geometryExtractionMeanMs": {
+          "before": 0.17278338658146966,
+          "after": 0.10962517115472387,
+          "delta": -0.0631582154267458,
+          "changePercent": -36.5534075215998
+        },
+        "ownedFrameCpuMeanMs": {
+          "before": 0.18757626654495663,
+          "after": 0.1241185303514377,
+          "delta": -0.06345773619351892,
+          "changePercent": -33.830365302803344
+        },
+        "ownedFrameCpuP95Ms": {
+          "before": 0.2318,
+          "after": 0.1553,
+          "delta": -0.07650000000000001,
+          "changePercent": -33.00258843830889
+        },
+        "ownedFrameAllocatedMeanBytes": {
+          "before": 175072.0146052031,
+          "after": 117402.24737562757,
+          "delta": -57669.76722957552,
+          "changePercent": -32.940597250579415
+        },
+        "worldFrameIntervalP95Ms": {
+          "before": 13.8245,
+          "after": 13.9108,
+          "delta": 0.0862999999999996,
+          "changePercent": 0.6242540417374921
+        }
+      }
+    },
+    "runsPerVersion": 1,
+    "cleanExits": true,
+    "limits": "One sequential pair, not five interleaved release runs. Owned CPU/ThreadMX allocation cover Overhead Java entrypoints; native allocations, external dispatch and whole-process cost are outside that scope. GPU estimates are not certified."
+  },
+  "cloudAllocationDiagnosticPreview11To14": {
+    "sameRouteSampleRecords": 160,
+    "excludedDiagnosticField": "rawRenderCamera",
+    "ordinarySamplingAllocatedMedianBytesBefore": 56472,
+    "ordinarySamplingAllocatedMedianBytesAfter": 312,
+    "ordinarySamplingAllocatedMeanReductionBytesPerTick": 56160,
+    "publicationCallsEach": 54,
+    "publicationAllocatedMedianBytesEach": 802552,
+    "fullSimulationP95MsBefore": 1.7805,
+    "fullSimulationP95MsAfter": 1.7663,
+    "limits": "One instrumented underwater route each, with JFR. This isolates sampling allocation; it establishes no causal full-simulation CPU gain or release performance pass."
+  },
+  "packedOutputOracle": {
+    "status": "exact_packed_output_match",
+    "fixtureCount": 45,
+    "beforeSha256": "13dca02a2cda04ec745673056b8fe7bf4b84df132e5125f8b7284431f20efe78",
+    "afterSha256": "13dca02a2cda04ec745673056b8fe7bf4b84df132e5125f8b7284431f20efe78",
+    "selectedProduction": [
+      {
+        "label": "preview14",
+        "exitCode": 0,
+        "jarSha256": "7ac1c640a0300526362c6c7059b7574b540dcf40a3261a18fc76f0e1e1d02de6",
+        "loadedClassSha256": "e0b6e23b930e6a6a79ae7a11722e758f5a8c0d5be85b9d4744b7285dccf15b2b",
+        "stdoutMatchesLoadedClass": true
+      },
+      {
+        "label": "preview15",
+        "exitCode": 0,
+        "jarSha256": "91dc48435c03ad3a5337eb60cff541399cde9d57a6e3f449b2b0b96aeedda876",
+        "loadedClassSha256": "4801aeac1de89ef81c02802275b6190b74eaf384296f8fd7fba784041a7d70f6",
+        "stdoutMatchesLoadedClass": true
+      }
+    ]
+  },
+  "visualEvidence": {
+    "version": "0.3.0-preview.13+mc26.3",
+    "productionJarSha256": "5f521357ddc20a880eecad76fa0ea314fa25aec9b0dd4391854d7368cf1d969a",
+    "scope": "One natural default-spawning 512-block route per view, original1920x1080 PNGs/unedited videos. This is preview13 evidence, not a new preview15 capture or a matched before/after art comparison.",
+    "underwaterRecognition": {
+      "recognizable": 14,
+      "samples": 16,
+      "fraction": 0.875,
+      "ambiguousFrames": [
+        170,
+        250
+      ]
+    },
+    "actualLightPixelFloor": 138,
+    "allStationaryOnControlsAboveFloor": true,
+    "views": [
+      {
+        "video": "early-native-surface.mp4",
+        "frames": 320,
+        "lightPresentFraction": 0.68125,
+        "longestEmptyGapSeconds": 0.8063880000000001,
+        "brightCyanPixelDistribution": {
+          "minimum": 5,
+          "p10": 30,
+          "median": 357,
+          "maximum": 19276
+        }
+      },
+      {
+        "video": "early-native-underwater.mp4",
+        "frames": 320,
+        "lightPresentFraction": 1.0,
+        "longestEmptyGapSeconds": 0.0,
+        "brightCyanPixelDistribution": {
+          "minimum": 242,
+          "p10": 820,
+          "median": 2277,
+          "maximum": 26336
+        }
+      }
+    ],
+    "limits": "Light pixels, projected geometry and recognizable anatomy are separate measures. Stationary OFF/ON/OFF calibrates background at three stations per view; it is not moving OFF-control footage. Natural phases differ from older captures.",
+    "artifactsStillVisible": [
+      "Broad dark texture bands",
+      "Straight-bounded streaked current sheets"
+    ],
+    "reviewedHairline": "The crisp preview11 bloom hairline is not apparent in reviewed preview12/13 originals. Earlier private preview12 wording was corrected to distinguish broad bands from that hairline.",
+    "rejectedIteration": "Preview12 expanded patch boundary water reads and starved currents. Preview13 restored the inset only at the transparent outer rim; median current quads returned from0 to16 in both views without raising budgets.",
+    "publication": "Raw videos and frames remain local and are not included in the source publication."
+  },
+  "compatibilityScope": "These new production native runs use ordinary OpenGL without Sodium/Iris/DH/Voxy. Separate upstream-only controls do not certify Overhead.",
+  "releaseGatesStillOpen": [
+    "Simulation p95 <=1ms",
+    "50percent frame-allocation target and complete performance budget",
+    "Five interleaved baseline0.2.1/candidate runs and no repeatable frame-time regression",
+    "Surface actual-light coverage and continuous-motion/material quality",
+    "Multiple natural ocean locations and extended exploration/multiplayer",
+    "Full Sodium, shader, DH/Voxy distant-occlusion and lifecycle matrix"
+  ],
+  "queuedSkyFeatures": "Satellites and Starlink-style trains remain deferred until the current ocean/performance work is finished."
+}

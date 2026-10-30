@@ -42,31 +42,82 @@ class CloudSamplingContextTest {
         }
     }
 
-    @Test void integratedFirstPublicationKeepsThreePlaneCadenceAndLegacySamplingAtEveryQuality() {
-        Vec3d wind = new Vec3d(.375, 0, -.8125);
-        var observation = new Observation(new Vec3d(0, 80, 0), BiomeKind.PLAINS, .75, .7f, 0, true, true, 64, 256);
+    @Test void integratedPublicationsKeepLegacySamplingThroughWindWeatherAndFrozenTicks() {
+        for (var camera : List.of(new Vec3d(0, 80, 0), new Vec3d(29_999_500, 80, -29_999_900)))
         for (var quality : SceneSettings.Performance.values()) {
             CloudLayers clouds = new CloudLayers();
             var settings = new SceneSettings(true, true, true, true, 1, 1, 1, 1, .12, quality);
             int ticks = switch (quality) { case LOW -> 11; case BALANCED -> 12; case HIGH -> 14; };
-            for (int tick = 1; tick <= ticks; tick++) {
-                clouds.tick(observation, settings, true, wind);
-                if (tick < ticks) assertTrue(clouds.snapshot().isEmpty());
-            }
-            assertFalse(clouds.snapshot().isEmpty());
             int width = width(quality), voxel = voxel(quality), count = layers(quality);
             double bottom = Math.floor(200.0 / voxel) * voxel;
             int height = (int) Math.ceil(((count == 2 ? 312 : 348) - bottom) / voxel);
-            Vec3d origin = new Vec3d(-width / 2 * voxel, bottom, -width / 2 * voxel);
-            Vec3d[] firstTickOffsets = new Vec3d[3];
-            for (int i = 0; i < firstTickOffsets.length; i++) firstTickOffsets[i] = Vec3d.ZERO.add(
-                    CloudDensity.velocity(CloudDensity.layers().get(i), wind).multiply(.05));
-            float[] reference = grid(origin, width, height, voxel, firstTickOffsets, count, observation.rain(), null);
-            var mesh = CloudDensity.shapedMesh(reference, width, height, width, origin, voxel, cap(quality));
-            var colors = CloudDensity.colorContext(observation.dayFraction(), observation.rain());
-            var expected = new ArrayList<>();
-            for (var face : mesh.faces()) expected.add(CloudLayers.litFace(face, colors));
-            assertEquals(expected, clouds.snapshot());
+            Vec3d[] offsets = {Vec3d.ZERO, Vec3d.ZERO, Vec3d.ZERO};
+            for (int generation = 0; generation < 2; generation++) {
+                var retained = clouds.snapshot();
+                Vec3d origin = null;
+                Vec3d[] sampledOffsets = null;
+                float sampledRain = 0;
+                Observation observation = null;
+                for (int planeTick = 1; planeTick <= ticks; planeTick++) {
+                    int tick = generation * ticks + planeTick;
+                    observation = new Observation(camera.add(tick * 1.125, 0, tick * -.875), BiomeKind.PLAINS,
+                            tick * .03125, (tick * 7 % 11) / 10f, 0, true, true, 64, 256);
+                    if (planeTick == 5) {
+                        clouds.refreshFrozen(observation, settings, true);
+                        assertSame(retained, clouds.snapshot(), "Frozen refresh must not advance or publish a generation");
+                        assertEquals(0, clouds.sampledCells());
+                    }
+                    Vec3d wind = new Vec3d(tick * .03125, 0, tick * -.0625);
+                    for (int i = 0; i < offsets.length; i++) offsets[i] = offsets[i].add(
+                            CloudDensity.velocity(CloudDensity.layers().get(i), wind).multiply(.05));
+                    if (planeTick == 1) {
+                        origin = new Vec3d((Math.floor(observation.camera().x() / voxel) - width / 2) * voxel,
+                                bottom, (Math.floor(observation.camera().z() / voxel) - width / 2) * voxel);
+                        sampledOffsets = offsets.clone();
+                        sampledRain = observation.rain();
+                    }
+                    clouds.tick(observation, settings, true, wind);
+                    assertEquals(Math.min(3, width - (planeTick - 1) * 3) * height * width, clouds.sampledCells());
+                    if (planeTick < ticks) assertSame(retained, clouds.snapshot(), "Partial density must retain the prior publication");
+                }
+                // This remains the uncached, Vec3d-based pre-scalar density oracle. Generation
+                // inputs are frozen at its first tick; lighting uses the publication observation.
+                float[] reference = grid(origin, width, height, voxel, sampledOffsets, count, sampledRain, null);
+                var mesh = CloudDensity.shapedMesh(reference, width, height, width, origin, voxel, cap(quality));
+                var colors = CloudDensity.colorContext(observation.dayFraction(), observation.rain());
+                var expected = new ArrayList<>();
+                for (var face : mesh.faces()) expected.add(CloudLayers.litFace(face, colors));
+                assertFalse(expected.isEmpty(), "Replay must contain a complete natural cloud exterior");
+                assertEquals(expected, clouds.snapshot(), "Every ordered corner, material and lighting value must match");
+                assertEquals(mesh.occupiedCells(), clouds.activeCells());
+                assertEquals(mesh.discardedCells(), clouds.discardedCells());
+                assertTrue(clouds.replacingVanilla());
+            }
+        }
+    }
+
+    @Test void scalarSamplingKeepsLegacyDensityBitsAndVectorCacheHistoryIncludingFallbacks() {
+        for (double rain : new double[]{0, .6, Double.NaN, Double.POSITIVE_INFINITY}) {
+            var scalar = CloudDensity.samplingContext(OFFSETS, 3, rain);
+            var vector = CloudDensity.samplingContext(OFFSETS, 3, rain);
+            List<Vec3d> probes = new ArrayList<>();
+            for (int cell = 0; cell < 200; cell++) for (var layer : CloudDensity.layers())
+                probes.add(new Vec3d((cell + .5) * 128, layer.height(), .5 * 128));
+            probes.addAll(List.of(new Vec3d(.5 * 128, 224, .5 * 128),
+                    new Vec3d((double) Integer.MAX_VALUE * 128, 224, 0),
+                    new Vec3d((double) Integer.MIN_VALUE * 128, 224, 0),
+                    new Vec3d(1e100, 224, -1e100), new Vec3d(Double.MAX_VALUE, 224, -Double.MAX_VALUE),
+                    new Vec3d(Double.POSITIVE_INFINITY, 224, 0), new Vec3d(Double.NaN, 224, 0),
+                    new Vec3d(0, Double.NaN, 0), new Vec3d(0, Double.POSITIVE_INFINITY, 0)));
+            for (Vec3d point : probes) {
+                double expected = CloudDensity.sample(point, OFFSETS, 3, rain);
+                sameBits(expected, scalar.sample(point.x(), point.y(), point.z()));
+                sameBits(expected, vector.sample(point));
+                for (int layer = 0; layer < 3; layer++) assertEquals(vector.cachedBanks(layer), scalar.cachedBanks(layer));
+                assertEquals(vector.fallbackProbes(), scalar.fallbackProbes());
+            }
+            assertTrue(scalar.fallbackProbes() > 0, "Replay must exercise both full-cache and unrepresentable-position fallbacks");
+            for (int layer = 0; layer < 3; layer++) assertEquals(CloudDensity.MAX_CACHED_BANKS_PER_LAYER, scalar.cachedBanks(layer));
         }
     }
 
@@ -82,6 +133,7 @@ class CloudSamplingContextTest {
             for (double epsilon : new double[]{-Math.ulp(cell * scale), 0, Math.ulp(cell * scale), .125}) {
                 Vec3d p = new Vec3d(cell * scale + offsets[0].x() + epsilon, 224, -cell * scale + offsets[0].z() - epsilon);
                 sameBits(CloudDensity.sample(p, offsets, 1, .4), context.sample(p));
+                sameBits(CloudDensity.sample(p, offsets, 1, .4), context.sample(p.x(), p.y(), p.z()));
             }
         }
     }
@@ -161,6 +213,7 @@ class CloudSamplingContextTest {
             var context = CloudDensity.samplingContext(one, 1, Double.NaN);
             Vec3d point = new Vec3d(64, 224, 64);
             sameBits(CloudDensity.sample(point, one, 1, Double.NaN), context.sample(point));
+            sameBits(CloudDensity.sample(point, one, 1, Double.NaN), context.sample(point.x(), point.y(), point.z()));
         }
     }
 
@@ -182,13 +235,18 @@ class CloudSamplingContextTest {
         for (int count : new int[]{Integer.MIN_VALUE, -1, 0}) {
             sameBits(CloudDensity.sample(null, null, count, Double.NaN),
                     CloudDensity.samplingContext(null, count, Double.NaN).sample(null));
+            sameBits(0, CloudDensity.samplingContext(null, count, Double.NaN)
+                    .sample(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY));
         }
         var absentOffsets = CloudDensity.samplingContext(null, 1, 0);
         assertThrows(NullPointerException.class, () -> absentOffsets.sample(Vec3d.ZERO));
+        assertThrows(NullPointerException.class, () -> absentOffsets.sample(0, 0, 0));
         var shortOffsets = CloudDensity.samplingContext(new Vec3d[0], 1, 0);
         assertThrows(ArrayIndexOutOfBoundsException.class, () -> shortOffsets.sample(Vec3d.ZERO));
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> shortOffsets.sample(0, 0, 0));
         var emptyLayer = CloudDensity.samplingContext(new Vec3d[]{null}, 1, 0);
         sameBits(CloudDensity.sample(new Vec3d(0, 1e6, 0), new Vec3d[]{null}, 1, 0), emptyLayer.sample(new Vec3d(0, 1e6, 0)));
+        sameBits(CloudDensity.sample(new Vec3d(0, 1e6, 0), new Vec3d[]{null}, 1, 0), emptyLayer.sample(0, 1e6, 0));
         var largeCount = CloudDensity.samplingContext(OFFSETS, Integer.MAX_VALUE, 0);
         sameBits(CloudDensity.sample(new Vec3d(64, 224, 64), OFFSETS, Integer.MAX_VALUE, 0), largeCount.sample(new Vec3d(64, 224, 64)));
     }
@@ -199,7 +257,8 @@ class CloudSamplingContextTest {
         for (int x = 0; x < width; x++) for (int y = 0; y < height; y++) for (int z = 0; z < width; z++) {
             Vec3d point = origin.add((x + .5) * voxel, (y + .5) * voxel, (z + .5) * voxel);
             double original = CloudDensity.sample(point, offsets, layers, rain);
-            double value = context == null ? original : context.sample(point);
+            double value = context == null ? original : context.sample(origin.x() + (x + .5) * voxel,
+                    origin.y() + (y + .5) * voxel, origin.z() + (z + .5) * voxel);
             sameBits(original, value);
             double edge = Math.min(Math.min(x + .5, width - x - .5), Math.min(z + .5, width - z - .5));
             double t = Math.clamp(edge / 3, 0, 1);

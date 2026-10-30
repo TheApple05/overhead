@@ -11,11 +11,64 @@ import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SceneGeometryTest {
+    @Test void primitiveAmbientOrderMatchesTheLegacyStableDoubleComparator() throws Exception {
+        Class<?> type = Class.forName(SceneGeometry.class.getName() + "$AmbientQueue");
+        var constructor = type.getDeclaredConstructor(); constructor.setAccessible(true);
+        Object queue = constructor.newInstance();
+        double[] keys = {0, -0.0, 8, Double.NaN, Double.POSITIVE_INFINITY, 8,
+                Double.longBitsToDouble(0x7ff8000000000001L), Double.NEGATIVE_INFINITY, 0, -0.0};
+        var distances = type.getDeclaredField("distances"); distances.setAccessible(true); distances.set(queue, keys);
+        var size = type.getDeclaredField("size"); size.setAccessible(true); size.setInt(queue, keys.length);
+        var sort = type.getDeclaredMethod("sort"); sort.setAccessible(true); sort.invoke(queue);
+        var slot = type.getDeclaredMethod("slot", int.class); slot.setAccessible(true);
+        Integer[] expected = new Integer[keys.length];
+        for (int i = 0; i < keys.length; i++) expected[i] = i;
+        Arrays.sort(expected, Comparator.comparingDouble((Integer index) -> keys[index]).reversed());
+        for (int i = 0; i < keys.length; i++) assertEquals(expected[i].intValue(), slot.invoke(queue, i));
+    }
+
+    @Test void rejectedAmbientFacesDoNotAllocateQueueStorage() throws Exception {
+        Class<?> type = Class.forName(SceneGeometry.class.getName() + "$AmbientQueue");
+        Class<?> contextType = Class.forName(SceneGeometry.class.getName() + "$Context");
+        var constructor = type.getDeclaredConstructor(); constructor.setAccessible(true);
+        Object queue = constructor.newInstance();
+        var contextConstructor = contextType.getDeclaredConstructor(Vec3d.class, Frustum.class, double.class,
+                double.class, float.class, RenderRangePolicy.class); contextConstructor.setAccessible(true);
+        Object context = contextConstructor.newInstance(Vec3d.ZERO, null, 1000.0, .5, 1f, RenderRangePolicy.UNRESTRICTED);
+        var add = type.getDeclaredMethod("add", AmbientQuad.class, int.class, contextType); add.setAccessible(true);
+        add.invoke(queue, quad(new Vec3d(0, 0, 8), 0x00123456), 0, context);
+        add.invoke(queue, quad(new Vec3d(0, 0, 2000), -1), 0, context);
+        add.invoke(queue, new AmbientQuad(null, Vec3d.ZERO, Vec3d.ZERO, Vec3d.ZERO, -1, true), 0, context);
+        var faces = type.getDeclaredField("faces"); faces.setAccessible(true);
+        var distances = type.getDeclaredField("distances"); distances.setAccessible(true);
+        var size = type.getDeclaredField("size"); size.setAccessible(true);
+        assertEquals(0, size.getInt(queue)); assertNull(faces.get(queue)); assertNull(distances.get(queue));
+        add.invoke(queue, quad(new Vec3d(0, 0, 8), -1), 0, context);
+        assertEquals(1, size.getInt(queue));
+        assertEquals(16, ((AmbientQuad[]) faces.get(queue)).length);
+        assertEquals(16, ((double[]) distances.get(queue)).length);
+    }
+
+    @Test void ambientTiesKeepGeneratedFacesThenTheOriginalAmbientOrder() {
+        Vec3d a = new Vec3d(0, 0, -20), b = new Vec3d(0, 0, -10);
+        var trail = new SceneSnapshot.Trail(3, List.of(new SceneSnapshot.Segment(a, a, 0, .8f, .2f),
+                new SceneSnapshot.Segment(b, b, 0, .8f, .2f)));
+        var scene = new SceneSnapshot(0, List.of(), List.of(trail), List.of(), List.of(), List.of(), List.of(), List.of());
+        var faces = List.of(new AmbientQuad(a, b, b, a, 0xff123456, true),
+                new AmbientQuad(a, b, b, a, 0xffabcdef, true));
+        Recorder output = record(extract(scene, faces, camera(Vec3d.ZERO), .5f).translucent());
+        assertEquals(30, output.vertices.size());
+        for (int vertex = 18; vertex < 24; vertex++) assertEquals(0xff123456, output.colors.get(vertex));
+        for (int vertex = 24; vertex < 30; vertex++) assertEquals(0xffabcdef, output.colors.get(vertex));
+    }
+
     @Test void exactPackingPreservesStableTiesVertexColorsUvsAndWorldPrecision() {
         Vec3d origin = new Vec3d(29_999_900, 62, -29_999_900);
         int ca = 0xff123456, cb = 0xff789abc, cc = 0xffdef012, cd = 0xff345678;

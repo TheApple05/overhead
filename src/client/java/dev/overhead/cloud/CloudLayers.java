@@ -30,10 +30,12 @@ public final class CloudLayers {
         // Three X planes per tick: bounded noise work, independent of frame rate and camera rotation.
         for (int count = 0; count < 3 && build.x < build.width; count++, build.x++) {
             for (int y = 0; y < build.height; y++) for (int z = 0; z < build.width; z++) {
-                Vec3d p = build.origin.add((build.x + .5) * build.voxel, (y + .5) * build.voxel, (z + .5) * build.voxel);
                 double density = build.preview == null
-                        ? build.sampling.sample(p)
-                        : CloudDensity.preview(p, build.preview);
+                        ? build.sampling.sample(build.origin.x() + (build.x + .5) * build.voxel,
+                                build.origin.y() + (y + .5) * build.voxel,
+                                build.origin.z() + (z + .5) * build.voxel)
+                        : CloudDensity.preview(build.origin.add((build.x + .5) * build.voxel,
+                                (y + .5) * build.voxel, (z + .5) * build.voxel), build.preview);
                 if (build.preview == null) {
                     // Only the extraction rim tapers: world-space puff centers remain unchanged.
                     // Empty outer cells prevent a cloud cut by this finite window gaining a hard wall.

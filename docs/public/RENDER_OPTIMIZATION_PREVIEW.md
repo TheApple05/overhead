@@ -46,7 +46,14 @@ The [portable preview.8 evidence](OCEAN_PREVIEW8_EVIDENCE.json) records original
 
 ## Remaining validation
 
-Matched native cost measurements of grouped extraction and cloud sampling, plus actual shader body lighting, remain open. So do the five interleaved uncapped comparisons, final 0.2.1 no-regression checks, calibrated visible-light pixels, continuous movement/LOD review, distant occlusion and reload/resize/world lifecycle checks. Independent upstream controls and shader-pack source candidates do not certify Overhead compatibility. See the [release gates](0.3-PREVIEW.md).
+The [preview15 report](OCEAN_PERFORMANCE_PREVIEW15.md) now records strict matched
+native pairs, the exact cloud-sampling allocation change, and a frozen packed-output
+oracle. The five interleaved uncapped comparisons, final 0.2.1 no-regression checks,
+complete simulation budget, continuous movement/LOD review, distant occlusion and
+reload/resize/world lifecycle checks remain open. Calibrated preview13 light-pixel
+measurements cover one route per view and do not establish complete ocean coverage.
+Independent upstream controls and shader-pack source candidates do not certify
+Overhead compatibility. See the [release gates](0.3-PREVIEW.md).
 
 Six selected Overhead-absent Vanilla/Sodium controls passed their basic native marker and clean-exit checks. The [upstream controls report](UPSTREAM_CONTROLS.md) records their exact scope and identities. All eight Iris shader recipes separately executed Overhead-absent controls with both Sodium versions. Fourteen have readable day/night fixtures; Arc's two nighttime visual prerequisites remain blocked. The [shader controls](UPSTREAM_SHADER_CONTROLS.md) do not certify Overhead. Separate [LOD lifecycle controls](UPSTREAM_LOD_CONTROLS.md) record two clean Voxy exits and the isolated DH shutdown timeout.
 
