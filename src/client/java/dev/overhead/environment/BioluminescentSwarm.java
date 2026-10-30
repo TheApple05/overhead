@@ -7,6 +7,7 @@ import dev.overhead.scene.Vec3d;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -44,6 +45,8 @@ public final class BioluminescentSwarm {
     private final LinkedHashMap<OceanHabitatLayout.Cell, Habitat> habitats = new LinkedHashMap<>();
     private final Map<OceanHabitatLayout.Cell, Long> attempted = new HashMap<>();
     private final Map<BlockPos, BlockState> blocks = new HashMap<>();
+    // Tick-only lookup key. It never enters the cache or reaches a world/chunk API.
+    private final BlockPos.MutableBlockPos waterLookup = new BlockPos.MutableBlockPos();
     private final Map<Long, LevelChunk> chunks = new HashMap<>();
     private ClientLevel level;
     private Observation observation;
@@ -234,7 +237,7 @@ public final class BioluminescentSwarm {
         if (Math.abs(height - observation.camera().y()) > 48) return null;
         int top = Integer.MIN_VALUE;
         for (int y = height + 1; y >= height - 2 && reads < budget; y--) {
-            if (water(new BlockPos(x,y,z))) { top = y; break; }
+            if (water(x,y,z)) { top = y; break; }
         }
         if (top == Integer.MIN_VALUE || reads + 3 > budget) return null;
         int depth = cell.depth();
@@ -255,7 +258,7 @@ public final class BioluminescentSwarm {
         return null;
     }
     private Vec3d deepAnchor(int x,int y,int z) {
-        if(!water(new BlockPos(x,y,z)) || !water(new BlockPos(x,y+1,z)) || !water(new BlockPos(x,y-1,z))) return null;
+        if(!water(x,y,z) || !water(x,y+1,z) || !water(x,y-1,z)) return null;
         return new Vec3d(x+.5,y+.5,z+.5);
     }
     private void spawn(Vec3d anchor,boolean preview,long id) {
@@ -390,7 +393,7 @@ public final class BioluminescentSwarm {
             int columns=distance<72?6:3;
             for(int band=0;band<columns && reads<ambientReadEnd;band++) {
                 Vec3d center=OceanHabitatLayout.planktonColumn(habitat.cell,band,habitat.surface);
-                if(!water(block(center)))continue;
+                if(!water(center))continue;
                 int hue=mix(0x39ffe5,0x6d98ff,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+band))*.65);
                 // Four organisms share the existing validated column; no new source cell is queried.
                 List<AmbientQuad> bloom=planktonColumnMesh(center,observation.camera(),hash,phase,ticks,hue,fade);
@@ -639,7 +642,7 @@ public final class BioluminescentSwarm {
         return verified(mesh,null,from,to);
     }
     private boolean verified(List<AmbientQuad> mesh,List<AmbientQuad> previous,Vec3d from,Vec3d to) {
-        if(!water(block(from)) || !water(block(from.lerp(to,.5))) || !water(block(to)))return false;
+        if(!water(from) || !water(from.lerp(to,.5)) || !water(to))return false;
         double minX=to.x(),minY=to.y(),minZ=to.z(),maxX=minX,maxY=minY,maxZ=minZ;
         // Keep the original current-then-previous endpoint order without copying both meshes.
         for(int part=0;part<(previous==null?1:2);part++) {
@@ -653,14 +656,30 @@ public final class BioluminescentSwarm {
         }
         for(int x=(int)Math.floor(minX);x<=(int)Math.floor(maxX);x++)
             for(int y=(int)Math.floor(minY);y<=(int)Math.floor(maxY);y++)
-                for(int z=(int)Math.floor(minZ);z<=(int)Math.floor(maxZ);z++)if(!water(new BlockPos(x,y,z)))return false;
+                for(int z=(int)Math.floor(minZ);z<=(int)Math.floor(maxZ);z++)if(!water(x,y,z))return false;
         return true;
+    }
+    private boolean water(Vec3d position) {
+        // Match BlockPos.containing exactly, including negative and extreme coordinates.
+        return water(Mth.floor(position.x()),Mth.floor(position.y()),Mth.floor(position.z()));
+    }
+    private boolean water(int x,int y,int z) {
+        BlockState state=read(x,y,z);return state!=null && state.is(Blocks.WATER) && state.getFluidState().isSource();
     }
     private boolean water(BlockPos position) {
         BlockState state=read(position);return state!=null && state.is(Blocks.WATER) && state.getFluidState().isSource();
     }
+    private BlockState read(int x,int y,int z) {
+        waterLookup.set(x,y,z);
+        // containsKey must precede get: a cached null is a known unavailable cell.
+        if(blocks.containsKey(waterLookup))return blocks.get(waterLookup);
+        return readUncached(waterLookup.immutable());
+    }
     private BlockState read(BlockPos position) {
         if(blocks.containsKey(position))return blocks.get(position);
+        return readUncached(position);
+    }
+    private BlockState readUncached(BlockPos position) {
         if(reads>=readLimit || level.isOutsideBuildHeight(position))return null;
         reads++;LevelChunk chunk=loaded(position.getX(),position.getZ());
         BlockState state=chunk==null?null:chunk.getBlockState(position);blocks.put(position.immutable(),state);return state;

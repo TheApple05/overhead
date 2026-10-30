@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "status": "single_allocation_pair_and_short_state_equivalence_not_release_acceptance",
+  "baseline": {
+    "version": "0.3.0-preview.18+mc26.3",
+    "productionJarSha256": "1e74b499c2d08f8211fa928ff43c860033a8dff24d01b79b3087e1bd5c06ec5f"
+  },
+  "candidate": {
+    "version": "0.3.0-preview.19-perf+mc26.3",
+    "productionJar": "overhead-0.3.0-preview.19-perf+mc26.3.jar",
+    "productionJarBytes": 714773,
+    "productionJarSha256": "ab31398f72e118c32b1acb50cb29061046bc29af154611e0076e7a4dc4d4fb6c",
+    "swarmClassSha256": "e0374e3418393f5d03d3b8576ed7e0dfcd23f88a8a66fcf951eed3f0a17b6869",
+    "sourcesJar": "overhead-0.3.0-preview.19-perf+mc26.3-sources.jar",
+    "sourcesJarBytes": 472893,
+    "sourcesJarSha256": "936a0376c29549bbf6ce291b02f8a313e409424796244f3249e8b27cc1318973",
+    "productionQaClassEntries": 0
+  },
+  "runtime": {
+    "minecraft": "26.3",
+    "java": "25",
+    "fabricLoader": "0.19.5",
+    "fabricApi": "0.161.0+26.3",
+    "performancePreset": "BALANCED",
+    "backend": "OpenGL",
+    "sodium": false,
+    "iris": false,
+    "distantHorizons": false,
+    "voxy": false,
+    "sameSettingsDeviceDependenciesHarnessAndReadiness": true,
+    "qaSourceSha256": "2b7deb7bb6c54e7b24d7c7c20281ea0098b06aaa155a9ea9e5d324e5761f0a9d",
+    "qaClassSha256": "45263c086c77b77c0cba029b7934b173b5b6527a2f9fdd248f04d5f09b207032"
+  },
+  "allocationDiagnostic": {
+    "runsPerArtifact": 1,
+    "warmupTicks": 140,
+    "measuredTicks": 640,
+    "routeDistanceBlocks": 512,
+    "view": "underwater",
+    "sampleIntervalTicks": 4,
+    "completeSimulationRecordsMatched": 160,
+    "onlyExcludedRecordField": "diagnostic rawRenderCamera",
+    "actualObservationsAndSceneClocksMatched": true,
+    "oceanCoreAllocatedBytesPerTick": {
+      "baselineMean": 822905.3,
+      "candidateMean": 769061.2125,
+      "meanReductionBytes": 53844.0875,
+      "meanReductionPercent": 6.543169365903956,
+      "baselineP50": 827472,
+      "candidateP50": 773304,
+      "baselineP95": 857040,
+      "candidateP95": 801560
+    },
+    "fullSimulationAllocatedBytesPerTick": {
+      "baselineMean": 1105551.95,
+      "candidateMean": 1049030.7625
+    },
+    "fullSimulationElapsedMs": {
+      "baselineMean": 1.90198796875,
+      "candidateMean": 1.18318125,
+      "baselineP95": 3.4341,
+      "candidateP95": 1.8522,
+      "timingInterpretation": "The first baseline was unusually slow relative to earlier runs; no causal CPU gain is established.",
+      "scheduledThreadCpu": false,
+      "simulationP95TargetMs": 1,
+      "candidateMeetsTarget": false
+    },
+    "baselineExit": { "code": 0, "forcedTermination": false, "elapsedSeconds": 67.906 },
+    "candidateExit": { "code": 0, "forcedTermination": false, "elapsedSeconds": 65.719 },
+    "baselineRawReportSha256": "873de711b9f4251b6918aa2bffc98efe46fa9b69aae548e6f3e2079c20b9a038",
+    "candidateRawReportSha256": "801c1ecc983bfea2667278a81546660df88351c6390422a651197123c9bbe800",
+    "comparisonReportSha256": "c0700131b02ce632ea3a0f2fafaf6986c5a9afa60096252753f08b81909f5f55"
+  },
+  "separateDetailedStateDiagnostic": {
+    "phases": 4,
+    "warmupTicksPerPhase": 140,
+    "routeTicksPerPhase": 20,
+    "orderedRecordsMatched": 640,
+    "matchedFields": ["animalsBefore", "animals", "detailView", "visibleAnimals", "reads", "readLimit", "oceanTick", "wind", "waterCache"],
+    "actualSimulationCameraInputsMatched": true,
+    "onlyExcludedRecordField": "diagnostic rawRenderCamera",
+    "completeRecordedCachedCellStatesMatched": true,
+    "idCollisionsPreservedAsOrderedRows": true,
+    "full512BlockPrivateStateTrace": false,
+    "performanceAcceptance": false,
+    "baselineExit": { "code": 0, "forcedTermination": false, "elapsedSeconds": 63.156 },
+    "candidateExit": { "code": 0, "forcedTermination": false, "elapsedSeconds": 62.985 },
+    "baselineRawReportSha256": "3535aac56b36f7e34e6c5b4dd0441875f76b410ab6c93b67338113540f1c2523",
+    "candidateRawReportSha256": "6c0a5aa7375ae02610147500189186d892fa6a58fe1b0cee89e00afd15a98c8c",
+    "comparisonReportSha256": "a544d221dce8184aec76f823167eb1dd1a42f21a494dcd880bc17357bfcb5e13"
+  },
+  "cpuChecks": {
+    "unitTests": 311,
+    "newWaterCacheTests": 7,
+    "failures": 0,
+    "skipped": 0,
+    "portableRegressionPrograms": 10,
+    "surfaceMaterialRegressionArtifactScope": "The original isolation diagnostic uses its required immutable preview15 production artifact with the compiled candidate QA helper.",
+    "packedOutputFixtures": 45,
+    "packedOutputPayloadSha256": "13dca02a2cda04ec745673056b8fe7bf4b84df132e5125f8b7284431f20efe78",
+    "cloudMeshFixtures": 108,
+    "cloudMeshPayloadSha256": "ffeeedaae45a83728474d0208f12f4eab50b6465101e1bceb70ebeba2a7bb113"
+  },
+  "limits": [
+    "One allocation-instrumented native run per artifact, not five interleaved release benchmark pairs.",
+    "Elapsed Java spans include JFR and observer overhead and are not scheduled-thread CPU.",
+    "The detailed actor/cache comparison covers four short 140+20-tick probes, not the full 512-block route.",
+    "No causal CPU improvement, extraction/GPU budget, visual, shader, LOD or stable-release acceptance is claimed.",
+    "The full simulation p95 target remains unmet; populations, read budgets and geometry were not changed."
+  ]
+}
