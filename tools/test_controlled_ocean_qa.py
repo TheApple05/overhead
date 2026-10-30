@@ -562,6 +562,54 @@ class ControlledOceanTests(unittest.TestCase):
             for key in ('earlyOceanTimingOnly', 'earlyOceanAllocationOnly', 'uncapped'):
                 self.assertIn('-Doverhead.qa.' + key + '=false', plan.command)
 
+    def test_surface_material_probe_default_off_replaces_stale_reference_selection(self):
+        for mode in SAFE_REPORTS:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, spec, _, _ = self.fixture(directory); args.mode = mode
+                spec['jvmArgs'].append('-Doverhead.qa.surfaceMaterialProbe=true'); self.save(args, spec)
+                if mode in ('footage', 'pixels'):
+                    args.video_encoder = Path(directory) / 'fake-encoder'; args.video_encoder.write_bytes(b'not executable')
+                plan = prepare(args, workspace)
+                self.assertEqual(1, plan.command.count('-Doverhead.qa.surfaceMaterialProbe=false'))
+                self.assertNotIn('-Doverhead.qa.surfaceMaterialProbe=true', plan.command)
+                self.assertIs(False, plan.audit['requestedSurfaceMaterialProbe'])
+
+    def test_surface_material_probe_requires_exact_p15_pixels_and_excludes_cloud_stages(self):
+        from early_surface_material_probe import SURFACE_PROBE_JAR_SHA256
+        for mode in SAFE_REPORTS:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory); args.mode = mode; args.surface_material_probe = True
+                if mode != 'pixels': args.expected_jar_sha256 = SURFACE_PROBE_JAR_SHA256
+                with self.assertRaisesRegex(ControlledLaunchError, 'exact verified P15'): prepare(args, workspace)
+                self.assertFalse((workspace / 'build/controlled-ocean').exists())
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, spec, _, _ = self.fixture(directory)
+            args.mode = 'pixels'; args.surface_material_probe = True; args.expected_jar_sha256 = SURFACE_PROBE_JAR_SHA256
+            args.video_encoder = Path(directory) / 'fake-encoder'; args.video_encoder.write_bytes(b'not executable')
+            spec['jvmArgs'].append('-Doverhead.qa.surfaceMaterialProbe=false'); self.save(args, spec)
+            with patch('run_controlled_ocean_qa.digest', return_value=SURFACE_PROBE_JAR_SHA256): plan = prepare(args, workspace)
+            self.assertEqual(1, plan.command.count('-Doverhead.qa.surfaceMaterialProbe=true'))
+            self.assertNotIn('-Doverhead.qa.surfaceMaterialProbe=false', plan.command)
+            self.assertIs(True, plan.audit['requestedSurfaceMaterialProbe'])
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, args, _, _, _ = self.fixture(directory)
+            args.mode = 'pixels'; args.surface_material_probe = True; args.cloud_publication_stages = True
+            args.expected_jar_sha256 = SURFACE_PROBE_JAR_SHA256
+            with self.assertRaisesRegex(ControlledLaunchError, 'exact verified P15'): prepare(args, workspace)
+
+    def test_surface_material_property_must_match_prepared_audit_before_process_start(self):
+        for mutation in ('enable', 'duplicate', 'missing', 'audit_type'):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as directory:
+                workspace, _, args, _, _, _ = self.fixture(directory); plan = prepare(args, workspace)
+                prop = '-Doverhead.qa.surfaceMaterialProbe=false'
+                if mutation == 'enable': plan.command[plan.command.index(prop)] = prop[:-5] + 'true'
+                elif mutation == 'duplicate': plan.command.append(prop)
+                elif mutation == 'missing': plan.command.remove(prop)
+                else: plan.audit['requestedSurfaceMaterialProbe'] = 'false'
+                with patch('subprocess.Popen') as process:
+                    with self.assertRaisesRegex(ControlledLaunchError, 'selection/property'): execute(plan, 30)
+                    process.assert_not_called()
+
     def test_pixels_status_alone_cannot_certify_missing_off_on_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace, _, args, _, _, _ = self.fixture(directory); args.mode = 'pixels'

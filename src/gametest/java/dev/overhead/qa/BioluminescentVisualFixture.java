@@ -52,6 +52,10 @@ public final class BioluminescentVisualFixture {
         report.put("captures", captures);
         report.put("lake", "32 x 32 source-water lake, x180..211, z-16..15, depth 5 at y75..79");
         report.put("method", "Unassisted natural spawning with default Balanced activity, followed by preview stress and production ticks in loaded disposable terrain. Every vertex and quad bounding volume must be source water. High96 stress view is followed by Low24 presentation views; effects-off/on/off captures check GPU visibility within the projected school bounds. Accelerated ticks are not a performance measurement.");
+        if (ShaderCompatibilityEvidence.requested()) {
+            report.put("testScope", "constructed_pool_accelerated_and_preview_diagnostic_after_natural_ocean");
+            report.put("temporalPixelAssertion", "diagnostic_only_live_shader_history_requires_visual_review");
+        }
         Files.createDirectories(output);
         try {
             context.runOnClient(client -> { renderer.register(); if (!client.gui.hud.isHidden()) client.gui.hud.toggle(); });
@@ -368,7 +372,9 @@ public final class BioluminescentVisualFixture {
             capture.put("screenshot", shown.toString()); capture.put("effectsOffBefore", before.toString());
             capture.put("effectsOffAfter", after.toString()); capture.put("projectedSchoolBounds", region);
             capture.put("nativeChangedPixelsAgainstBothControls", visiblePixels);
-            require(visiblePixels >= 8, "Bioluminescent geometry did not produce a stable native image difference: " + name + " (" + visiblePixels + " pixels)");
+            if (ShaderCompatibilityEvidence.requested())
+                capture.put("visibilityControl", "diagnostic_only_live_shader_history_requires_visual_review");
+            else require(visiblePixels >= 8, "Bioluminescent geometry did not produce a stable native image difference: " + name + " (" + visiblePixels + " pixels)");
         } finally { draw.set(true); context.waitTicks(6); }
     }
 

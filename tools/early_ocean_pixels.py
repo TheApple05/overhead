@@ -172,7 +172,18 @@ def validate_pixel_controls(report, root):
             raise ValueError('Paired stationary pixel cameras differ')
     if seen != {(v, s) for v in ('surface', 'underwater') for s in range(3)} or len(off) != 12 or len(on) != 6:
         raise ValueError('Missing fixed-route OFF/ON controls')
-    if {p.resolve() for p in Path(root).glob('early-pixels-*.png')} != images:
+    supplemental = set()
+    if 'surfaceMaterialProbe' in report:
+        # The optional protocol must validate every declared original before joining
+        # the exact inventory. Never ignore a filename pattern or add it to calibration.
+        from early_surface_material_probe import validate_surface_material_probe_report
+        validate_surface_material_probe_report(report, requested=True, mode='pixels',
+            production_jar_sha256=report['runtimeIdentity']['evidenceJarSha256'], root=root)
+        supplemental = {evidence_path(root, frame['file'], '.png')
+                        for station in report['surfaceMaterialProbe']['stations'] for frame in station['frames']}
+        if len(supplemental) != 12 or supplemental & images:
+            raise ValueError('Surface material originals must be twelve distinct supplemental images')
+    if {p.resolve() for p in Path(root).glob('early-pixels-*.png')} != images | supplemental:
         raise ValueError('Unledgered or missing stationary control images')
     return {'off': off, 'on': on, 'pairs': pairs}
 

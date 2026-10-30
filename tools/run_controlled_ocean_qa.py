@@ -19,6 +19,7 @@ from compare_ocean_performance import BENCHMARK_SCENE_MODE, SIMULATION_CAMERA_PO
 from early_ocean_detail_probe import DETAIL_PROBE_MODE, DETAIL_PROBE_STATUS, validate_detail_probe_report
 from early_ocean_readiness import TERRAIN_READINESS_POLICY, validate_report_readiness
 from early_cloud_publication import CLOUD_PUBLICATION_JAR_SHA256, validate_cloud_publication_report
+from early_surface_material_probe import SURFACE_PROBE_JAR_SHA256, validate_surface_material_probe_report
 
 
 class ControlledLaunchError(ValueError):
@@ -249,6 +250,12 @@ class LaunchPlan:
 def prepare(args, workspace: Path) -> LaunchPlan:
     workspace = workspace.resolve(); reference = args.reference_project.resolve(); jar = args.jar.resolve()
     cloud_publication_stages = getattr(args, 'cloud_publication_stages', False)
+    surface_material_probe = getattr(args, 'surface_material_probe', False)
+    if type(surface_material_probe) is not bool:
+        raise ControlledLaunchError('Surface material probe requires an explicit boolean selection')
+    if surface_material_probe and (args.mode != 'pixels' or cloud_publication_stages
+            or args.expected_jar_sha256 != SURFACE_PROBE_JAR_SHA256):
+        raise ControlledLaunchError('Surface material probe requires pixels mode and the exact verified P15 JAR')
     if type(cloud_publication_stages) is not bool:
         raise ControlledLaunchError('Cloud publication stages require an explicit boolean selection')
     if cloud_publication_stages and (args.mode != 'allocation'
@@ -296,6 +303,7 @@ def prepare(args, workspace: Path) -> LaunchPlan:
                   'overhead.qa.earlyOceanTimingOnly': str(args.mode in ('timing', 'detail-probe')).lower(),
                   'overhead.qa.earlyOceanDetailProbe': str(args.mode == 'detail-probe').lower(),
                   'overhead.qa.cloudPublicationStages': str(cloud_publication_stages).lower(),
+                  'overhead.qa.surfaceMaterialProbe': str(surface_material_probe).lower(),
                   'overhead.qa.earlyOceanRepeats': '1', 'overhead.qa.uncapped': str(args.mode not in ('footage', 'pixels')).lower(),
                   'overhead.qa.interactionsOnly': 'true', 'overhead.qa.evidenceJar': str(jar),
                   'overhead.qa.videoEncoder': str(args.video_encoder.resolve()) if args.mode in ('footage', 'pixels') else '',
@@ -353,6 +361,7 @@ def prepare(args, workspace: Path) -> LaunchPlan:
              'javaExecutableSha256': digest(Path(java)), 'dependencyAndQaClasspathEntriesUnchanged': len(entries) - 4,
              'productionEntriesReplaced': 4, 'qaSourceRuntimeResourcesMatched': True, 'preparedOnly': True}
     audit['requestedCloudPublicationStages'] = cloud_publication_stages
+    audit['requestedSurfaceMaterialProbe'] = surface_material_probe
     if args.mode in ('timing', 'allocation'):
         audit['requestedSourceSceneWarmupMode'] = BENCHMARK_SCENE_MODE
         audit['requestedSimulationCameraPolicy'] = SIMULATION_CAMERA_POLICY
@@ -370,6 +379,13 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
     if digest(plan.jar) != plan.audit['productionJarSha256']:
         raise ControlledLaunchError('The production JAR changed after launch preparation')
     cloud_publication_stages = plan.audit.get('requestedCloudPublicationStages', False)
+    surface_material_probe = plan.audit.get('requestedSurfaceMaterialProbe', False)
+    surface_properties = [value for value in plan.command if value.startswith('-Doverhead.qa.surfaceMaterialProbe=')]
+    if type(surface_material_probe) is not bool or surface_properties != [
+            '-Doverhead.qa.surfaceMaterialProbe=' + str(surface_material_probe).lower()] or (
+            surface_material_probe and (plan.audit['mode'] != 'pixels' or cloud_publication_stages
+            or plan.audit['productionJarSha256'] != SURFACE_PROBE_JAR_SHA256)):
+        raise ControlledLaunchError('Surface material probe launch selection/property does not match its exact pixels contract')
     cloud_properties = [value for value in plan.command if value.startswith('-Doverhead.qa.cloudPublicationStages=')]
     if type(cloud_publication_stages) is not bool or cloud_properties != [
             '-Doverhead.qa.cloudPublicationStages=' + str(cloud_publication_stages).lower()] or (
@@ -404,6 +420,8 @@ def execute(plan: LaunchPlan, timeout: int) -> dict:
             raise ControlledLaunchError('The final QA report must be an object')
         validate_cloud_publication_report(qa_report, requested=cloud_publication_stages,
             mode=plan.audit['mode'], production_jar_sha256=plan.audit['productionJarSha256'])
+        validate_surface_material_probe_report(qa_report, requested=surface_material_probe, mode=plan.audit['mode'],
+            production_jar_sha256=plan.audit['productionJarSha256'], root=plan.output)
         qa_status = qa_report.get('status')
         if plan.audit['mode'] == 'detail-probe':
             validate_detail_probe_report(qa_report)
@@ -440,6 +458,8 @@ def main() -> int:
     parser.add_argument('--video-encoder', type=Path)
     parser.add_argument('--cloud-publication-stages', action='store_true',
                         help='Collect optional bounded cloud substage diagnostics for the exact verified P15 allocation run')
+    parser.add_argument('--surface-material-probe', action='store_true',
+                        help='Capture12 optional surface Packed material-isolation PNGs for exact P15 pixels mode; no acceptance')
     parser.add_argument('--timeout', type=int, default=360)
     parser.add_argument('--dry-run', action='store_true', help='Prepare private launch files without starting Java')
     args = parser.parse_args()

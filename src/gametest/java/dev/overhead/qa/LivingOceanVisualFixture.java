@@ -318,6 +318,7 @@ public final class LivingOceanVisualFixture {
         boolean pixelControls = Boolean.getBoolean("overhead.qa.earlyOceanPixelControls");
         boolean detailProbe = OceanDetailProbe.requested();
         CloudPublicationProfiler.validateRequestedMode();
+        SurfaceMaterialProbe.validateRequestedMode();
         require((footageOnly ? 1 : 0) + (allocationOnly ? 1 : 0) + (timingOnly ? 1 : 0) <= 1,
                 "Footage, timing and allocation diagnostics require separate runs");
         require(!pixelControls || footageOnly && !timingOnly && !allocationOnly, "Integrated pixels require the separate footage-only mode");
@@ -359,6 +360,7 @@ public final class LivingOceanVisualFixture {
             if (pixelControls) context.runOnClient(client -> {
                 try { IntegratedPixelControl.prevalidateGeometry(); }
                 catch (ReflectiveOperationException error) { throw new IllegalStateException("Pixel control geometry ABI unavailable", error); }
+                if (SurfaceMaterialProbe.requested()) SurfaceMaterialProbe.prepare();
             });
             world.getServer().runCommand("tick unfreeze");
             world.getServer().runCommand("gamemode spectator @p");
@@ -469,6 +471,8 @@ public final class LivingOceanVisualFixture {
                 var captureRestore = context.computeOnClient(NativeWindowDiagnostics::restore); context.waitTicks(10);
                 teleport(world, route, 0, underwater); context.waitTicks(6);
                 world.getConnection().waitForChunksRender(false); context.waitTicks(SETTLE_TICKS);
+                context.runOnClient(client -> ShaderCompatibilityEvidence.checkpoint(
+                        underwater ? "natural-underwater-start" : "natural-surface-start", client));
                 var captureStart = context.computeOnClient(NativeWindowDiagnostics::read);
                 require(performanceWindowValid(captureStart), "Native capture window is not presentation-eligible");
                 NativeGameplayRecorder recorder = encoder.isBlank() ? null : new NativeGameplayRecorder(output, name, Path.of(encoder));
@@ -488,6 +492,8 @@ public final class LivingOceanVisualFixture {
                     sample.put("windowRestore", captureRestore); sample.put("windowAtStart", captureStart);
                     var captureEnd = context.computeOnClient(NativeWindowDiagnostics::read);
                     require(performanceWindowValid(captureEnd), "Native capture window lost presentation eligibility");
+                    context.runOnClient(client -> ShaderCompatibilityEvidence.checkpoint(
+                            underwater ? "natural-underwater-end" : "natural-surface-end", client));
                     sample.put("windowAtEnd", captureEnd);
                     coverage.add(sample);
                     if (recorder != null) {
@@ -522,6 +528,7 @@ public final class LivingOceanVisualFixture {
             try { context.runOnClient(client -> {
                 BenchmarkObservationCamera.clear();
                 OceanDetailProbe.clear();
+                SurfaceMaterialProbe.clear();
                 NativeFrameProfiler.close(); SimulationStageProfiler.stop(); OverheadClient.config().save(oldSettings, oldExpanded);
                 client.options.enableVsync().set(oldVsync); client.options.framerateLimit().set(oldLimit);
                 if (client.gui.hud.isHidden() != oldHud) client.gui.hud.toggle();
@@ -546,6 +553,19 @@ public final class LivingOceanVisualFixture {
         ledger.put("expectedOffControls", 12); ledger.put("expectedOnControls", 6); ledger.put("pairs", pairs);
         ledger.put("limits", "Three fixed terrain-route stations per view. The hide switch changes only submitted Overhead mesh. The existing scene freeze clears Overhead-owned ambient particles (native and soft replacements) equally for ON and OFF; vanilla/background particles, water tint, fog and texture animation remain. Stationary controls are not moving off-control videos, and light pixels do not prove recognizable anatomy.");
         report.put("integratedPixelControls", ledger);
+        var isolation = new LinkedHashMap<String, Object>();
+        var isolationStations = new ArrayList<Map<String, Object>>();
+        if (SurfaceMaterialProbe.requested()) {
+            isolation.put("schemaVersion", 1); isolation.put("policy", SurfaceMaterialProbe.POLICY); isolation.put("status", "running");
+            isolation.put("productionJarSha256", identity.get("evidenceJarSha256"));
+            isolation.put("qaSourceSha256", harness.get("sourceSha256")); isolation.put("qaClassSha256", harness.get("classSha256"));
+            isolation.put("abi", SurfaceMaterialProbe.identity()); isolation.put("stations", isolationStations);
+            isolation.put("expectedStations", 3); isolation.put("expectedAdditionalPngs", 12);
+            isolation.put("timingOrPerformanceAcceptance", false); isolation.put("additionalWorldQueries", 0);
+            isolation.put("forcedActors", 0); isolation.put("normalControlRecordsPreserved", true);
+            isolation.put("scope", "QA-only surface Packed copies after ordinary OFF/ON/OFF records. Material UV labels do not prove effect ownership. Original extraction counters, solid/translucent submissions, terrain, actors and settings are unchanged. Vanilla particles and water texture animation continue; no visual, causal, compatibility or performance acceptance.");
+            report.put("surfaceMaterialProbe", isolation);
+        }
         boolean freezesRestored = true;
         for (boolean underwater : new boolean[]{false, true}) for (int station = 0; station < 3; station++) {
             double distance = route.length * station / 2.0;
@@ -572,7 +592,10 @@ public final class LivingOceanVisualFixture {
                 require(settingsBefore.equals(OverheadClient.config().get()) && expandedBefore.equals(OverheadClient.config().expanded()),
                         "Pixel mesh controls changed saved/background effect settings");
                 pairs.add(pair);
+                if (!underwater && SurfaceMaterialProbe.requested())
+                    isolationStations.add(surfaceMaterialFrames(context, output, prefix, station, distance, scope, pair));
             } finally {
+                context.runOnClient(client -> SurfaceMaterialProbe.clear());
                 context.runOnClient(client -> scope.close()); context.waitTicks(6);
                 freezesRestored &= context.computeOnClient(client -> scope.freezeRestored());
                 ledger.put("sceneFreezeRestored", freezesRestored);
@@ -582,6 +605,71 @@ public final class LivingOceanVisualFixture {
         }
         require(pairs.size() == 6 && freezesRestored && IntegratedPixelControl.restored(), "Incomplete integrated pixel controls or cleanup");
         ledger.put("status", "completed_controls_verified");
+        if (SurfaceMaterialProbe.requested()) {
+            require(isolationStations.size() == 3 && !SurfaceMaterialProbe.isActive(), "Incomplete surface isolation or filter cleanup");
+            isolation.put("sceneFreezeRestored", freezesRestored); isolation.put("filterRestored", true);
+            isolation.put("status", "completed_isolation_captures_no_acceptance");
+        }
+    }
+
+    private static Map<String, Object> surfaceMaterialFrames(ClientGameTestContext context, Path output, String prefix,
+            int station, double distance, IntegratedPixelControl.Scope scope, Map<String, Object> normalPair) throws Exception {
+        var frames = new ArrayList<Map<String, Object>>();
+        SceneSettings settings = OverheadClient.config().get(); ExpandedSettings expanded = OverheadClient.config().expanded();
+        double time = context.computeOnClient(client -> scope.time());
+        String sourceDigest = null;
+        Map<?, ?> fixed = (Map<?, ?>) normalPair.get("on");
+        try {
+            context.runOnClient(client -> IntegratedPixelControl.select(false));
+            for (SurfaceMaterialProbe.Mode mode : SurfaceMaterialProbe.Mode.values()) {
+                context.runOnClient(client -> { SurfaceMaterialProbe.select(mode); client.gui.toastManager().clear(); });
+                context.waitTicks(6); context.waitFor(client -> SurfaceMaterialProbe.flushed(mode), 600);
+                var frame = new LinkedHashMap<String, Object>(context.computeOnClient(client -> SurfaceMaterialProbe.counts()));
+                long selectedGeneration = ((Number) frame.get("selectionGeneration")).longValue();
+                var window = context.computeOnClient(NativeWindowDiagnostics::read);
+                require(performanceWindowValid(window) && ((Number) window.get("configuredFpsLimit")).intValue() == 60
+                        && ((Number) window.get("effectiveFpsLimit")).intValue() == 60 && !Boolean.TRUE.equals(window.get("vsync")),
+                        "Surface probe lost native pixel capture boundary");
+                String name = prefix + "-material-" + mode.name().toLowerCase(java.util.Locale.ROOT);
+                require(!Files.exists(output.resolve(name + ".png")), "Surface probe image already exists");
+                Path image = screenshot(context, output, name);
+                require(image.toRealPath().getParent().equals(output.toRealPath()), "Surface probe image escaped evidence directory");
+                var observed = context.computeOnClient(client -> SurfaceMaterialProbe.counts());
+                require(((Number) observed.get("selectionGeneration")).longValue() == selectedGeneration
+                        && ((Number) observed.get("observedExtractions")).longValue() >= 3
+                        && frame.get("sourceSurfaceSha256").equals(observed.get("sourceSurfaceSha256"))
+                        && frame.get("submittedSurfaceSha256").equals(observed.get("submittedSurfaceSha256")), "Surface probe changed during readback");
+                frame.put("observedExtractions", observed.get("observedExtractions"));
+                frame.put("window", window); frame.put("role", mode.name()); frame.put("file", image.getFileName().toString());
+                frame.put("camera", context.computeOnClient(client -> Map.of("x", client.gameRenderer.mainCamera().position().x,
+                        "y", client.gameRenderer.mainCamera().position().y, "z", client.gameRenderer.mainCamera().position().z,
+                        "yaw", client.player.getYRot(), "pitch", client.player.getXRot())));
+                frame.put("playerFootPosition", context.computeOnClient(client -> Map.of("x",client.player.getX(),"y",client.player.getY(),"z",client.player.getZ())));
+                frame.put("playerEyeHeight", context.computeOnClient(client -> client.player.getEyeHeight()));
+                frame.put("sceneTime", context.computeOnClient(client -> scope.time()));
+                require(fixed.get("camera").equals(frame.get("camera")) && fixed.get("playerFootPosition").equals(frame.get("playerFootPosition"))
+                        && fixed.get("playerEyeHeight").equals(frame.get("playerEyeHeight")) && frame.get("sceneTime").equals(time), "Surface probe pose or scene time changed");
+                try (var stream = Files.newInputStream(image); NativeImage pixels = NativeImage.read(stream)) {
+                    require(pixels.getWidth() == 1920 && pixels.getHeight() == 1080, "Unexpected surface probe dimensions");
+                    frame.put("width", pixels.getWidth()); frame.put("height", pixels.getHeight());
+                }
+                MessageDigest hash = MessageDigest.getInstance("SHA-256");
+                try (var stream = Files.newInputStream(image)) { byte[] buffer = new byte[8192]; int n; while ((n=stream.read(buffer))!=-1)hash.update(buffer,0,n); }
+                frame.put("sha256", HexFormat.of().formatHex(hash.digest()));
+                String source = (String) frame.get("sourceSurfaceSha256");
+                if (sourceDigest == null) sourceDigest = source;
+                require(sourceDigest.equals(source), "Source surface changed between material isolation modes");
+                frames.add(frame);
+            }
+            require(settings.equals(OverheadClient.config().get()) && expanded.equals(OverheadClient.config().expanded()), "Surface probe changed settings");
+            var result = new LinkedHashMap<String, Object>();
+            result.put("station",station);result.put("view","surface");result.put("routeDistanceBlocks",distance);
+            result.put("sceneTimeBefore",time); result.put("sceneTimeAfter",context.computeOnClient(client -> scope.time()));
+            result.put("sourceSurfaceSha256",sourceDigest); result.put("sourceSurfaceStable",true); result.put("settingsUnchanged",true);
+            result.put("normalPairRecordsPreserved",true); result.put("frames",frames); return result;
+        } finally {
+            context.runOnClient(client -> { SurfaceMaterialProbe.clear(); IntegratedPixelControl.select(true); });
+        }
     }
 
     private static Map<String, Object> integratedPixelFrame(ClientGameTestContext context, Path output,

@@ -296,6 +296,15 @@ tasks.register('benchmarkReadinessRegression', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.register('shaderCompatibilityRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify shader clock, ownership and completed-emission ledger guards without Iris or a graphics context.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.ShaderCompatibilityEvidenceRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
 tasks.register('ambientPackingGolden', JavaExec) {
     group = 'verification'
     description = 'Compare all four packed vertex emitters with the frozen preview14 output oracle without graphics.'
@@ -333,6 +342,27 @@ tasks.register('cloudPublicationRegression', JavaExec) {
         setArgs(density == 'f3d30d385af7467e31fcd2ef99261fb002e0d14bea8af6aeaf0d9b664ce066dc'
                 && layers == '3481a8460f7b03c5c2fed3abbbe217c5ddf6325a1a931ee4b37018e04972b53b'
                 ? ['--pinned-preview15'] : [])
+    }
+}
+
+tasks.register('cloudMeshGolden', JavaExec) {
+    group = 'verification'
+    description = 'Compare ordered cloud meshes, lighting and sharing with 108 frozen preview15 fixtures without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.CloudMeshGoldenQA'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    args '--output', providers.gradleProperty('cloudGoldenOutput').getOrElse(
+            layout.buildDirectory.file('reports/cloud-mesh-golden.json').get().asFile.absolutePath)
+    systemProperty 'overhead.qa.cloudGoldenExpectedPayloadSha256',
+            'ffeeedaae45a83728474d0208f12f4eab50b6465101e1bceb70ebeba2a7bb113'
+    doFirst {
+        def compiled = sourceSets.main.output.classesDirs.files.collect {
+            new File(it, 'dev/overhead/cloud/CloudDensity.class')
+        }.find { it.isFile() }
+        if (compiled == null) throw new GradleException('Compiled cloud density class is missing')
+        systemProperty 'overhead.qa.cloudGoldenExpectedClassSha256',
+                java.security.MessageDigest.getInstance('SHA-256').digest(compiled.bytes).encodeHex().toString()
     }
 }
 

@@ -144,3 +144,63 @@ exists; no unrelated process is selected by name or enumeration. A valid mode
 report is evidence, not automatic release
 or comparative performance acceptance. Run launcher regressions with
 `python -m unittest discover -s tools -p test_controlled_ocean_qa.py`.
+
+The optional `--surface-material-probe` flag is restricted to `--mode pixels`
+with the exact pinned preview15 JAR. It cannot run with cloud publication,
+allocation, timing or detail diagnostics. Default footage and ordinary mesh
+OFF/ON/OFF records retain their existing behavior. After each surface station's
+normal records, while its scene is still frozen, the flag captures four extra
+original PNGs: ALL, FIFTH_ONLY, QUARTER_ONLY and ALL_BLOOM_CENTER_UV. There are
+12 extra images across three stations. Solid and translucent submissions and
+original extraction counters are preserved; only fresh submitted surface arrays
+are selected or have their BLOOM UVs collapsed to the same material's center.
+
+The probe pins the production archive and five original class resources. It
+accepts only complete six-vertex quads with known atlas layouts: BLOOM fifth-grid
+rectangles and quarter-grid current-band rectangles. FOAM and other materials
+are counted separately; UV labels do not establish effect ownership. Unknown
+BLOOM layouts abort the diagnostic. Each selection needs three observed
+transformed extractions, stable source-surface hashes, scene time, camera,
+player pose and settings. Original PNG hashes and native1080p dimensions are
+checked without changing pixels. Water textures and vanilla particles continue
+animating, so these are scoped isolation observations, without automatic visual,
+causal, compatibility, performance or publication acceptance. The strict guard
+is `tools/early_surface_material_probe.py`; CPU regressions cover the real P15
+Packed ABI, exact25/12 UV grids, immutable whole-quad copies and malformed input,
+plus synthetic report and launcher selection failures.
+
+## Actual Overhead shader checks
+
+`tools/run_shader_compatibility_qa.py` is a separate opt-in controller for an
+explicit, hash-pinned production JAR, frozen QA JAR, shader ZIP and reviewed
+upstream dependency recipe. Recipes contain machine-local paths and remain
+outside source exports. The controller preserves the ordered upstream dependency
+prefix, appends the two selected Overhead JARs, rejects duplicate/extra mods and
+authentication inputs, and uses a fresh offline game directory. It never changes
+a personal launcher instance. A dry run prepares inputs without launching Java;
+use a new profile name for every real run to preserve previous evidence.
+
+This mode leaves Iris's animation clock running. It records six ordered
+checkpoints around natural surface and underwater routes, then the existing
+constructed wildlife pool. Every checkpoint must confirm the exact active pack,
+no shader fallback or stored error, and effective shader atmosphere ownership
+without changing saved Overhead preferences. Natural phases retain production
+defaults. The constructed pool is an explicit accelerated diagnostic, not natural
+population evidence. Its live-clock pixel differences are diagnostic; the old
+default fixed-clock assertions retain their original behavior.
+
+The frozen QA observes completed main-pass Iris entity/particle Java emitter
+returns and positive vertex totals during each natural phase. Native, LOD and
+shadow emissions are counted separately and cannot satisfy that requirement.
+Exceptions, unmatched callbacks, invalid triangles, counter overflow or changed
+thread ownership invalidate the phase. These are Java submission observations,
+not proof that GPU execution completed or that wildlife was recognizable.
+Original captures still require visual review. Normal world close and clean
+process exit are separate mandatory checks; screenshots do not establish either.
+
+`shaderCompatibilityRegression` runs the pure ledger and callback tests without
+Iris or graphics and is included in CI. Python guards and controller isolation
+tests run with the other tooling suites. Passing these tests, upstream-only
+controls or one successful capture is never a broad shader/LOD compatibility
+certification. The two Arc night prerequisite blocks remain explicit until
+independently resolved.

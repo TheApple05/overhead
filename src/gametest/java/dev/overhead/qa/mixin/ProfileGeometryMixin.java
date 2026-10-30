@@ -2,6 +2,7 @@ package dev.overhead.qa.mixin;
 
 import dev.overhead.qa.NativeFrameProfiler;
 import dev.overhead.qa.IntegratedPixelControl;
+import dev.overhead.qa.SurfaceMaterialProbe;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,13 +30,17 @@ public abstract class ProfileGeometryMixin {
         if (!NativeFrameProfiler.isActive()) { state[0] = 0; return; }
         state[1] = overheadqa$allocatedBytes(); state[0] = System.nanoTime();
     }
-    @Inject(method = "extract", at = @At("RETURN"), remap = false)
+    @Inject(method = "extract", at = @At("RETURN"), cancellable = true, remap = false)
     private static void overheadqa$after(CallbackInfoReturnable<Object> cir) {
-        IntegratedPixelControl.observeVisible(cir.getReturnValue());
+        Object original = cir.getReturnValue();
+        IntegratedPixelControl.observeVisible(original);
         long[] state = overheadqa$start.get();
-        if (state[0] == 0) return;
-        long duration = System.nanoTime() - state[0], bytes = overheadqa$allocatedBytes();
-        NativeFrameProfiler.addExtraction(duration, state[1] < 0 || bytes < 0 ? -1 : Math.max(0, bytes - state[1]));
-        state[0] = 0;
+        if (state[0] != 0) {
+            long duration = System.nanoTime() - state[0], bytes = overheadqa$allocatedBytes();
+            NativeFrameProfiler.addExtraction(duration, state[1] < 0 || bytes < 0 ? -1 : Math.max(0, bytes - state[1]));
+            state[0] = 0;
+        }
+        Object submitted = SurfaceMaterialProbe.transform(original);
+        if (submitted != original) cir.setReturnValue(submitted);
     }
 }

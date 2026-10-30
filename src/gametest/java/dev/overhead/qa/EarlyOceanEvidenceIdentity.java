@@ -24,6 +24,9 @@ final class EarlyOceanEvidenceIdentity {
             "dev/overhead/qa/BenchmarkLoadedReadiness",
             "dev/overhead/qa/OceanDetailProbe",
             "dev/overhead/qa/IntegratedPixelControl",
+            "dev/overhead/qa/SurfaceMaterialProbe",
+            "dev/overhead/qa/ShaderCompatibilityEvidence",
+            "dev/overhead/qa/BioluminescentVisualFixture",
             "dev/overhead/qa/LivingOceanVisualFixture",
             "dev/overhead/qa/OverheadVisualGameTest",
             "dev/overhead/qa/NativeFrameProfiler",
@@ -98,7 +101,7 @@ final class EarlyOceanEvidenceIdentity {
         return result;
     }
 
-    private static Map<String, Object> harness(FabricLoader loader) throws Exception {
+    static Map<String, Object> harness(FabricLoader loader) throws Exception {
         var mod = loader.getModContainer("overhead-qa").orElseThrow();
         var classes = new TreeMap<String, String>();
         for (Path root : mod.getRootPaths()) {

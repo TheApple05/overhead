@@ -44,7 +44,11 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
         report.put("profile", System.getProperty("overhead.qa.profile", "vanilla"));
         report.put("requestedBackend", System.getProperty("overhead.qa.backend", "OPENGL"));
         report.put("captures", captures);
+        report.put("worldClosedNormally", false);
+        CloudStatus originalShaderClouds = ShaderCompatibilityEvidence.requested()
+                ? context.computeOnClient(client -> client.options.cloudStatus().get()) : null;
         try {
+            ShaderCompatibilityEvidence.validateRequestedMode();
             Files.createDirectories(output);
             context.runOnClient(client -> {
                 report.put("actualBackend", RenderSystem.getDevice().getDeviceInfo().backendName());
@@ -61,7 +65,7 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
                 client.options.pauseOnLostFocus = false;
                 client.options.renderDistance().set(12);
                 client.options.simulationDistance().set(5);
-                client.options.cloudStatus().set(CloudStatus.OFF);
+                client.options.cloudStatus().set(ShaderCompatibilityEvidence.requested() ? CloudStatus.FANCY : CloudStatus.OFF);
                 client.options.improvedTransparency().set(false);
                 client.options.framerateLimit().set(120);
                 client.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
@@ -72,6 +76,7 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
                         false, false, false, false, false, false, false, false, false, false, false, false, .35));
                 renderer = new OverheadRenderer(visible::get);
                 renderer.register();
+                ShaderCompatibilityEvidence.prepare(report);
             });
             report.put("voxyInitialization", VoxyInitializationProbe.beforeWorld(context));
             try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(creation -> {
@@ -186,11 +191,16 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
                         if (OverheadClient.currentEnvironment() != null) OverheadClient.currentEnvironment().clear();
                     });
                     context.waitTicks(3);
+                    context.runOnClient(client -> ShaderCompatibilityEvidence.checkpoint("constructed-pool-start", client));
                     report.put("waterSafety", "constructed disposable-water diagnostics after all natural measurements and videos; separate water-safety output");
                     BioluminescentVisualFixture.run(context, world, output.resolve("water-safety"));
+                    context.runOnClient(client -> ShaderCompatibilityEvidence.checkpoint("constructed-pool-end", client));
                 }
                 report.put("lodState", OverheadRenderer.lodStatus());
+                if (ShaderCompatibilityEvidence.requested()) world.getServer().runCommand("tick unfreeze");
             }
+            report.put("worldClosedNormally", true);
+            context.runOnClient(client -> ShaderCompatibilityEvidence.worldClosedNormally());
             report.put("status", System.getProperty("overhead.qa.shaderPack", "").isEmpty()
                     ? "passed" : "shader_captures_completed_requires_visual_review");
         } catch (Throwable failure) {
@@ -198,7 +208,11 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
             report.put("failure", failure.toString());
             throw new RuntimeException("Overhead visual QA failed; see " + output, failure);
         } finally {
-            context.runOnClient(client -> { if (renderer != null) renderer.close(); });
+            context.runOnClient(client -> {
+                if (renderer != null) renderer.close();
+                if (originalShaderClouds != null) client.options.cloudStatus().set(originalShaderClouds);
+                ShaderCompatibilityEvidence.clear();
+            });
             report.put("finishedUtc", Instant.now().toString());
             try { Files.writeString(output.resolve("report.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
             catch (Exception ex) { throw new RuntimeException(ex); }
@@ -207,6 +221,13 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
 
     private void inspectIris(ClientGameTestContext context) {
         if (!FabricLoader.getInstance().isModLoaded("iris")) return;
+        if (ShaderCompatibilityEvidence.requested()) {
+            context.runOnClient(client -> {
+                report.put("irisState", ShaderCompatibilityEvidence.irisState());
+                report.put("shaderTime", ShaderCompatibilityEvidence.CLOCK_POLICY);
+            });
+            return;
+        }
         context.runOnClient(client -> {
             try {
                 Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
