@@ -5,6 +5,8 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.overhead.render.OverheadRenderer;
 import dev.overhead.render.RenderCapabilities;
+import dev.overhead.render.AmbientFaceList;
+import dev.overhead.render.AmbientQuad;
 import dev.overhead.scene.SceneSnapshot;
 import dev.overhead.scene.Vec3d;
 import net.fabricmc.loader.api.FabricLoader;
@@ -29,6 +31,8 @@ import java.util.zip.ZipFile;
 /** SAT-only passive ledger and optional list filter. It never advances a production clock. */
 public final class SatelliteEvidence {
     public static final String POLICY = "natural-satellite-station-v1";
+    public static final String SURFACE_POLICY = "natural-satellite-ground-ocean-station-v2-client-heightmap-availability";
+    static final String SURFACE_FRAME_BINDING = "next-source-matching-extraction-not-png-depth-or-gpu-fence";
     public static final String PRODUCTION = "b2852861958af454a099d55b723bff947cfbeeb87d71c9943bd98dd20a099924";
     static final List<String> FAMILIES = List.of("SatelliteGameTest", "SatelliteVisualFixture", "SatelliteEvidence",
             "SatelliteQaMixinPlugin", "NativeGameplayRecorder", "NativePngCompression",
@@ -40,7 +44,11 @@ public final class SatelliteEvidence {
     private static Map<String, Object> lastBackendAttestation = Map.of();
     private static Map<String, Object> lastBackendCapabilities = Map.of();
     private static String frozenState, frozenOther, frozenGeometry;
+    private static Map<String, Object> surfaceRequest;
+    private static final List<Map<String, Object>> surfaceSamples = new ArrayList<>(12);
     private SatelliteEvidence() { }
+
+    static String policy() { return SatelliteVisualFixture.stationMode().equals("high") ? POLICY : SURFACE_POLICY; }
 
     static void require(boolean value, String message) {
         if (!value) throw new IllegalStateException("Satellite QA: " + message);
@@ -64,7 +72,7 @@ public final class SatelliteEvidence {
     static Map<String, Object> identity() throws Exception {
         require(Boolean.getBoolean("overhead.qa.satellites"), "Standalone SAT mode required");
         var manifest = JsonParser.parseString(Files.readString(Path.of(System.getProperty("overhead.qa.satelliteQaManifest")))).getAsJsonObject();
-        require(manifest.get("schemaVersion").getAsInt() == 1 && manifest.get("policy").getAsString().equals(POLICY)
+        require(manifest.get("schemaVersion").getAsInt() == 1 && manifest.get("policy").getAsString().equals(policy())
                 && manifest.get("productionJarSha256").getAsString().equals(PRODUCTION), "Wrong frozen SAT manifest");
         Path selected = Path.of(System.getProperty("overhead.qa.evidenceJar"));
         require(sha(Files.readAllBytes(selected)).equals(PRODUCTION), "Selected P24 production archive differs");
@@ -149,6 +157,7 @@ public final class SatelliteEvidence {
         require(!active && !pending, "Overlapping SAT capture"); pending = true; hidden = false; inWorld = false;
         startedFrames = completedFrames = nativeReturns = nativeVertices = otherReturns = 0;
         projection = Map.of(); lastBackendAttestation = lastBackendCapabilities = Map.of(); frozenState = frozenOther = frozenGeometry = null;
+        surfaceRequest = null; surfaceSamples.clear();
     }
     static void stop() { active = pending = false; hidden = false; frozenState = frozenOther = frozenGeometry = null; }
     static SceneSnapshot other(SceneSnapshot scene) {
@@ -190,6 +199,119 @@ public final class SatelliteEvidence {
                 "projectionSha256", hash(camera.projectionMatrix.get(new float[16])), "logicalPoints", logical,
                 "projectedPoints", points.size(), "points", List.copyOf(points),
                 "sourceSceneTimeSeconds", scene.timeSeconds(), "sourceSatelliteSha256", hash(scene.satellites()));
+        if (surfaceRequest != null) observeSurface(scene, ambient, camera, partial);
+    }
+
+    static void requestSurfaceObservation(int tick, SceneSnapshot scene, Map<String, Object> render) {
+        require(Boolean.getBoolean("overhead.qa.satelliteGround") && tick >= 200 && tick <= 2_400 && tick % 200 == 0,
+                "Only predetermined surface observations are supported");
+        int scheduled = surfaceSamples.size() + (surfaceRequest == null ? 0 : 1) + 1;
+        require(scheduled <= 12 && tick == scheduled * 200, "Surface observations must retain the exact predetermined order");
+        if (surfaceRequest != null) finishPendingSurface("next_scheduled_sample_arrived_without_matching_extraction");
+        var frame = (Map<?, ?>) render.get("latestProjection");
+        surfaceRequest = Map.of("requestedTick", tick, "requestedSceneTimeSeconds", scene.timeSeconds(),
+                "requestedSatelliteSha256", hash(scene.satellites()), "requestedCameraSha256", frame.get("cameraSha256"),
+                "requestedProjectionSha256", frame.get("projectionSha256"));
+    }
+
+    private static Map<String, Object> surfaceResult(String status, String reason) {
+        var result = new LinkedHashMap<String, Object>(surfaceRequest);
+        result.put("status", status); result.put("reason", reason); result.put("sampleFrameBinding", SURFACE_FRAME_BINDING);
+        result.put("sourceSceneTimeSeconds", 0.0); result.put("sourceSatelliteSha256", "");
+        result.put("cameraSha256", ""); result.put("projectionSha256", "");
+        result.put("completedWorldFramesAtExtraction", 0L); result.put("cloudGeometrySha256", "");
+        result.put("partialTick", -1.0);
+        result.put("cloudFaceCount", 0); result.put("points", List.of());
+        result.put("terrainOverlap", Map.of("status", "unavailable_no_native_terrain_depth_readback", "occlusionAcceptance", false));
+        result.put("occlusionAcceptance", false); return result;
+    }
+
+    private static void finishPendingSurface(String reason) {
+        surfaceSamples.add(Map.copyOf(surfaceResult("unavailable", reason))); surfaceRequest = null;
+    }
+
+    static List<Map<String, Object>> surfaceObservations() {
+        if (surfaceRequest != null) finishPendingSurface("matching_extraction_not_observed_before_capture_closed");
+        return List.copyOf(surfaceSamples);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void observeSurface(SceneSnapshot scene, List<?> ambient, CameraRenderState camera, float partial) {
+        double requestedTime = (double) surfaceRequest.get("requestedSceneTimeSeconds");
+        if (scene.timeSeconds() < requestedTime) return;
+        boolean exact = scene.timeSeconds() == requestedTime
+                && projection.get("sourceSatelliteSha256").equals(surfaceRequest.get("requestedSatelliteSha256"))
+                && projection.get("cameraSha256").equals(surfaceRequest.get("requestedCameraSha256"))
+                && projection.get("projectionSha256").equals(surfaceRequest.get("requestedProjectionSha256"));
+        var result = surfaceResult(exact ? "available" : "unavailable", exact ? "" : "source_or_camera_changed_before_matching_extraction");
+        result.put("sourceSceneTimeSeconds", scene.timeSeconds()); result.put("sourceSatelliteSha256", projection.get("sourceSatelliteSha256"));
+        result.put("cameraSha256", projection.get("cameraSha256")); result.put("projectionSha256", projection.get("projectionSha256"));
+        result.put("completedWorldFramesAtExtraction", completedFrames);
+        require(Float.isFinite(partial), "Nonfinite surface extraction partial tick");
+        result.put("partialTick", (double) Math.clamp(partial, 0, 1));
+        if (exact) {
+            var clouds = new ArrayList<AmbientQuad>();
+            // Cursor selection skips compact plankton without legacy-list expansion.
+            var cursor = AmbientFaceList.cursor((List<AmbientQuad>) ambient);
+            for (int index = 0; index < ambient.size(); index++) {
+                cursor.select(index); AmbientQuad quad = cursor.quad();
+                if (quad != null && quad.material() == AmbientQuad.Material.CLOUD) clouds.add(quad);
+            }
+            require(clouds.size() <= 4_096, "Cloud observation exceeded existing source cap");
+            var points = new ArrayList<Map<String, Object>>();
+            Vec3d eye = new Vec3d(camera.pos.x(), camera.pos.y(), camera.pos.z());
+            var projected = (List<Map<String, Object>>) projection.get("points");
+            for (var visible : projected) {
+                long id = (long) visible.get("passId"); int member = (int) visible.get("member");
+                var pass = scene.satellites().stream().filter(p -> p.id() == id).findFirst().orElseThrow();
+                var light = pass.lights().get(member);
+                Vec3d position = light.previous().lerp(light.position(), Math.clamp(partial, 0, 1));
+                var overlap = cloudIntersections(eye, position, clouds);
+                var point = new LinkedHashMap<String, Object>(overlap);
+                point.put("passId", id); point.put("member", member);
+                point.put("position", Map.of("x", position.x(), "y", position.y(), "z", position.z()));
+                points.add(Map.copyOf(point));
+            }
+            result.put("cloudGeometrySha256", hash(clouds)); result.put("cloudFaceCount", clouds.size()); result.put("points", List.copyOf(points));
+        }
+        surfaceSamples.add(Map.copyOf(result)); surfaceRequest = null;
+    }
+
+    /** Ray/triangle candidates only; cloud alpha, material sorting and native depth are not sampled. */
+    static Map<String, Object> cloudIntersections(Vec3d eye, Vec3d light, List<AmbientQuad> clouds) {
+        require(eye.isFinite() && light.isFinite() && !eye.equals(light), "Invalid cloud-overlap ray");
+        Vec3d direction = light.subtract(eye); int before = 0, behind = 0, coincident = 0; double nearest = Double.POSITIVE_INFINITY;
+        for (AmbientQuad cloud : clouds) {
+            require(cloud.material() == AmbientQuad.Material.CLOUD && cloud.previous() == null,
+                    "Unsupported animated/non-cloud overlap source");
+            require(cloud.a().isFinite() && cloud.b().isFinite() && cloud.c().isFinite() && cloud.d().isFinite(),
+                    "Nonfinite cloud overlap source");
+            double first = triangleRay(eye, direction, cloud.a(), cloud.b(), cloud.c());
+            double second = triangleRay(eye, direction, cloud.a(), cloud.c(), cloud.d());
+            double t = Double.isNaN(first) ? second : Double.isNaN(second) ? first : Math.min(first, second);
+            if (Double.isNaN(t)) continue;
+            nearest = Math.min(nearest, t);
+            if (t < 1 - 1e-9) before++; else if (t > 1 + 1e-9) behind++; else coincident++;
+        }
+        return Map.of("cloudBeforeLightFaces", before, "cloudBehindLightFaces", behind,
+                "coincidentCloudFaces", coincident, "nearestCloudRayT", Double.isFinite(nearest) ? nearest : -1.0);
+    }
+
+    static double triangleRay(Vec3d eye, Vec3d ray, Vec3d a, Vec3d b, Vec3d c) {
+        if (!eye.isFinite() || !ray.isFinite() || !a.isFinite() || !b.isFinite() || !c.isFinite()) return Double.NaN;
+        double ex = b.x() - a.x(), ey = b.y() - a.y(), ez = b.z() - a.z();
+        double fx = c.x() - a.x(), fy = c.y() - a.y(), fz = c.z() - a.z();
+        double px = ray.y() * fz - ray.z() * fy, py = ray.z() * fx - ray.x() * fz, pz = ray.x() * fy - ray.y() * fx;
+        double det = ex * px + ey * py + ez * pz;
+        if (Math.abs(det) < 1e-12) return Double.NaN;
+        double sx = eye.x() - a.x(), sy = eye.y() - a.y(), sz = eye.z() - a.z(), inverse = 1 / det;
+        double u = (sx * px + sy * py + sz * pz) * inverse;
+        if (u < -1e-10 || u > 1 + 1e-10) return Double.NaN;
+        double qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex;
+        double v = (ray.x() * qx + ray.y() * qy + ray.z() * qz) * inverse;
+        if (v < -1e-10 || u + v > 1 + 1e-10) return Double.NaN;
+        double t = (fx * qx + fy * qy + fz * qz) * inverse;
+        return t > 1e-9 && Double.isFinite(t) ? t : Double.NaN;
     }
     public static void worldStarted() {
         if (pending) { pending = false; active = true; }
