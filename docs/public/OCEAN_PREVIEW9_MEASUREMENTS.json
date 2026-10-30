@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 1,
+  "productionJarSha256": "8717e1c26f638b45e78f74f33ae2157dc719268887e0e674606d93c2ff4a58f6",
+  "qaSourceSha256": "3bd57e29c61015a1cf18b87f43723e27fe29cff5152fb39a007855ebe53ff3d1",
+  "qaClassSha256": "dea10261037092be07dfafb0a5ef30529210cf3fd8c0c4b8c2f34eb578a76198",
+  "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+  "sourceReportSha256": "4a207bcd0b7d3a2b7e526f4ed1d28931bd5edf3fdf9f28b6b7761b38101380a0",
+  "requiredPixels": 144,
+  "offControls": {
+    "early-pixels-surface-s0-off-before.png": 0,
+    "early-pixels-surface-s0-off-after.png": 0,
+    "early-pixels-surface-s1-off-before.png": 0,
+    "early-pixels-surface-s1-off-after.png": 0,
+    "early-pixels-surface-s2-off-before.png": 0,
+    "early-pixels-surface-s2-off-after.png": 0,
+    "early-pixels-underwater-s0-off-before.png": 123,
+    "early-pixels-underwater-s0-off-after.png": 122,
+    "early-pixels-underwater-s1-off-before.png": 132,
+    "early-pixels-underwater-s1-off-after.png": 130,
+    "early-pixels-underwater-s2-off-before.png": 143,
+    "early-pixels-underwater-s2-off-after.png": 137
+  },
+  "pairedOnControls": [
+    {
+      "file": "early-pixels-surface-s0-on.png",
+      "brightCyanPixels": 32,
+      "view": "surface",
+      "station": 0,
+      "lightAboveStationaryBackgroundFloor": false
+    },
+    {
+      "file": "early-pixels-surface-s1-on.png",
+      "brightCyanPixels": 145,
+      "view": "surface",
+      "station": 1,
+      "lightAboveStationaryBackgroundFloor": true
+    },
+    {
+      "file": "early-pixels-surface-s2-on.png",
+      "brightCyanPixels": 1076,
+      "view": "surface",
+      "station": 2,
+      "lightAboveStationaryBackgroundFloor": true
+    },
+    {
+      "file": "early-pixels-underwater-s0-on.png",
+      "brightCyanPixels": 8493,
+      "view": "underwater",
+      "station": 0,
+      "lightAboveStationaryBackgroundFloor": true
+    },
+    {
+      "file": "early-pixels-underwater-s1-on.png",
+      "brightCyanPixels": 6321,
+      "view": "underwater",
+      "station": 1,
+      "lightAboveStationaryBackgroundFloor": true
+    },
+    {
+      "file": "early-pixels-underwater-s2-on.png",
+      "brightCyanPixels": 6732,
+      "view": "underwater",
+      "station": 2,
+      "lightAboveStationaryBackgroundFloor": true
+    }
+  ],
+  "allPairedOnControlsAboveFloor": false,
+  "status": "preview_only_surface_illumination_incomplete_no_release_acceptance",
+  "profile": "pixel-preview9-r1",
+  "capture": {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "naturalPopulation": true,
+    "routeBlocksPerView": 512,
+    "cleanExit": true,
+    "forcedCleanup": false,
+    "shaders": false,
+    "lodProvider": "none"
+  },
+  "method": "Every original native PNG; bottom75percent water crop; green>=100,blue>=90,green*5>red*6; required count=max(8,max12 stationary meshOFF counts+1). Images and videos are read-only.",
+  "limits": [
+    "Stationary OFF/ON/OFF frames calibrate native water/background particles at three fixed terrain stations per view. They are not synchronized moving off-control footage. The hide switch changes only submitted Overhead mesh; the existing scene freeze clears Overhead-owned native particles equally for ON and OFF. Vanilla/background particles, tint and fog remain. Light pixels do not prove recognizable fish/jellyfish or exact effect counts.",
+    "No matched baseline, performance or compatibility result is inferred. Original media are not included or approved for publication."
+  ],
+  "views": [
+    {
+      "video": "early-native-surface.mp4",
+      "frames": 320,
+      "lightPresentFraction": 0.378125,
+      "longestEmptyGapSeconds": 1.8970797000000008,
+      "brightCyanPixelDistribution": {
+        "minimum": 0,
+        "p10": 6,
+        "median": 80,
+        "maximum": 6675
+      }
+    },
+    {
+      "video": "early-native-underwater.mp4",
+      "frames": 320,
+      "lightPresentFraction": 1.0,
+      "longestEmptyGapSeconds": 0.0,
+      "brightCyanPixelDistribution": {
+        "minimum": 196,
+        "p10": 814,
+        "median": 2286,
+        "maximum": 19618
+      }
+    }
+  ],
+  "wildlifeReview": {
+    "method": "Original full 1920x1080 PNGs viewed individually at original detail. No editing, crops, zooms, resizing, montage, brightness adjustment, video decoding or score reuse. SHA-256 and size pinned before viewing and rechecked unchanged afterward.",
+    "criterion": "At least one complete fish body with a distinct separate tail, or a complete jellyfish bell with visible hanging tentacles. Generic diamonds, tiny uncertain marks, halos, and cropped-only fragments do not establish a pass.",
+    "summary": {
+      "samples": 16,
+      "clear": 14,
+      "ambiguous": 2,
+      "absent": 0,
+      "clearPercent": 87.5,
+      "ambiguousIndices": [
+        170,
+        250
+      ],
+      "atLeast80PercentStillRecognitionGatePass": true,
+      "allOriginalInputHashesAndSizesUnchanged": true
+    },
+    "qualityObservations": [
+      "Readable wildlife remains concentrated in clusters on one side of the camera in many samples; sparse center views and cropped-edge-only near wildlife contribute to ambiguous frames 170 and 250.",
+      "Side-profile fish can show distinct forked tails and dorsal fins, while oblique or distant animals still look thin, flat or kite-like. Low-contrast mid-distance creatures remain hard to read.",
+      "The reviewed creature bodies are not obviously blown out by glow; soft cyan/blue plankton halos are prominent and sometimes overlap wildlife.",
+      "Opaque dark square artifacts remain visible, especially the upper-left square in frame 270 and smaller squares in other samples. These originals alone do not identify ownership or show that a particular production effect caused them.",
+      "No obvious major terrain penetration was identified in these 16 stills; this does not verify all geometry, paths or occlusion."
+    ],
+    "scopeLimits": [
+      "This is one still-recognition gate on this exact P9 capture, not a release acceptance or uniform living-world-richness pass.",
+      "No matched-baseline visual-improvement claim or P8 comparison is made; capture phase may differ.",
+      "No temporal animation, popping, current joins, extended exploration, compatibility or performance conclusion follows from these stills.",
+      "Actual light-pixel coverage is independent and is not measured or inferred by this visual review.",
+      "No media metadata approval is claimed; this task records file identities and visual decisions only."
+    ],
+    "frames": [
+      {
+        "index": 10,
+        "frame": "frame-000010.png",
+        "sha256": "cdb3fd5b6ecb8dd2031f7fbab25190571b4ba4ecbe89b9ef67ba67abb250a3fe",
+        "sizeBytes": 1246667,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 30,
+        "frame": "frame-000030.png",
+        "sha256": "874c3b4ffcd800c0ca0ff0eb8fdb1b2a4236aedbf66d59b6849e2e347f3ce0b5",
+        "sizeBytes": 1380910,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 50,
+        "frame": "frame-000050.png",
+        "sha256": "732246e74078a6f157d136e85f868268fc50e7bf2e78e0486e5bbf5e0c310ef9",
+        "sizeBytes": 1354265,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 70,
+        "frame": "frame-000070.png",
+        "sha256": "7e75164e20a1d2f4eafbb198f74b3a1c3907243b0c2bbe6d6ecd5060ac49e233",
+        "sizeBytes": 1214965,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 90,
+        "frame": "frame-000090.png",
+        "sha256": "a7fecf5e45470b00e65390641940c46fba2b8e7f90e1822bf54d1d20eeec3373",
+        "sizeBytes": 1247993,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 110,
+        "frame": "frame-000110.png",
+        "sha256": "c4c1fdba1cf3df6fba550b941da2933cc61dcb916142a40c05c142b1581f44dd",
+        "sizeBytes": 1347844,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 130,
+        "frame": "frame-000130.png",
+        "sha256": "0b85422886f43da7108162988ccc148730dc6bb0b65de3496dd1291e0e9cc878",
+        "sizeBytes": 1305003,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 150,
+        "frame": "frame-000150.png",
+        "sha256": "3a01824c600cafd2f5364e68305eaba58358e6daf061a84cf66c92aa01c1e796",
+        "sizeBytes": 1303351,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 170,
+        "frame": "frame-000170.png",
+        "sha256": "0169aaa2f3697dde95cdf98091f1cfbad30d5224843d3ccb1cad61ef44abb96a",
+        "sizeBytes": 1249698,
+        "decision": "ambiguous",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 190,
+        "frame": "frame-000190.png",
+        "sha256": "68a8ae079249b5c819123d3faf046cb63ec6546f91f65288b1c702c80d129e85",
+        "sizeBytes": 1200247,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 210,
+        "frame": "frame-000210.png",
+        "sha256": "a51584ee00b8c8ec8740edd9b5d87c587a1bf3c22350a5d2729f8ff4573f1596",
+        "sizeBytes": 1402577,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 230,
+        "frame": "frame-000230.png",
+        "sha256": "8d6e5c8a446ac619323045a60372f7d9f806791ce26199a9b4792cf3bdbc33bf",
+        "sizeBytes": 1325636,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 250,
+        "frame": "frame-000250.png",
+        "sha256": "60c95ddedfae4db28b7feec6c99db37c04507f858c8b7260888f10a7271491da",
+        "sizeBytes": 1115990,
+        "decision": "ambiguous",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 270,
+        "frame": "frame-000270.png",
+        "sha256": "bd79018ad30ff69c023b36e55f1158d76b0ddfb181afe5852bc3a1a8ce7ef996",
+        "sizeBytes": 1140853,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 290,
+        "frame": "frame-000290.png",
+        "sha256": "71e747e787cbed89e08f32251884867073cc8f242135981fe13f477e05a22bcf",
+        "sizeBytes": 1146468,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      },
+      {
+        "index": 310,
+        "frame": "frame-000310.png",
+        "sha256": "5fabf4fbef47724f3fbdbb7f788ed0a3438ddffe5d6ade2a95c51137215f391a",
+        "sizeBytes": 1327296,
+        "decision": "clear",
+        "bytesUnchangedAfterReview": true
+      }
+    ]
+  },
+  "projectedGeometry": {
+    "scope": "Projected geometry candidates sampled every4clientticks, not actual light pixels or recognizable animals. Water validation and ordinary terrain depth testing remain separate.",
+    "views": [
+      {
+        "view": "surface",
+        "samples": 160,
+        "projectedEffectCoverageFraction": 1.0,
+        "projectedAnimalCoverageFraction": 1.0,
+        "projectedQuadDistribution": {
+          "minimum": 362,
+          "p10": 434,
+          "maximum": 773,
+          "median": 571
+        },
+        "projectedAnimalDistribution": {
+          "minimum": 2,
+          "p10": 7,
+          "maximum": 21,
+          "median": 14
+        },
+        "blockReadDistribution": {
+          "minimum": 468,
+          "p10": 498,
+          "median": 512,
+          "maximum": 512
+        },
+        "effectKinds": {
+          "current": {
+            "projectedCandidatePositiveFraction": 0.53125,
+            "distribution": {
+              "minimum": 0,
+              "p10": 0,
+              "median": 1,
+              "maximum": 4
+            }
+          },
+          "plankton": {
+            "projectedCandidatePositiveFraction": 1.0,
+            "distribution": {
+              "minimum": 37,
+              "p10": 45,
+              "median": 52,
+              "maximum": 63
+            }
+          },
+          "surface": {
+            "projectedCandidatePositiveFraction": 1.0,
+            "distribution": {
+              "minimum": 32,
+              "p10": 44,
+              "median": 59,
+              "maximum": 112
+            }
+          }
+        }
+      },
+      {
+        "view": "underwater",
+        "samples": 160,
+        "projectedEffectCoverageFraction": 1.0,
+        "projectedAnimalCoverageFraction": 1.0,
+        "projectedQuadDistribution": {
+          "minimum": 290,
+          "p10": 382,
+          "maximum": 738,
+          "median": 497
+        },
+        "projectedAnimalDistribution": {
+          "minimum": 1,
+          "p10": 6,
+          "maximum": 21,
+          "median": 11
+        },
+        "blockReadDistribution": {
+          "minimum": 461,
+          "p10": 498,
+          "median": 512,
+          "maximum": 512
+        },
+        "effectKinds": {
+          "current": {
+            "projectedCandidatePositiveFraction": 0.29375,
+            "distribution": {
+              "minimum": 0,
+              "p10": 0,
+              "median": 0,
+              "maximum": 5
+            }
+          },
+          "plankton": {
+            "projectedCandidatePositiveFraction": 1.0,
+            "distribution": {
+              "minimum": 28,
+              "p10": 38,
+              "median": 45,
+              "maximum": 63
+            }
+          },
+          "surface": {
+            "projectedCandidatePositiveFraction": 1.0,
+            "distribution": {
+              "minimum": 6,
+              "p10": 32,
+              "median": 55,
+              "maximum": 106
+            }
+          }
+        }
+      }
+    ]
+  }
+}

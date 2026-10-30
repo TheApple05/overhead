@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 1,
+  "status": "preview_only_surface_visibility_and_release_gates_unmet",
+  "commonPixelFloor": 155,
+  "floorPolicy": "Maximum calibrated background floor across all three original datasets; no floor is lowered for the comparison. Classification uses stored per-frame pixel counts from all640 original images in each run.",
+  "pixelRule": "Bottom75percent crop; green>=100,blue>=90,green*5>red*6. Native images are read-only.",
+  "scope": "Descriptive separate native captures on one512-block route per view at1920x1080 with default natural population and no shaders/LOD. Simulation capture phases and executed QA identities differ; this is not a matched causal art/performance comparison or release acceptance.",
+  "artifactPrivacy": "Only aggregate measurements and identities are included. Raw worlds, logs, launch files, media and device/user details remain excluded.",
+  "runs": [
+    {
+      "productionJarSha256": "8717e1c26f638b45e78f74f33ae2157dc719268887e0e674606d93c2ff4a58f6",
+      "qaSourceSha256": "3bd57e29c61015a1cf18b87f43723e27fe29cff5152fb39a007855ebe53ff3d1",
+      "qaClassSha256": "dea10261037092be07dfafb0a5ef30529210cf3fd8c0c4b8c2f34eb578a76198",
+      "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+      "sourceReportSha256": "4a207bcd0b7d3a2b7e526f4ed1d28931bd5edf3fdf9f28b6b7761b38101380a0",
+      "version": "0.3.0-preview.9+mc26.3",
+      "perRunCalibratedFloor": 144,
+      "maximumOffControlCount": 143,
+      "views": [
+        {
+          "view": "early-native-surface.mp4",
+          "frames": 320,
+          "lightPresentFractionAtCommonFloor": 0.365625,
+          "longestIntervalBelowCommonFloorSeconds": 1.8970797000000008,
+          "brightCyanPixelDistribution": {
+            "minimum": 0,
+            "p10": 6,
+            "median": 80,
+            "maximum": 6675
+          }
+        },
+        {
+          "view": "early-native-underwater.mp4",
+          "frames": 320,
+          "lightPresentFractionAtCommonFloor": 1.0,
+          "longestIntervalBelowCommonFloorSeconds": 0,
+          "brightCyanPixelDistribution": {
+            "minimum": 196,
+            "p10": 814,
+            "median": 2286,
+            "maximum": 19618
+          }
+        }
+      ],
+      "pairedOnControlsAtCommonFloor": [
+        {
+          "file": "early-pixels-surface-s0-on.png",
+          "brightCyanPixels": 32,
+          "aboveCommonFloor": false
+        },
+        {
+          "file": "early-pixels-surface-s1-on.png",
+          "brightCyanPixels": 145,
+          "aboveCommonFloor": false
+        },
+        {
+          "file": "early-pixels-surface-s2-on.png",
+          "brightCyanPixels": 1076,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-underwater-s0-on.png",
+          "brightCyanPixels": 8493,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-underwater-s1-on.png",
+          "brightCyanPixels": 6321,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-underwater-s2-on.png",
+          "brightCyanPixels": 6732,
+          "aboveCommonFloor": true
+        }
+      ],
+      "independentStillRecognition": {
+        "criterion": "At least one complete fish body with a distinct separate tail, or a complete jellyfish bell with visible hanging tentacles. Generic diamonds, tiny uncertain marks, halos, and cropped-only fragments do not establish a pass.",
+        "summary": {
+          "samples": 16,
+          "clear": 14,
+          "ambiguous": 2,
+          "absent": 0,
+          "clearPercent": 87.5,
+          "ambiguousIndices": [
+            170,
+            250
+          ],
+          "atLeast80PercentStillRecognitionGatePass": true,
+          "allOriginalInputHashesAndSizesUnchanged": true
+        },
+        "scopeLimits": [
+          "This is one still-recognition gate on this exact P9 capture, not a release acceptance or uniform living-world-richness pass.",
+          "No matched-baseline visual-improvement claim or P8 comparison is made; capture phase may differ.",
+          "No temporal animation, popping, current joins, extended exploration, compatibility or performance conclusion follows from these stills.",
+          "Actual light-pixel coverage is independent and is not measured or inferred by this visual review.",
+          "No media metadata approval is claimed; this task records file identities and visual decisions only."
+        ]
+      }
+    },
+    {
+      "productionJarSha256": "328e138e2cebaa496d666421fede4fe47536f5d1c8c56d8eecd39783d1589489",
+      "qaSourceSha256": "3bd57e29c61015a1cf18b87f43723e27fe29cff5152fb39a007855ebe53ff3d1",
+      "qaClassSha256": "dea10261037092be07dfafb0a5ef30529210cf3fd8c0c4b8c2f34eb578a76198",
+      "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+      "sourceReportSha256": "7392703d8c7216b877a19e844c540e79418fc3dd66fdfe51164985d78fb3f5c1",
+      "version": "0.3.0-preview.10+mc26.3",
+      "perRunCalibratedFloor": 155,
+      "maximumOffControlCount": 154,
+      "views": [
+        {
+          "view": "early-native-surface.mp4",
+          "frames": 320,
+          "lightPresentFractionAtCommonFloor": 0.690625,
+          "longestIntervalBelowCommonFloorSeconds": 0.8050330999999993,
+          "brightCyanPixelDistribution": {
+            "minimum": 4,
+            "p10": 39,
+            "median": 383,
+            "maximum": 19331
+          }
+        },
+        {
+          "view": "early-native-underwater.mp4",
+          "frames": 320,
+          "lightPresentFractionAtCommonFloor": 1.0,
+          "longestIntervalBelowCommonFloorSeconds": 0,
+          "brightCyanPixelDistribution": {
+            "minimum": 208,
+            "p10": 763,
+            "median": 2096,
+            "maximum": 41744
+          }
+        }
+      ],
+      "pairedOnControlsAtCommonFloor": [
+        {
+          "file": "early-pixels-surface-s0-on.png",
+          "brightCyanPixels": 285,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-surface-s1-on.png",
+          "brightCyanPixels": 1173,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-surface-s2-on.png",
+          "brightCyanPixels": 6765,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-underwater-s0-on.png",
+          "brightCyanPixels": 8397,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-underwater-s1-on.png",
+          "brightCyanPixels": 6361,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-underwater-s2-on.png",
+          "brightCyanPixels": 6806,
+          "aboveCommonFloor": true
+        }
+      ],
+      "independentStillRecognition": {
+        "criterion": "At least one complete fish body with a distinct separate tail, or a complete jellyfish bell with visible hanging tentacles. Generic tiny diamonds, glows alone and cropped-only fragments do not count. Borderline structure remains ambiguous.",
+        "summary": {
+          "samples": 16,
+          "clear": 14,
+          "ambiguous": 2,
+          "absent": 0,
+          "clearPercent": 87.5,
+          "ambiguousIndices": [
+            10,
+            210
+          ],
+          "atLeast80PercentStillRecognitionCriterionMet": true,
+          "allOriginalInputHashesAndSizesUnchanged": true
+        },
+        "scopeLimits": [
+          "This is one independent still-recognition review on this exact capture, not a stable release, overall richness or full visual acceptance.",
+          "No P9 recognition score was reused, and no matched moving-baseline improvement is claimed. Natural capture phases differ.",
+          "No temporal animation, LOD popping, current-join continuity, extended exploration, shader/LOD compatibility or performance conclusion follows from these stills.",
+          "Actual light-pixel coverage is independent and was not inferred or retuned in this review.",
+          "Metadata structure/CRC inspection is recorded separately for25reviewedP10PNGs and2MP4s. All25PNGs were clean; bothMP4s require review of encoder/container fingerprints and leave encoded payload uninspected. No media publication approval is granted."
+        ]
+      }
+    },
+    {
+      "productionJarSha256": "dd64ec6155e4a66cc83a73e553a710ab85a81aace8568b6b6dbdbb8a93e2e097",
+      "qaSourceSha256": "fb4bb1a10389d7ac3373e92ee7daebf85943657891f5461cf44c45c604c505fa",
+      "qaClassSha256": "c8f44f20465fe255e22106c53985c5649b460fe57a4431f3eb82346e9d910f4c",
+      "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+      "sourceReportSha256": "4c75b9a05a1ba0cb1cba6367ec1cecacfa67d67d8b59d0bffda0c0c58d77fae3",
+      "version": "0.3.0-preview.11+mc26.3",
+      "perRunCalibratedFloor": 136,
+      "maximumOffControlCount": 135,
+      "views": [
+        {
+          "view": "early-native-surface.mp4",
+          "frames": 320,
+          "lightPresentFractionAtCommonFloor": 0.659375,
+          "longestIntervalBelowCommonFloorSeconds": 0.8049239999999998,
+          "brightCyanPixelDistribution": {
+            "minimum": 3,
+            "p10": 30,
+            "median": 355,
+            "maximum": 19307
+          }
+        },
+        {
+          "view": "early-native-underwater.mp4",
+          "frames": 320,
+          "lightPresentFractionAtCommonFloor": 1.0,
+          "longestIntervalBelowCommonFloorSeconds": 0,
+          "brightCyanPixelDistribution": {
+            "minimum": 215,
+            "p10": 809,
+            "median": 2194,
+            "maximum": 52390
+          }
+        }
+      ],
+      "pairedOnControlsAtCommonFloor": [
+        {
+          "file": "early-pixels-surface-s0-on.png",
+          "brightCyanPixels": 218,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-surface-s1-on.png",
+          "brightCyanPixels": 898,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-surface-s2-on.png",
+          "brightCyanPixels": 6704,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-underwater-s0-on.png",
+          "brightCyanPixels": 8424,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-underwater-s1-on.png",
+          "brightCyanPixels": 6394,
+          "aboveCommonFloor": true
+        },
+        {
+          "file": "early-pixels-underwater-s2-on.png",
+          "brightCyanPixels": 6746,
+          "aboveCommonFloor": true
+        }
+      ],
+      "independentStillRecognition": {
+        "criterion": "At least one complete fish body with a distinct separate tail, or a complete jellyfish bell with visible hanging tentacles. Generic tiny diamonds, glow alone and cropped-only fragments do not count. Borderline structure remains ambiguous.",
+        "summary": {
+          "samples": 16,
+          "clear": 15,
+          "ambiguous": 1,
+          "absent": 0,
+          "clearPercent": 93.75,
+          "ambiguousIndices": [
+            210
+          ],
+          "atLeast80PercentStillRecognitionCriterionMet": true,
+          "allOriginalInputHashesAndSizesUnchanged": true
+        },
+        "scopeLimits": [
+          "This is one independent still-recognition criterion on the exact P11 capture, not a stable release, overall richness or complete visual acceptance.",
+          "No previous recognition score was reused, and no matched moving-baseline improvement is claimed. Natural scene phases differ.",
+          "No temporal animation, LOD popping, current-join continuity, extended exploration, shader/LOD compatibility or performance conclusion follows from these stills.",
+          "Actual light-pixel coverage was not inferred, altered or retuned in this review.",
+          "Metadata structure/CRC inspection is separate for 25 reviewed P11 PNGs and two MP4s. The PNGs were clean; both MP4s retain review-required encoder/container fingerprints and leave encoded payload uninspected. No media publication approval is granted."
+        ]
+      },
+      "qualityObservations": [
+        "Near and side-profile fish and jellyfish remain recognizable, while many distant or oblique animals look thin, faint or diamond-like. Wildlife often occupies the left or right with broad central gaps.",
+        "All three stationary underwater ON controls show recognizable near fish or jellyfish structure; controls0/1 show distinct bodies, eyes, fins and tails. Bodies are not obviously blown out by glow in these stills.",
+        "Opaque dark square specks remain visible in moving underwater originals and stationary ON controls. These images do not identify individual native particle producers and do not establish that all squares have been fixed.",
+        "The selected surface originals show softer broad patch boundaries and reduced dense fine checker repetition compared with the original P10 fixed views. P11 texture detail now reads as coarser blocky or diagonal bands.",
+        "Straight dark seams still cross the bright surface patches in stationary ON stations1/2, approximately around image row660. Rectangular vertically streaked light regions remain near the lower-right edge at stations0/1. Those visual acceptance checks remain open.",
+        "Bright surface patches remain concentrated at the left/right, with broad darker central water in the selected moving and fixed views. A long thin luminous diagonal ribbon is visible in station2, but stills cannot establish continuous joins in motion.",
+        "No obvious major terrain penetration was identified in the selected stills. This does not verify swept paths, all geometry or complete terrain/LOD occlusion."
+      ]
+    }
+  ]
+}

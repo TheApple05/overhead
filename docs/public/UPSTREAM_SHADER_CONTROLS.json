@@ -1,0 +1,1011 @@
+{
+  "schemaVersion": 1,
+  "status": "sixteen_upstream_shader_runtime_controls_completed_two_arc_night_visual_prerequisites_blocked",
+  "scope": "Independent Overhead-absent startup and above-water marker visibility only. No Overhead rendering, full shader correctness, LOD, distant occlusion, temporal stability, performance or stable-release certification.",
+  "runtime": {
+    "minecraft": "26.3",
+    "java": "25",
+    "fabricLoader": "0.19.5",
+    "fabricApi": "0.161.0+26.3",
+    "iris": "1.11.7+mc26.3",
+    "backend": "OpenGL",
+    "nativeImprovedTransparency": false,
+    "frameSizePixels": [
+      1920,
+      1080
+    ]
+  },
+  "aggregate": {
+    "shaderArchives": 8,
+    "sodiumVersions": 2,
+    "runtimeControlsCleanlyCompleted": 16,
+    "controlsWithBothDayAndNightFixturesReadable": 14,
+    "controlsWithNightVisualPrerequisiteBlocked": 2,
+    "originalFramesReviewed": 32,
+    "basicFixtureReadableFrames": 30,
+    "nearBlackUnreadableArcNightFrames": 2,
+    "metadataCleanPngs": 32,
+    "allPngHashesAndSizesRecheckedUnchangedAtCompletion": true,
+    "pinnedSharedAndRecipeInputsRecheckedUnchanged": 208,
+    "noUnrelatedJavaDetectedDuringFifteenNewRuns": true,
+    "sharedNativeInstabilityDetected": false,
+    "noOverheadCompatibilityPassesClaimed": true
+  },
+  "frozenControlHarness": {
+    "archive": "overhead-compat-control-1.0.0.jar",
+    "sha256": "f58c369221d59101f01e42448502172d23c6fd0cf12347c4e7e570c99e1e459e",
+    "sourceReferences": {
+      "resources/fabric.mod.json": "77d9a013e997a7d5b870e1cab3c3f30f1b1a379939d51a041b158643a4f5c5da",
+      "java/dev/overhead/compatcontrol/CompanionControlGameTest.java": "66419a337af9f4f71653ddf4afccb8ecc01d9e6376170226e732a0f348be36d4"
+    },
+    "runtimeResourceHashes": {
+      "fabric.mod.json": "77d9a013e997a7d5b870e1cab3c3f30f1b1a379939d51a041b158643a4f5c5da"
+    },
+    "sourceAndResourceFilesUnchanged": true
+  },
+  "dependencyArchiveReferences": [
+    {
+      "archive": "sodium-fabric-0.9.2+mc26.3.jar",
+      "version": "0.9.2+mc26.3",
+      "sha256": "87a5bb39f7e6e41106e77f122f82fc93f9d3bc0b6ebcb746b314172a446a287a"
+    },
+    {
+      "archive": "iris-fabric-1.11.7+mc26.3.jar",
+      "version": "1.11.7+mc26.3",
+      "sha256": "83ab4d3013dd56ac05ae503a2f596968911001c4ef3d82c59c5c79e64c34dd98"
+    },
+    {
+      "archive": "sodium-fabric-0.9.3-beta.1+mc26.3.jar",
+      "version": "0.9.3-beta.1+mc26.3",
+      "sha256": "84cdb90d273aadbc00cddbcc82ede6e44fd33ac635f23c1d43fec28cc43b9bd6"
+    }
+  ],
+  "shaderArchiveReferences": [
+    {
+      "archive": "photon_v1.4.zip",
+      "name": "Photon 1.4",
+      "sha256": "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd"
+    },
+    {
+      "archive": "Arc_v0.15.2.zip",
+      "name": "Arc 0.15.2",
+      "sha256": "7081fa7a8c0156af394a8fa643cbc1b1bef8c19c251fcf210db1e944b01ec1aa"
+    },
+    {
+      "archive": "Bliss_v2.1.2_(Chocapic13_Shaders_edit).zip",
+      "name": "Bliss 2.1.2",
+      "sha256": "f41db92acc585fe9ffe0cc124d6ecaea27cef9ded91129ebc2a8e60226947b2c"
+    },
+    {
+      "archive": "ComplementaryReimagined_r5.9.3.zip",
+      "name": "Complementary Reimagined 5.9.3",
+      "sha256": "fed6c879e732cf7fc7bc6570ebb1def43235aa7e96f62859fbdbdbfa0b484b38"
+    },
+    {
+      "archive": "ComplementaryUnbound_r5.9.3.zip",
+      "name": "Complementary Unbound 5.9.3",
+      "sha256": "98ac741dee294d2a3c82d153349148c3bb7fb688c30eb3b49c3b9ac37e968c5a"
+    },
+    {
+      "archive": "exposa 5 release new.zip",
+      "name": "Exposa 5 release new",
+      "sha256": "8e653c49f5ebdd99616956f014ce373ff237bdd719c668dcb21b0d3e0bceb76a"
+    },
+    {
+      "archive": "Fantasy Shaders Reimagined v1.11.zip",
+      "name": "Fantasy Shaders Reimagined 1.11",
+      "sha256": "47d120759bbb34fca492635e29f5f1de2712fc3f49b5f15059ccb216b73842a6"
+    },
+    {
+      "archive": "Kappa_v5.3.zip",
+      "name": "Kappa 5.3",
+      "sha256": "7748c7884d593fcebc23863bd4bad1fbae9fadb9cebc73165290d4705b89fe9d"
+    }
+  ],
+  "controls": [
+    {
+      "profile": "upstream-iris092-photon-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "f1114e4759693c4aec720dc15967c10e750019c01022b4ec076374a8b30fd94f",
+      "outcomeSha256": "d34973c3cc29a852967cbd1e2e415e0e4ef7117339c225503507ef5755adbbe3",
+      "launchSpecSha256": "09646390ac639107ec5a59bcdd61d1bd83b660cdb4dad336ef919190bcf8dfd0",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.2+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Photon 1.4",
+        "archive": "photon_v1.4.zip",
+        "sha256": "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd"
+      },
+      "shaderState": {
+        "packName": "photon_v1.4.zip",
+        "fallback": false,
+        "irisPresent": true,
+        "storedErrorPresent": false,
+        "shaderPackInUse": true
+      },
+      "initialIrisPropertiesSha256": "5fead9b52fb9c51e6894a5f3fc43cfc5653be3c6e08211f62c7fddc12710cdc2",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 30.953,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "d22dc322a7fd7e138c2f60f57d06ff0b1afa1f655e7855adfadae2b3b3ea057d",
+          "sizeBytes": 4567163,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "Complete magenta platform, clearly blue left cube and lime right cube with shadows; textured reflective ocean, cloudy sky and a hazy horizon. No obvious black/flat corruption or fixture clipping."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "ebd00110527ca57f978666abc80c2f7227424e5d84ae3be671ed7e95d0af7328",
+          "sizeBytes": 2929270,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "Complete dark magenta platform and distinct blue/lime-tinted cubes remain visible; dark cloudy sky and reflected light on the textured ocean. Heavy horizon haze limits distant terrain visibility. No obvious black/flat corruption or fixture clipping."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris092-arc-classic-r1",
+      "status": "runtime_clean_night_visual_prerequisite_blocked",
+      "reportSha256": "537fa81fd5fde4442eaa7cd52d34e91e93047c2e6a793eb12479275eac4111f4",
+      "outcomeSha256": "383a8be89285cbcee93e6db4fb9c7042dd0b370d7b64e41376ee515d52f635a7",
+      "launchSpecSha256": "74ec37686eb71225d29bd139ccce515a51b6a8cf88263c36914213a6c9160525",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.2+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Arc 0.15.2",
+        "archive": "Arc_v0.15.2.zip",
+        "sha256": "7081fa7a8c0156af394a8fa643cbc1b1bef8c19c251fcf210db1e944b01ec1aa"
+      },
+      "shaderState": {
+        "fallback": false,
+        "packName": "Arc_v0.15.2.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "initialIrisPropertiesSha256": "6ad1562ac9fa40d0c2df3852e17838bcd1e9e60a98e6cc92019c93068e0c0af2",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 29.397,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "290482f2c859f684ce9f989bb35896dc3d309d075d3edb6079adf9f15204e8b1",
+          "sizeBytes": 2686751,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable; lightly clouded shader sky, reflective ocean with angular far-water boundary and hazy horizon."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "715394d58b42e67741d13cf1971821084d3c692667fe2e6692fce0bd1ac046ae",
+          "sizeBytes": 115798,
+          "visualDecision": "upstream_visual_prerequisite_blocked_fixture_unreadable",
+          "pngMetadataStatus": "clean",
+          "observation": "Frame is visually near-black at original display; magenta platform, blue/lime cubes, ocean and sky cannot be identified. Runtime shader-active/sampled-pixel checks alone do not satisfy this visual prerequisite."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris092-bliss-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "767827e27a03c706659322e7d9991b6f3f1deea28554379dccaee26a59d571ed",
+      "outcomeSha256": "9c2d2dca8abb027319b45536ba43ef7a438acb9c6948592de40b1b594e4b2e84",
+      "launchSpecSha256": "e537edbc8ca06abb951ca32969a71535eb5c6bb06901bb418836f8b26f8b1712",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.2+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Bliss 2.1.2",
+        "archive": "Bliss_v2.1.2_(Chocapic13_Shaders_edit).zip",
+        "sha256": "f41db92acc585fe9ffe0cc124d6ecaea27cef9ded91129ebc2a8e60226947b2c"
+      },
+      "shaderState": {
+        "fallback": false,
+        "packName": "Bliss_v2.1.2_(Chocapic13_Shaders_edit).zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "initialIrisPropertiesSha256": "81e0ced27497b3f1d211769b2363334d852567ceccfb22f53254881ea5ed7bc9",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 32.388,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "42c532f20b98da5f94c7d936ce433ca2743c93f420319b3c1f3ad4408388b9c5",
+          "sizeBytes": 4242138,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable; cloudy shader sky, reflective textured ocean and hazy horizon."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "2c8a920da56bd23b7d7813f4156f056b3a45e90022a6acfe1edd3df85441f21f",
+          "sizeBytes": 3807954,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable under strongly blue nighttime lighting; clouded sky and reflective ocean. Angular far-water boundary visible."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris092-complementary-reimagined-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "d9aa397ca7a80c56be3e4eeca8d81504df5c83c9e976584e5605aac55ab60508",
+      "outcomeSha256": "34d46aa06c610ced33bc2509da68552e4bcf79be0195e20541b61abb4e6c51e3",
+      "launchSpecSha256": "913b392fea7e84e95379a2cdbe4905e144192a19e7bbc197ac8b826c471588b5",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.2+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Complementary Reimagined 5.9.3",
+        "archive": "ComplementaryReimagined_r5.9.3.zip",
+        "sha256": "fed6c879e732cf7fc7bc6570ebb1def43235aa7e96f62859fbdbdbfa0b484b38"
+      },
+      "shaderState": {
+        "storedErrorPresent": false,
+        "shaderPackInUse": true,
+        "packName": "ComplementaryReimagined_r5.9.3.zip",
+        "fallback": false,
+        "irisPresent": true
+      },
+      "initialIrisPropertiesSha256": "f1919165e253e4bbe371cf432d67cb1edd04201fd4946e14e0769af9d54b4619",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 32.627,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "62bf72e1af0ea5444722d53dd5f71b97a84250690973b53be00695a349452c15",
+          "sizeBytes": 3855198,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable; block-shaped shader clouds, pale hazy horizon and textured water."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "7c38a0980cfd5215e64f904dac561b780fb907f8d6098889adf8a8454d393146",
+          "sizeBytes": 3476381,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "Dark but blue/lime cubes and magenta platform remain identifiable; clouded starry sky and dark textured ocean."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris092-complementary-unbound-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "df5d0e57e4c36081e02ab535c74603111ce8c9933a90159da24af423fc124c5a",
+      "outcomeSha256": "fbce6f1244c5c2a0657a126be64f6c0ac96ab2f66d5942f2fb4f057095b9ff44",
+      "launchSpecSha256": "46e7c2e069189600b1472a878bd90a0b5bfd50e6b80f015f9258ac7b863fb540",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.2+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Complementary Unbound 5.9.3",
+        "archive": "ComplementaryUnbound_r5.9.3.zip",
+        "sha256": "98ac741dee294d2a3c82d153349148c3bb7fb688c30eb3b49c3b9ac37e968c5a"
+      },
+      "shaderState": {
+        "fallback": false,
+        "packName": "ComplementaryUnbound_r5.9.3.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "initialIrisPropertiesSha256": "e50a7030ed2fe8f76bd965432ca0789828abfa5785b08639b29e1ecb7f46c804",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 31.487,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "3ae7198ab0357c49cab962a698a3eb200f9f3e47573450b706a066655a9408d9",
+          "sizeBytes": 3681353,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable with shadows; soft cloudy shader sky, reflective textured ocean and heavy pale horizon haze."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "57eb3629fbba53d3206fde1d2efbc814235ac3f96567c7be6cef818cfb9a6cfa",
+          "sizeBytes": 3356180,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "Dark but all colored markers remain identifiable with shadows; starry clouded sky and reflected ocean light. Heavy distant haze."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris092-exposa-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "980848fdb45f632474078da39c1267aaddb3c4e77076bda32a7f1429063a04c1",
+      "outcomeSha256": "6ceda8143148a17ce1bbb4767c88318133a7bcbeb2e4cb1e176fa0c63f8013be",
+      "launchSpecSha256": "b3b8a4031d17d81146979a69d7b18c20644ab2f34e6a331485b13f3e53dbef5d",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.2+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Exposa 5 release new",
+        "archive": "exposa 5 release new.zip",
+        "sha256": "8e653c49f5ebdd99616956f014ce373ff237bdd719c668dcb21b0d3e0bceb76a"
+      },
+      "shaderState": {
+        "irisPresent": true,
+        "storedErrorPresent": false,
+        "shaderPackInUse": true,
+        "packName": "exposa 5 release new.zip",
+        "fallback": false
+      },
+      "initialIrisPropertiesSha256": "0694ace833540d19c7a24af8891b15f163be3ac0ce68118139c8434eedcbeecb",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 30.688,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "41f23bcba5ba0aa62f90711e7b1a9a212525396ae7c451b29fda89b2996beabb",
+          "sizeBytes": 1618845,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable; bright cloudy sky and transparent/reflected water with visible underwater kelp. Angular far-water boundary and slight overall softness."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "87200ff76742ba0cda24d4db6483bbf4dcc4f6a2867d183c5ceeed458e92303b",
+          "sizeBytes": 1366906,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable; dark textured water and cloudy sky. Numerous bright star-like points extend below the visible cloud horizon; observed in the Overhead-absent control, with no ownership or shader-correctness conclusion."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris092-fantasy-reimagined-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "f1e4bfbfbdd0d5f7659675ad977ce17983a510e66fa271a6be21e383f39ff3e0",
+      "outcomeSha256": "c8f93b56af270fae20470ba8819662b3830c8bfde4a8952d2ff71c2a9b97a3d9",
+      "launchSpecSha256": "ba4c1e9e9e6241af1dcc2177c8b3680fe2fb660b39c2e0a053cf4b718b108197",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.2+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Fantasy Shaders Reimagined 1.11",
+        "archive": "Fantasy Shaders Reimagined v1.11.zip",
+        "sha256": "47d120759bbb34fca492635e29f5f1de2712fc3f49b5f15059ccb216b73842a6"
+      },
+      "shaderState": {
+        "fallback": false,
+        "packName": "Fantasy Shaders Reimagined v1.11.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "initialIrisPropertiesSha256": "ca811ebd9e415a8c405a745a7aea3082e65a9759d1be637beaf19c318255b4ba",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 29.735,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "1ae4e3951e0c7c5a183cd22c812819df36dc16597ea474aa9253d92a6937f2fd",
+          "sizeBytes": 2354150,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable; block-shaped clouds, textured pale water and very strong white distant haze."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "036ed8e9c3abe72761d38aa09e70ad1c5529fad6e5e8f521b1706fd0eff55653",
+          "sizeBytes": 2389693,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable; blue nighttime sky, shader star/comet-like luminous streaks, textured dark water and strong blue horizon haze."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris092-kappa-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "1f63c6a61a57674f07858c2337e8f8c350be4ec9d458ed55ee51098ecfd407cc",
+      "outcomeSha256": "4931c3d10a47756a54d7a34057e2940f4e6771d28015b2c884170f98c807270e",
+      "launchSpecSha256": "303f574d5808e52dd9e9c6d17ff9e4bdb69aca932bc53a1982fed0b28208d2f4",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.2+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Kappa 5.3",
+        "archive": "Kappa_v5.3.zip",
+        "sha256": "7748c7884d593fcebc23863bd4bad1fbae9fadb9cebc73165290d4705b89fe9d"
+      },
+      "shaderState": {
+        "fallback": false,
+        "packName": "Kappa_v5.3.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "initialIrisPropertiesSha256": "6e15e2ee39e48ae530da7a957746e7ec18887c7416b90831bbbfd5c3fe01cd08",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 30.319,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "76da26aa642a79f36fd8a97382d694198bccb0a4a60a7296d2e4c2d8babef268",
+          "sizeBytes": 2758450,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable with shadows; detailed cloudy sky and reflective textured ocean. Angular far-water boundary and opaque pale horizon haze."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "9007b75940b154e0a691e32653afc39eb63f37d44501fe24056f2c3d6c54fa29",
+          "sizeBytes": 3903939,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "Dark but all colored markers remain identifiable, with blue/lime tint most evident on tops; cloudy night sky and reflective textured ocean. Angular far-water boundary remains visible."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris093b-arc-classic-r1",
+      "status": "runtime_clean_night_visual_prerequisite_blocked",
+      "reportSha256": "e0d5b0a87c67ba1d6e6b549289982c90bf3d7d4add503109795a5008f9d06527",
+      "outcomeSha256": "4ef8e363c5d184be4d6328ecf232972f67350d86c910948545a33580a0f6d988",
+      "launchSpecSha256": "e8789e0693f701760f411df5730ef21ded9841382a57b20f9462349adabe48e0",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.3-beta.1+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Arc 0.15.2",
+        "archive": "Arc_v0.15.2.zip",
+        "sha256": "7081fa7a8c0156af394a8fa643cbc1b1bef8c19c251fcf210db1e944b01ec1aa"
+      },
+      "shaderState": {
+        "irisPresent": true,
+        "storedErrorPresent": false,
+        "shaderPackInUse": true,
+        "packName": "Arc_v0.15.2.zip",
+        "fallback": false
+      },
+      "initialIrisPropertiesSha256": "6ad1562ac9fa40d0c2df3852e17838bcd1e9e60a98e6cc92019c93068e0c0af2",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 31.594,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "1b3bf7720c3632a6bc2056b6fd37519fd881f17c7827fead3524c36abf85b651",
+          "sizeBytes": 2681341,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable; lightly clouded shader sky and reflective ocean with angular far-water boundary and haze."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "43062e62de86e97dbd16d9450f036759b649d727105592889bc537c3b09e9f05",
+          "sizeBytes": 133422,
+          "visualDecision": "upstream_visual_prerequisite_blocked_fixture_unreadable",
+          "pngMetadataStatus": "clean",
+          "observation": "Frame is visually near-black at original display, reproducing the Arc092 result. Colored markers, ocean and sky cannot be identified under this fixed capture timing; runtime active/sampled-pixel checks do not establish visual success."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris093b-bliss-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "94a18f6268607a1743bd7a7a8e936c5fd4f484c774a95ce987a08a90e9af864e",
+      "outcomeSha256": "150d20e0dc72827b7de8537b893dc5d6ee35c4dbf7eb2dd8dac1b64283ba7b63",
+      "launchSpecSha256": "9635edb8d434535d785cb95e168b716022bfc7cace3d22d512124a0db262d604",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.3-beta.1+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Bliss 2.1.2",
+        "archive": "Bliss_v2.1.2_(Chocapic13_Shaders_edit).zip",
+        "sha256": "f41db92acc585fe9ffe0cc124d6ecaea27cef9ded91129ebc2a8e60226947b2c"
+      },
+      "shaderState": {
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true,
+        "fallback": false,
+        "packName": "Bliss_v2.1.2_(Chocapic13_Shaders_edit).zip"
+      },
+      "initialIrisPropertiesSha256": "81e0ced27497b3f1d211769b2363334d852567ceccfb22f53254881ea5ed7bc9",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 32.288,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "466d0694561b43beab4738333f587f602492b12fcfa32d84da16d1ecd76705d1",
+          "sizeBytes": 4248317,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable; clouded shader sky, reflective textured ocean and hazy horizon."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "31aba1ff3c89bd546f9b73af1d83138046e52a1901a57803b1598403532c58d3",
+          "sizeBytes": 3814818,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable under strongly blue nighttime lighting; clouded sky and reflective dark water with angular far-water boundary."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris093b-complementary-reimagined-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "27b767c3341ebec72e05e7322a9e76c0fb1ae9ccd2b8848d7b49fe40277a03ce",
+      "outcomeSha256": "60af30a69da749bdb893603673a39246ae4bb657f84bb0b29769d11d7210cee0",
+      "launchSpecSha256": "eb962bcd21fd87b888c9adf35be8e4dd6e1ed42177a71e681ae07b5d63563b7d",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.3-beta.1+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Complementary Reimagined 5.9.3",
+        "archive": "ComplementaryReimagined_r5.9.3.zip",
+        "sha256": "fed6c879e732cf7fc7bc6570ebb1def43235aa7e96f62859fbdbdbfa0b484b38"
+      },
+      "shaderState": {
+        "irisPresent": true,
+        "fallback": false,
+        "packName": "ComplementaryReimagined_r5.9.3.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false
+      },
+      "initialIrisPropertiesSha256": "f1919165e253e4bbe371cf432d67cb1edd04201fd4946e14e0769af9d54b4619",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 32.277,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "ede8c132bdd70f18f150176dde7cc3f360bdda11be56b537ad3b352e81c55012",
+          "sizeBytes": 3865460,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable; block-shaped shader clouds, pale hazy horizon and textured water."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "6a1ce1878264cf976d737a6ac2f98708bd1be120aa7a3457a26439774c9d2a0e",
+          "sizeBytes": 3479427,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "Dark but all colored native markers remain identifiable; clouded starry sky and dark textured ocean."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris093b-complementary-unbound-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "801c32b6c8f81823c2b9fef6e0f3dc1b9caaa2dc5d0275a9f25dd7ec2ebd0adb",
+      "outcomeSha256": "871c0fd099a1602ada665d85e67bf5b582fa2647ac45ddfec9b4ce4b71b265af",
+      "launchSpecSha256": "fc39231a004b1f2752e72fbf6e76a08b25d041690bc557585eca605a90ed29ae",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.3-beta.1+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Complementary Unbound 5.9.3",
+        "archive": "ComplementaryUnbound_r5.9.3.zip",
+        "sha256": "98ac741dee294d2a3c82d153349148c3bb7fb688c30eb3b49c3b9ac37e968c5a"
+      },
+      "shaderState": {
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true,
+        "fallback": false,
+        "packName": "ComplementaryUnbound_r5.9.3.zip"
+      },
+      "initialIrisPropertiesSha256": "e50a7030ed2fe8f76bd965432ca0789828abfa5785b08639b29e1ecb7f46c804",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 33.46,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "42f1a86ffb53a42cfbf910b777ef66cce7e82e5b58c480091c55cd39146a1fcc",
+          "sizeBytes": 3693000,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable with shadows; soft cloudy shader sky, reflective textured ocean and heavy pale horizon haze."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "84abbc61ac936b6b7674369a5bd237cfd51bf924dd9257d6b49ce0b2916f5a77",
+          "sizeBytes": 3368387,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "Dark but all colored markers remain identifiable with shadows; starry clouded sky and reflected ocean light. Heavy distant haze."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris093b-exposa-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "b837ab0421a3aac4820dd298a8497ba689eeb2e8bb1c1b3e1fa958cb86b4baab",
+      "outcomeSha256": "6f50d3c68ca744d010f208dd50b955fe68f871eff282856663e24954aca5d301",
+      "launchSpecSha256": "6ebed6fff469f84a7dd04980b5a9b85ca8c32c84694eed73fb6487e75c8c4be0",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.3-beta.1+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Exposa 5 release new",
+        "archive": "exposa 5 release new.zip",
+        "sha256": "8e653c49f5ebdd99616956f014ce373ff237bdd719c668dcb21b0d3e0bceb76a"
+      },
+      "shaderState": {
+        "fallback": false,
+        "packName": "exposa 5 release new.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false,
+        "irisPresent": true
+      },
+      "initialIrisPropertiesSha256": "0694ace833540d19c7a24af8891b15f163be3ac0ce68118139c8434eedcbeecb",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 29.852,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "06d76a986c56ca47d2d197e9c14e69e3e248035d00ec4f71707ddb296262ada5",
+          "sizeBytes": 1619675,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable; bright cloudy sky and transparent/reflected water with visible kelp. Angular far-water boundary and slight overall softness."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "1b4369197e34634469b49c244231531f1028da8c2f908087d342d1ce8aa99aed",
+          "sizeBytes": 1365940,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable; dark textured water and cloudy sky. Numerous bright star-like points extend below the cloud horizon, as on Sodium092; no ownership or shader-correctness conclusion."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris093b-fantasy-reimagined-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "e23cdde56dab4104a9d6dbe36a8be123f17414119fdfe719c0336c3b4c7efba0",
+      "outcomeSha256": "6e5af7b6d06510d98677e6150a5690dc5bd93890bf34059b222d90cd3e7e7162",
+      "launchSpecSha256": "1cec5034dab00c555726ff93ca69ba2a519de4de15e9ef7fc8f735cc9f0a53b9",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.3-beta.1+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Fantasy Shaders Reimagined 1.11",
+        "archive": "Fantasy Shaders Reimagined v1.11.zip",
+        "sha256": "47d120759bbb34fca492635e29f5f1de2712fc3f49b5f15059ccb216b73842a6"
+      },
+      "shaderState": {
+        "irisPresent": true,
+        "fallback": false,
+        "packName": "Fantasy Shaders Reimagined v1.11.zip",
+        "shaderPackInUse": true,
+        "storedErrorPresent": false
+      },
+      "initialIrisPropertiesSha256": "ca811ebd9e415a8c405a745a7aea3082e65a9759d1be637beaf19c318255b4ba",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 34.638,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "6ef2476aaf89cb0be64615ce41060f43a4aeeead0dc7fff2026f30a5ff6ea9d8",
+          "sizeBytes": 2389191,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable; block-shaped clouds, textured pale water and very strong white distant haze."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "8a2e076bb549b20dda128c52741ba9a354194bd9d85106fc75b501381b565d17",
+          "sizeBytes": 2404999,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable; blue nighttime sky with luminous shader star/comet-like streaks and textured dark ocean under strong blue haze."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris093b-kappa-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "0e49552ef6e7676fd536fb7d823beba91ec7c64793d6986c2850db3eac398809",
+      "outcomeSha256": "06a03f556a9568308bdf6e911b42844ce534f80b9632235c8b324ad734349ac5",
+      "launchSpecSha256": "da2231afd8b9c4a46b05963a4809ca4b16f266015252d9a5365c8c408863f370",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.3-beta.1+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Kappa 5.3",
+        "archive": "Kappa_v5.3.zip",
+        "sha256": "7748c7884d593fcebc23863bd4bad1fbae9fadb9cebc73165290d4705b89fe9d"
+      },
+      "shaderState": {
+        "fallback": false,
+        "irisPresent": true,
+        "storedErrorPresent": false,
+        "shaderPackInUse": true,
+        "packName": "Kappa_v5.3.zip"
+      },
+      "initialIrisPropertiesSha256": "6e15e2ee39e48ae530da7a957746e7ec18887c7416b90831bbbfd5c3fe01cd08",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 31.488,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "da0ec22db5cb5fb31f797e5cdecdb2e98c415cddd18df5c15c40c9546409a2b2",
+          "sizeBytes": 2770177,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored markers readable with shadows; detailed cloudy sky and reflective textured ocean. Angular far-water boundary and opaque pale horizon haze."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "fa0e8bf4924cb24f387335dc55c502d9511dccf3e6b92d4b9c85627c3e62631e",
+          "sizeBytes": 3904957,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "Dark but all colored markers remain identifiable, with blue/lime tint most evident on tops; cloudy night sky and reflective ocean. Angular far-water boundary remains visible."
+        }
+      ]
+    },
+    {
+      "profile": "upstream-iris093b-photon-classic-r1",
+      "status": "runtime_clean_and_two_basic_fixture_stills_readable",
+      "reportSha256": "7d2d64ccd4cfbd37a80792c60ba29afaa17541071558f79fdd518ff913cd1a37",
+      "outcomeSha256": "ebd76b77e3bc1ff4ee18d57128e66fce9a9e3eb89f647a63a8a7560296a0c236",
+      "launchSpecSha256": "1362cdd94ae5004e4a723f0bd77b63934b0d8a061ce967d62e8dc0365f8efd73",
+      "launchConfigSha256": "3e4417bbbb2ab4a1b313fd93b5af5e9e171facdeaa74684c3ad663adad24b880",
+      "dependencyVersions": {
+        "fabricloader": "0.19.5",
+        "fabric-api": "0.161.0+26.3",
+        "sodium": "0.9.3-beta.1+mc26.3",
+        "sodium-extra": "absent",
+        "iris": "1.11.7+mc26.3",
+        "distanthorizons": "absent",
+        "voxy": "absent"
+      },
+      "shader": {
+        "name": "Photon 1.4",
+        "archive": "photon_v1.4.zip",
+        "sha256": "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd"
+      },
+      "shaderState": {
+        "irisPresent": true,
+        "storedErrorPresent": false,
+        "shaderPackInUse": true,
+        "packName": "photon_v1.4.zip",
+        "fallback": false
+      },
+      "initialIrisPropertiesSha256": "5fead9b52fb9c51e6894a5f3fc43cfc5653be3c6e08211f62c7fddc12710cdc2",
+      "actualImprovedTransparency": false,
+      "overheadAbsent": true,
+      "productionDependentQaAbsentByFixtureAssertion": true,
+      "nativeTerrainMarkersVerifiedByWorldSource": true,
+      "normalWorldClose": true,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "processElapsedSeconds": 36.129,
+      "frames": [
+        {
+          "frame": "native-world-day.png",
+          "sha256": "0d7ad9218bd80a35cb78c4e7d1802b53787f2755b2796870e960b9ffda2d16de",
+          "sizeBytes": 4566706,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "All colored native markers readable with shadows; textured reflective ocean and detailed cloudy sky with heavy distant haze."
+        },
+        {
+          "frame": "native-world-night.png",
+          "sha256": "4a4ae7f66045f734843b0cd9f396b9dc79487039c60742acdd01f599e051393b",
+          "sizeBytes": 2936667,
+          "visualDecision": "basic_above_water_scene_integrity_pass",
+          "pngMetadataStatus": "clean",
+          "observation": "Very dark but complete magenta platform and distinct blue/lime-tinted cubes remain visible; dark cloudy sky and reflected light on textured ocean. Heavy haze limits distant visibility."
+        }
+      ]
+    }
+  ],
+  "reviewMethod": "Each original PNG viewed individually at original detail. No image editing, cropping, rescaling, montage, brightness adjustment or reencoding. Bounded PNG chunk/CRC metadata inspection and input SHA/size rechecks.",
+  "limitations": [
+    "Arc night frames are near-black and their colored fixtures cannot be identified under the fixed capture timing, on both Sodium versions. These are visual prerequisite blockers despite runtime active-pack and sampled-pixel checks passing.",
+    "The fixed source fixture waits 40 game ticks after time set 18000 before the night capture. No extended exposure or shader-setting experiment was run.",
+    "Distant water boundaries can be angular and strong haze limits distant visibility in several packs. Exposa night frames show star-like points below the cloud horizon in these Overhead-absent controls; ownership and shader correctness are not established.",
+    "Lifecycle timings are process-completion observations and are not frame-time or performance benchmarks.",
+    "All raw logs, local paths, machine details, launch recipes, dependency archives and original images remain outside this sanitized report."
+  ]
+}
