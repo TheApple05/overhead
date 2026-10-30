@@ -38,5 +38,99 @@
   "shaderRouting": "unchanged",
   "metadataCostNative": "unmeasured_combination",
   "status": "source_reproduction_not_visual_or_release_acceptance",
-  "nativeCost": "unmeasured_combination"
+  "nativeCost": "single_ordinary_allocation_pair_not_performance_acceptance",
+  "ordinaryNativeAllocationDiagnostic": {
+    "reportSha256": "087bf0f3c5c2db95b2b9215712348feb66a01d27f62964686013f9fb18092d6b",
+    "sourceReports": {
+      "19": {
+        "productionJarSha256": "ab31398f72e118c32b1acb50cb29061046bc29af154611e0076e7a4dc4d4fb6c",
+        "runtimeProductionClassesMatched": 183,
+        "reportSha256": "801c1ecc983bfea2667278a81546660df88351c6390422a651197123c9bbe800",
+        "outcome": {
+          "profile": "water-cache-p19-allocation-r1",
+          "mode": "allocation",
+          "status": "qa_report_valid_for_mode",
+          "exitCode": 0,
+          "forcedTermination": false,
+          "elapsedSeconds": 65.71899999998277,
+          "performanceAcceptance": false
+        }
+      },
+      "21": {
+        "productionJarSha256": "e21610b3163e471f12467ec894e78bbfd907ad41d02ffe29cf182ccd182c2664",
+        "runtimeProductionClassesMatched": 188,
+        "reportSha256": "7020cc220073892c9a430067c47101b42a901800fe8a53700b87df8fbc9fc750",
+        "outcome": {
+          "profile": "water-role-p21-allocation-r1",
+          "mode": "allocation",
+          "status": "qa_report_valid_for_mode",
+          "exitCode": 0,
+          "forcedTermination": false,
+          "elapsedSeconds": 70.89000000001397,
+          "performanceAcceptance": false
+        }
+      }
+    },
+    "qaSourceSha256": "2b7deb7bb6c54e7b24d7c7c20281ea0098b06aaa155a9ea9e5d324e5761f0a9d",
+    "qaClassSha256": "45263c086c77b77c0cba029b7934b173b5b6527a2f9fdd248f04d5f09b207032",
+    "completeSimulationSamplesMatchedExceptRawRenderCamera": 160,
+    "fullSimulationAllocatedBytes": {
+      "mean": {
+        "before": 1049030.7625,
+        "after": 1056892.575,
+        "percent": 0.7494358393517642
+      },
+      "p50": {
+        "before": 1004888.0,
+        "after": 1012592.0,
+        "percent": 0.7666526020810194
+      },
+      "p95": {
+        "before": 1519888.0,
+        "after": 1526904.0,
+        "percent": 0.4616129609550157
+      }
+    },
+    "fullSimulationElapsedMs": {
+      "mean": {
+        "before": 1.18318125,
+        "after": 1.14482265625,
+        "percent": -3.241987966763349
+      },
+      "p50": {
+        "before": 1.0288,
+        "after": 1.0028,
+        "percent": -2.527216174183522
+      },
+      "p95": {
+        "before": 1.8522,
+        "after": 1.716,
+        "percent": -7.353417557499197
+      }
+    },
+    "oceanAllocatedBytes": {
+      "mean": {
+        "before": 769061.2125,
+        "after": 769130.2625,
+        "percent": 0.008978479070020917
+      },
+      "p50": {
+        "before": 773304.0,
+        "after": 773248.0,
+        "percent": -0.007241653993772523
+      },
+      "p95": {
+        "before": 801560.0,
+        "after": 801248.0,
+        "percent": -0.03892409800888563
+      }
+    },
+    "performanceAcceptance": false,
+    "limits": [
+      "One allocation-instrumented run per version; no five interleaved CPU benchmark claim.",
+      "JFR overhead is included and elapsed spans are not scheduled-thread CPU.",
+      "Role storage is not enabled on the ordinary native frame path; shared topology metadata and validation still have simulation costs.",
+      "No GPU, shader, LOD or stable-release certification."
+    ]
+  }
 }

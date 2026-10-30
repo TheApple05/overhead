@@ -23,7 +23,14 @@ The [aggregate reproduction record](MATERIAL_ROLE_SOURCE_PREVIEW21.json) identif
 all three artifacts. This later note is not part of that pinned source archive.
 
 The [water-cache evidence](PERF_WATER_CACHE_PREVIEW19.md) belongs to its isolated
-candidate. New metadata adds shared references and topology validation; its
-combined native CPU/allocation cost remains unmeasured. Neither these build checks
-nor the unfinished constructed material diagnostic establish visual, shader,
-LOD, GPU or stable-release acceptance.
+candidate. A later ordinary native allocation diagnostic of the combined build
+matches all 160 retained scene samples against that candidate, excluding only
+the interpolated render-camera diagnostic. Mean simulation allocation rises
+0.75%, from 1,049,030.76 to 1,056,892.58 bytes/tick. Ocean allocation is nearly
+unchanged. Preview21 full simulation p95 is 1.716 ms/tick, still above 1 ms.
+Both runs exit cleanly. This is one instrumented run per version, not five
+interleaved CPU comparisons; no causal CPU improvement or performance gate pass
+is established. The aggregate record identifies the reports and frozen harness.
+
+Neither these build checks nor the unfinished constructed material diagnostic
+establish visual, shader, LOD, GPU or stable-release acceptance.
