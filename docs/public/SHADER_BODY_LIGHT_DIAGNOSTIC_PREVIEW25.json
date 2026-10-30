@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "status": "constructed_body_light_controls_reviewed_not_natural_acceptance",
+  "productionVersion": "0.3.0-preview.25-shader+mc26.3",
+  "productionJarSha256": "a02fd8fb55be32382ac99dbc30b3150e2fa66bd8a6d489466350d1ee5a658c66",
+  "runtime": {
+    "minecraft": "26.3",
+    "java": "25",
+    "sodium": "0.9.2+mc26.3",
+    "iris": "1.11.7+mc26.3",
+    "shader": "Photon 1.4",
+    "shaderZipSha256": "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd",
+    "distantHorizons": false,
+    "voxy": false
+  },
+  "controls": {
+    "horizontalCameraDistancesBlocks": [8, 12],
+    "originalsViewedWithoutTransforms": 12,
+    "sameSourceWithinEachExperiment": true,
+    "bodyProgram": "ENTITIES_TRANSLUCENT",
+    "coreProgram": "EMISSIVE_ENTITIES",
+    "haloVerticesOmitted": 198,
+    "bodyVerticesPerImage": 1710,
+    "coreVerticesPerImage": 636,
+    "originalBodyBlock0Sky240Vertices": 1662,
+    "originalBrightEyeBlock240Sky240Vertices": 48,
+    "skyAndBrighterInputsPreserved": true,
+    "nonLightSubmittedAttributesUnchangedWithinEachCamera": true,
+    "coreAttributesUnchanged": true,
+    "completeOriginalTrianglesRetained": true,
+    "shaderClock": "live",
+    "shaderFogModified": false,
+    "comparison": "qualitative_original_frames_not_pixel_equality"
+  },
+  "source": {
+    "constructedAnimals": 24,
+    "admittedQuads": 424,
+    "sourceTopologiesRetained": 4,
+    "loadedWorldReads": 19,
+    "readAllowance": 256,
+    "bodyProjectedMedianWidthPixels": [74.76, 50.35],
+    "bodyProjectedMinimumWidthPixels": [35.49, 23.75]
+  },
+  "experiments": [
+    {
+      "policy": "fixed-animals-two-wet-distances-body-block-light-floors-v1",
+      "blockMinimumInputs": [0, 128, 240],
+      "originalImages": 6,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "elapsedSeconds": 36.297,
+      "qaSourceSha256": "d3ca42246196db4377944a4192183ad97a98ff45bd10f4297e8bef3b96b1fd3f",
+      "qaJarSha256": "b9617b38e7cbec3dd94431a249757bb1d10bbccc4e3f485916efce10d241ed1f",
+      "recipeSha256": "78838322de56debf3abd6b61fa4c908dcbd8d546430d557050d08cad52c92bab",
+      "authorReviewSha256": "593677c1b9e34219fbd73ebdb0b16ef61fad1590e1d936583ee713d44bba0f85"
+    },
+    {
+      "policy": "fixed-animals-two-wet-distances-body-block-light-midpoint-v2",
+      "blockMinimumInputs": [0, 192, 240],
+      "originalImages": 6,
+      "exitCode": 0,
+      "forcedTermination": false,
+      "elapsedSeconds": 36.235,
+      "qaSourceSha256": "a40084c399703105b381ba479bf66034c3f155868f9126478b7fd82e0bba91d4",
+      "qaJarSha256": "d1fb50c7c254096543fffd878e62d4cab445bcc29ad59bd9b814a097e2aff8d5",
+      "recipeSha256": "e1e6d7a0e5a84b435dc553ff95de5609a56cd837c075d29ca59ae2c120c69a5b",
+      "authorReviewSha256": "d336e0a8d2350e62cd930bcebea2316996f0f1c777877ae28d981c9db6a3590e"
+    }
+  ],
+  "visualObservation": "Minimum192 restores readable body/tail and bell structure at both constructed distances, dimmer than240;128 remains difficult to read.",
+  "naturalPreview25RecognizableWildlife": {"samples": 16, "recognizable": 2},
+  "preview26Candidate": {
+    "productionJarSha256": "dcc4c603b8492ef01a11952b7250490a51f9667a0475c9ab15e506710e9ca5be",
+    "bodyBlockMinimum": 192,
+    "scope": "recognized_active_Photon14_explicit_BODY_only",
+    "javaTests": 349,
+    "packedFixtures": 45,
+    "cloudFixtures": 108,
+    "nativeTested": false,
+    "includedInSatellitePreview24": false
+  },
+  "mediaPublished": false,
+  "naturalVisibilityAcceptance": false,
+  "performanceAcceptance": false,
+  "shaderCompatibilityAcceptance": false,
+  "lodCompatibilityAcceptance": false,
+  "stableReleaseAcceptance": false
+}
