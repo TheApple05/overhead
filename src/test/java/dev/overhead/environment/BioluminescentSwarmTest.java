@@ -239,7 +239,7 @@ class BioluminescentSwarmTest {
             assertEquals(tile.colorC(),east.colorD());
             assertEquals(tile.colorD(),south.argb());
             assertEquals(tile.colorC(),south.colorB());
-            assertEquals(AmbientQuad.Material.BLOOM,tile.material());
+            assertEquals(AmbientQuad.Material.AAA_HALO,tile.material());
             assertNotNull(tile.vertexColors());
             for(Vec3d point:List.of(tile.a(),tile.b(),tile.c(),tile.d())) {
                 assertTrue(point.x()>=x && point.x()<=x+1);
@@ -269,7 +269,7 @@ class BioluminescentSwarmTest {
                 assertEquals(0,bands.getLast().colorD()>>>24);
                 for(int band=0;band<3;band++) {
                     var face=bands.get(band);
-                    assertEquals(AmbientQuad.Material.BLOOM,face.material());
+                    assertEquals(AmbientQuad.Material.AAA_HALO,face.material());
                     if(segment==0) {
                         assertEquals(0,face.argb()>>>24);
                         assertEquals(0,face.colorD()>>>24);

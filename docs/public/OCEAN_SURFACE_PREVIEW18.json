@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "status": "development_preview_not_stable_release_acceptance",
+  "artifact": {
+    "file": "overhead-0.3.0-preview.18+mc26.3.jar",
+    "bytes": 714400,
+    "sha256": "1e74b499c2d08f8211fa928ff43c860033a8dff24d01b79b3087e1bd5c06ec5f",
+    "javaTests": 304,
+    "unitFailures": 0,
+    "unitErrors": 0,
+    "assetEntriesUnchangedFrom021": 66,
+    "noQaOrControlClassesInProduction": true
+  },
+  "outputOracles": {
+    "cloudFixtures": 108,
+    "cloudClassSha256": "d256aa7fe4ab116aa03de8f26fd8025bcb97d7a4da8c82a2aa17b9de5ab04d2c",
+    "cloudPayloadSha256": "ffeeedaae45a83728474d0208f12f4eab50b6465101e1bceb70ebeba2a7bb113",
+    "packedFixtures": 45,
+    "geometryClassSha256": "4801aeac1de89ef81c02802275b6190b74eaf384296f8fd7fba784041a7d70f6",
+    "packedPayloadSha256": "13dca02a2cda04ec745673056b8fe7bf4b84df132e5125f8b7284431f20efe78"
+  },
+  "capture": {
+    "reportSha256": "1e9a51fd030c88e63341d0435db3f7f0561e472441767a21ef01ba8dbf367e42",
+    "qaSourceSha256": "2b7deb7bb6c54e7b24d7c7c20281ea0098b06aaa155a9ea9e5d324e5761f0a9d",
+    "qaClassSha256": "45263c086c77b77c0cba029b7934b173b5b6527a2f9fdd248f04d5f09b207032",
+    "routeSha256": "a56c0925aff87eb54d652596cb402d48520f8822a3275a84d8850136b948ba26",
+    "backend": "OpenGL",
+    "sodium": false,
+    "iris": false,
+    "distantHorizons": false,
+    "voxy": false,
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "595.97",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "naturalDefaultSpawning": true,
+    "views": 2,
+    "blocksPerView": 512,
+    "originalFramesPerView": 320,
+    "exitCode": 0,
+    "forcedTermination": false,
+    "phases": [
+      {
+        "view": "surface",
+        "clientTicks": 640,
+        "routeDistanceBlocks": 512.0,
+        "sampleIntervalTicks": 4,
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 0.99375,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedQuadDistribution": {
+          "minimum": 308,
+          "p10": 438,
+          "maximum": 783,
+          "median": 575
+        },
+        "projectedAnimalDistribution": {
+          "minimum": 0,
+          "p10": 7,
+          "maximum": 21,
+          "median": 14
+        },
+        "peakBlockReads": 512,
+        "peakQuads": 1955
+      },
+      {
+        "view": "underwater",
+        "clientTicks": 640,
+        "routeDistanceBlocks": 512.0,
+        "sampleIntervalTicks": 4,
+        "effectCoverageFraction": 1.0,
+        "animalCoverageFraction": 1.0,
+        "longestEmptyGapSeconds": 0.0,
+        "projectedQuadDistribution": {
+          "minimum": 290,
+          "p10": 379,
+          "maximum": 724,
+          "median": 495
+        },
+        "projectedAnimalDistribution": {
+          "minimum": 1,
+          "p10": 6,
+          "maximum": 21,
+          "median": 11
+        },
+        "peakBlockReads": 512,
+        "peakQuads": 1955
+      }
+    ]
+  },
+  "lightPixels": {
+    "measurementReportSha256": "c314cf196c270797e1bf8e94a44f9bd24d04b4076600542154ddfc06977e58a6",
+    "method": "Every original native PNG; bottom75percent water crop; green>=100,blue>=90,green*5>red*6; required count=max(8,max12 stationary meshOFF counts+1). Images and videos are read-only.",
+    "requiredPixels": 136,
+    "offControls": 12,
+    "onControls": 6,
+    "allOnControlsAboveFloor": true,
+    "previousProtocolReproducedExactly": true,
+    "videos": [
+      {
+        "video": "early-native-surface.mp4",
+        "frames": 320,
+        "lightPresentFraction": 0.95,
+        "longestEmptyGapSeconds": 0.4007500000000004,
+        "brightCyanPixelDistribution": {
+          "minimum": 9,
+          "p10": 567,
+          "median": 6199,
+          "maximum": 141244
+        }
+      },
+      {
+        "video": "early-native-underwater.mp4",
+        "frames": 320,
+        "lightPresentFraction": 1.0,
+        "longestEmptyGapSeconds": 0,
+        "brightCyanPixelDistribution": {
+          "minimum": 240,
+          "p10": 830,
+          "median": 2244,
+          "maximum": 58872
+        }
+      }
+    ]
+  },
+  "recognizableUnderwaterWildlife": {
+    "independentReviewSha256": "3930034f8a63a28fdaa4fa79a8d2c75ec277794581e391c1847fe56a7ce22596",
+    "predeterminedFrames": [
+      10,
+      30,
+      50,
+      70,
+      90,
+      110,
+      130,
+      150,
+      170,
+      190,
+      210,
+      230,
+      250,
+      270,
+      290,
+      310
+    ],
+    "recognizable": 15,
+    "reviewed": 16,
+    "fraction": 0.9375,
+    "ambiguousFrames": [
+      170
+    ],
+    "criterion": "Full fish body plus distinct tail, or jellyfish bell plus hanging tentacles.",
+    "overallVisualAcceptance": false,
+    "surfaceQuality": "Straight sheets much less apparent; dimmer long mechanical rail and dominant broad halos remain.",
+    "comparisonScope": "Same P17 cameras, natural phase differs by 1.3 seconds; no causal phase-matched gain."
+  },
+  "nativeAllocationDiagnostics": {
+    "versions": [
+      {
+        "preview": "15",
+        "productionJarSha256": "91dc48435c03ad3a5337eb60cff541399cde9d57a6e3f449b2b0b96aeedda876",
+        "sourceReportSha256": "a2645afe3d4eec712f1a25c90321553b4b5873c1f53da0e5c8726d4c94048ec4",
+        "cloudPublications": 54,
+        "cloudMeanAllocatedBytes": 787604.7407407408,
+        "cloudMeanElapsedMs": 0.6639703703703703,
+        "fullSimulationP95ElapsedMs": 1.7081,
+        "cleanProcessExit": true
+      },
+      {
+        "preview": "16",
+        "productionJarSha256": "7baafe0cb3d9349e145d853dbbe9a5d2edd773b2b3d8f78ba7dc6d2b6134e9cc",
+        "sourceReportSha256": "7528fd260beaeda17619fa88cd936a8e4b382f711815af50292dae13de70f56f",
+        "cloudPublications": 54,
+        "cloudMeanAllocatedBytes": 521531.55555555556,
+        "cloudMeanElapsedMs": 0.6834648148148148,
+        "fullSimulationP95ElapsedMs": 1.7535,
+        "cleanProcessExit": true
+      },
+      {
+        "preview": "17",
+        "productionJarSha256": "1e808f3f9a43ca00a6a7e2711f32a56f56cd20c0d40563a451eaa89ed45e5d57",
+        "sourceReportSha256": "e8fbe93effbf96e0f20a69f63251df3c68a16b536110b4a8bdc3cb59f0199fdf",
+        "cloudPublications": 54,
+        "cloudMeanAllocatedBytes": 520622.51851851854,
+        "cloudMeanElapsedMs": 0.7075166666666667,
+        "fullSimulationP95ElapsedMs": 1.8013,
+        "cleanProcessExit": true
+      }
+    ],
+    "sameFrozenHarness": true,
+    "completeSimulationSamplesMatched": 160,
+    "sampleExclusion": "Diagnostic rawRenderCamera only",
+    "sceneClocksAndObservationsMatched": true,
+    "measuredTicks": 640,
+    "warmupRealTicks": 140,
+    "cloudCpuGainEstablished": false,
+    "fullSimulationTargetMs": 1,
+    "fullSimulationTargetPassed": false,
+    "p18NewPerformanceCertification": false,
+    "limits": [
+      "One allocation-instrumented run per artifact, not five interleaved uncapped benchmark pairs.",
+      "P17 changes surface material appearance; full-scene pure optimization or appearance equality is not claimed.",
+      "Cloud output equality is established by independent frozen mesh fixtures, not route counters alone.",
+      "Elapsed Java spans are not scheduled-thread CPU; JFR overhead is included.",
+      "Full simulation p95 remains above 1 ms/tick; no native CPU improvement or gate pass.",
+      "No GPU, frame extraction, shader, LOD or stable-release certification from these runs."
+    ]
+  },
+  "mediaPublicationApproved": false,
+  "compatibilityAcceptance": false,
+  "stableReleaseAcceptance": false,
+  "remaining": [
+    "Simulation and complete frame-allocation/GPU budgets",
+    "Five interleaved baseline/candidate runs",
+    "Current shape/material quality",
+    "Multiple natural ocean locations",
+    "Extended exploration and local multiplayer",
+    "Actual Overhead shader and separate DH/Voxy/lifecycle certification",
+    "Queued satellites and Starlink-style trains"
+  ]
+}

@@ -18,15 +18,16 @@ visual follow-up. See the
 [preview changes and outstanding validation](docs/public/0.3-PREVIEW.md) before
 using it. The stable baseline's native checks do not certify this preview.
 
-The current production preview is **0.3.0-preview.15+mc26.3**, with 290 passing
-Java tests. A strict native pair records about 34% less owned rendering CPU and
-32–33% fewer frame allocations than preview14, with all retained scene counts
-matching. Forty-five packed-output fixtures match that frozen reference exactly.
-Simulation, surface light and the full compatibility/release gates remain open.
-See the [current measurements and limits](docs/public/OCEAN_PERFORMANCE_PREVIEW15.md)
-and [rendering verification scope](docs/public/RENDER_OPTIMIZATION_PREVIEW.md).
-Visual footage and earlier comparisons retain their own version-specific scope.
-An independent clean export reproduces the tested production JAR byte for byte.
+The current production preview is **0.3.0-preview.18+mc26.3**, with 304 passing
+Java tests. One natural ocean route records visible light in 95% of surface
+frames and recognizable underwater wildlife in 15/16 reviewed frames. Surface
+patterns and current cutoffs are softer; the long current accent still needs
+visual work. Forty-five packed-output and 108 cloud-output fixtures match their
+frozen references exactly. The native simulation target remains unmet.
+See the [current measurements and limits](docs/public/OCEAN_SURFACE_PREVIEW18.md)
+and the [earlier rendering measurements](docs/public/OCEAN_PERFORMANCE_PREVIEW15.md).
+Visual captures and performance comparisons retain their version-specific scope;
+the full compatibility and stable-release gates remain open.
 
 ## Install
 

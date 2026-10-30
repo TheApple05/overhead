@@ -1,6 +1,7 @@
 package dev.overhead.cloud;
 
 import dev.overhead.scene.Vec3d;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -317,6 +318,8 @@ public final class CloudDensity {
         for (int i = 0; i < cells.length; i++) if (density[i] > THRESHOLD) cells[i] = 1;
         closeDiagonalContacts(cells, nx, ny, nz);
         for (byte cell : cells) if (cell != 0) occupied++;
+        if (integralGrid(nx, ny, nz, origin, size))
+            return integralMesh(density, cells, nx, ny, nz, origin, size, maxQuads, occupied);
         // Unit quads are deliberate. Moving only a merged rectangle's corners leaves its adjacent
         // unit-edge vertices off that edge, exposing holes and the far-side faces of an opaque puff.
         List<Face> split = unitFaces(cells, nx, ny, nz, origin, size, maxQuads);
@@ -342,6 +345,141 @@ public final class CloudDensity {
                     new VertexLighting(a.depth, b.depth, c.depth, d.depth)));
         }
         return new Mesh(shaped, occupied, 0);
+    }
+
+    /**
+     * The native 8/12/16-block grids and their coarsened generations use exact integer lattice points.
+     * Every product, sum and difference below is bounded far inside 2^53, so direct lattice indices
+     * preserve both the old successive point additions and round((point-origin)/size) results.
+     * Fractional, signed-zero, unusually large and oversized grids retain the original path above.
+     */
+    private static boolean integralGrid(int nx, int ny, int nz, Vec3d origin, double size) {
+        if (nx <= 0 || ny <= 0 || nz <= 0 || nx > 64 || ny > 64 || nz > 64
+                || size <= 0 || size != Math.rint(size) || size > 66_000_000)
+            return false;
+        long cells = (long) nx * ny * nz, corners = (long) (nx + 1) * (ny + 1) * (nz + 1);
+        if (cells > 262_144 || corners > 274_625) return false;
+        return integralAxis(origin.x(), nx, size) && integralAxis(origin.y(), ny, size)
+                && integralAxis(origin.z(), nz, size);
+    }
+
+    private static boolean integralAxis(double origin, int count, double size) {
+        if (origin != Math.rint(origin) || Double.doubleToRawLongBits(origin) == Long.MIN_VALUE
+                || Math.abs(origin) > 33_000_000) return false;
+        return Math.abs(origin + count * size) <= 33_000_000;
+    }
+
+    /** Tick-owned temporary topology; only immutable final faces/corners escape this method. */
+    private static Mesh integralMesh(float[] density, byte[] cells, int nx, int ny, int nz, Vec3d origin,
+                                     double size, int maxQuads, int occupied) {
+        if (occupied == 0) return new Mesh(List.of(), 0, 0);
+        UnitDescriptors split = unitDescriptors(cells, nx, ny, nz, maxQuads, occupied);
+        if (split.count > maxQuads) {
+            // Keep the generic whole-field coarsening order and float Math.max behavior exactly.
+            int cx = (nx + 1) / 2, cy = (ny + 1) / 2, cz = (nz + 1) / 2;
+            float[] coarse = new float[cx * cy * cz];
+            for (int y = 0; y < ny; y++) for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++) {
+                int target = index(x / 2, y / 2, z / 2, cx, cz);
+                coarse[target] = Math.max(coarse[target], density[index(x, y, z, nx, nz)]);
+            }
+            return shapedMesh(coarse, cx, cy, cz, origin, size * 2, maxQuads);
+        }
+        float[] opticalDepth = columnDepth(cells, nx, ny, nz, size);
+        int cornerX = nx + 1, cornerZ = nz + 1;
+        CornerCache corners = new CornerCache(cornerX * (ny + 1) * cornerZ, split.count);
+        List<Face> shaped = new ArrayList<>(split.count);
+        for (int face = 0; face < split.count; face++) {
+            int encoded = split.faces[face], aIndex = encoded >>> 3, direction = encoded & 7;
+            int axis = direction / 2, u = (axis + 1) % 3, v = (axis + 2) % 3;
+            int du = u == 0 ? 1 : u == 1 ? cornerX * cornerZ : cornerX;
+            int dv = v == 0 ? 1 : v == 1 ? cornerX * cornerZ : cornerX;
+            boolean positive = (direction & 1) != 0;
+            // Negative faces visit a,d,c,b just like the original Face constructor/winding.
+            CornerData a = integralCorner(aIndex, opticalDepth, cells, nx, ny, nz, origin, size, corners);
+            CornerData b = integralCorner(aIndex + (positive ? du : dv), opticalDepth, cells, nx, ny, nz, origin, size, corners);
+            CornerData c = integralCorner(aIndex + du + dv, opticalDepth, cells, nx, ny, nz, origin, size, corners);
+            CornerData d = integralCorner(aIndex + (positive ? dv : du), opticalDepth, cells, nx, ny, nz, origin, size, corners);
+            shaped.add(new Face(a.position, b.position, c.position, d.position, direction, .25,
+                    new VertexLighting(a.depth, b.depth, c.depth, d.depth)));
+        }
+        return new Mesh(shaped, occupied, 0);
+    }
+
+    private record UnitDescriptors(int[] faces, int count) { }
+
+    /** A sparse field must not allocate a dense corner table for its entire extraction grid. */
+    private static final class CornerCache {
+        private final CornerData[] dense;
+        private final Int2ObjectOpenHashMap<CornerData> sparse;
+        CornerCache(int cornerCount, int faceCount) {
+            if (cornerCount <= 16L * faceCount) {
+                dense = new CornerData[cornerCount]; sparse = null;
+            } else {
+                dense = null;
+                sparse = new Int2ObjectOpenHashMap<>((int) Math.min(cornerCount, 4L * faceCount));
+            }
+        }
+        CornerData get(int key) { return dense != null ? dense[key] : sparse.get(key); }
+        void put(int key, CornerData value) {
+            if (dense != null) dense[key] = value;
+            else sparse.put(key, value);
+        }
+    }
+
+    /** Same axis/slice/j/i scan and cap+1 decision; each entry stores only lattice a and direction. */
+    private static UnitDescriptors unitDescriptors(byte[] cells, int nx, int ny, int nz, int budget, int occupied) {
+        int maximum = (int) Math.min((long) budget + 1, 6L * occupied);
+        int[] faces = new int[Math.min(maximum, 1024)];
+        int[] dims = {nx, ny, nz}, p = new int[3];
+        int count = 0, cornerX = nx + 1, cornerZ = nz + 1;
+        for (int axis = 0; axis < 3; axis++) {
+            int u = (axis + 1) % 3, v = (axis + 2) % 3;
+            for (int slice = -1; slice < dims[axis]; slice++) {
+                for (int j = 0; j < dims[v]; j++) for (int i = 0; i < dims[u]; i++) {
+                    p[axis] = slice; p[u] = i; p[v] = j;
+                    byte lower = slice >= 0 ? cells[index(p[0], p[1], p[2], nx, nz)] : 0;
+                    p[axis]++;
+                    byte upper = slice + 1 < dims[axis] ? cells[index(p[0], p[1], p[2], nx, nz)] : 0;
+                    int material = lower != 0 && upper == 0 ? lower : lower == 0 && upper != 0 ? -upper : 0;
+                    if (material == 0) continue;
+                    int corner = (p[1] * cornerZ + p[2]) * cornerX + p[0];
+                    if (count == faces.length) faces = Arrays.copyOf(faces, descriptorCapacity(faces.length, maximum));
+                    faces[count++] = (corner << 3) | (axis * 2 + (material > 0 ? 1 : 0));
+                    if (count > budget) return new UnitDescriptors(faces, count);
+                }
+            }
+        }
+        return new UnitDescriptors(faces, count);
+    }
+
+    private static int descriptorCapacity(int current, int maximum) {
+        return (int) Math.min(maximum, Math.max((long) current + 1, 2L * current));
+    }
+
+    /** Same ordered eight-neighbor deformation/thickness sums, with a bounded generation-local key. */
+    private static CornerData integralCorner(int key, float[] opticalDepth, byte[] cells, int nx, int ny, int nz,
+                                             Vec3d origin, double size, CornerCache cache) {
+        CornerData cached = cache.get(key);
+        if (cached != null) return cached;
+        int x = key % (nx + 1), y = key / ((nx + 1) * (nz + 1)), z = key / (nx + 1) % (nz + 1);
+        double px = origin.x() + x * size, py = origin.y() + y * size, pz = origin.z() + z * size;
+        double dx = 0, dy = 0, dz = 0, total = 0;
+        int count = 0;
+        for (int oy = -1; oy <= 0; oy++) for (int oz = -1; oz <= 0; oz++) for (int ox = -1; ox <= 0; ox++) {
+            int cx = x + ox, cy = y + oy, cz = z + oz;
+            if (cx < 0 || cy < 0 || cz < 0 || cx >= nx || cy >= ny || cz >= nz) continue;
+            int cell = index(cx, cy, cz, nx, nz);
+            if (cells[cell] != 0) {
+                dx += ox + .5; dy += oy + .5; dz += oz + .5;
+                total += Math.clamp(opticalDepth[cell] + (cy + .5 - y) * size, 0, MAX_OPTICAL_DEPTH);
+                count++;
+            }
+        }
+        Vec3d position = count == 0 ? new Vec3d(px, py, pz) : new Vec3d(px + dx / count * size * .46,
+                py + dy / count * size * .46, pz + dz / count * size * .46);
+        CornerData result = new CornerData(position, count == 0 ? 0 : total / count);
+        cache.put(key, result);
+        return result;
     }
 
     /**

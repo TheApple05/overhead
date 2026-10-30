@@ -36,6 +36,9 @@ public final class BioluminescentSwarm {
     // These immutable regions are reused; publishing a face does not allocate UV metadata.
     private static final AmbientQuad.UvRect[][] SURFACE_BLOOM_UV = uvGrid(5, new float[]{0, .2f, .4f, .6f, .8f, 1});
     private static final AmbientQuad.UvRect[][] SURFACE_CURRENT_UV = uvGrid(4, new float[]{0, .3f, .7f, 1});
+    private static final AmbientQuad.UvRect[][][] SURFACE_CURRENT_RUN_UV = {
+            uvGrid(1, new float[]{0, .3f, .7f, 1}), uvGrid(2, new float[]{0, .3f, .7f, 1}),
+            uvGrid(3, new float[]{0, .3f, .7f, 1}), SURFACE_CURRENT_UV};
     private static final double MAX_DISTANCE = 144;
     private final List<Animal> animals = new ArrayList<>();
     private final LinkedHashMap<OceanHabitatLayout.Cell, Habitat> habitats = new LinkedHashMap<>();
@@ -414,6 +417,7 @@ public final class BioluminescentSwarm {
             CurrentKnot[] knots=new CurrentKnot[5];
             Vec3d basePoint=new Vec3d(baseX,habitat.surface-.48,baseZ);
             for(int knot=0;knot<knots.length;knot++)knots[knot]=currentKnot(basePoint,flow,knot,phase,ticks,speed,0x65ffe3,(int)(150*fade));
+            int crest0=-1,crest1=-1,crest2=-1,crest3=-1;
             for(int segment=0;segment<4 && reads<ambientReadEnd;segment++) {
                 CurrentKnot a=knots[segment],b=knots[segment+1];
                 CurrentKnot underA=new CurrentKnot(a.position,a.width,scaleAlpha(a.argb,.75));
@@ -425,19 +429,23 @@ public final class BioluminescentSwarm {
                         b.position.add(0,.19,0),a.position.add(0,.19,0),verticalA,true,false,
                         AmbientQuad.Material.GLOW,null,new AmbientQuad.VertexColors(verticalB,verticalB,verticalA)));
                 if(emit(out,effects,"current",a.position.lerp(b.position,.5),1.7,ribbon))currentQuads+=ribbon.size();
-                // Water blends over these crests. Strengthen their existing cores without
-                // adding strips or changing the shared, transparent end/side knots.
-                CurrentKnot sa=new CurrentKnot(a.position.add(0,.455,0),a.width,tint(a.argb,Math.min(230,(a.argb>>>24)*3/2)));
-                CurrentKnot sb=new CurrentKnot(b.position.add(0,.455,0),b.width,tint(b.argb,Math.min(230,(b.argb>>>24)*3/2)));
+                // The smooth halo already has a bright core; retain the organism-scale
+                // alpha instead of the old textured ribbon's extra surface gain.
+                CurrentKnot sa=surfaceCurrentKnot(a),sb=surfaceCurrentKnot(b);
                 ArrayList<AmbientQuad> crest=new ArrayList<>(featheredCurrent(sa,sb,across,1,true,segment));
-                // A low-opacity porous center accent never recreates a solid neon rail.
+                // A low-opacity porous center accent shares the same admitted path.
                 int foamA=tint(0xc0fff0,(a.argb>>>24)/5),foamB=tint(0xc0fff0,(b.argb>>>24)/5);
                 Vec3d ac=sa.position.add(0,.002,0),bc=sb.position.add(0,.002,0);
                 crest.add(new AmbientQuad(ac.subtract(across.multiply(sa.width*.24)),bc.subtract(across.multiply(sb.width*.24)),
                         bc.add(across.multiply(sb.width*.24)),ac.add(across.multiply(sa.width*.24)),foamA,true,true,
                         AmbientQuad.Material.FOAM,null,new AmbientQuad.VertexColors(foamB,foamB,foamA)));
-                if(emit(out,effects,"surface",sa.position.lerp(sb.position,.5),1.7,crest))surfaceQuads+=crest.size();
+                int first=out.size();
+                if(emit(out,effects,"surface",sa.position.lerp(sb.position,.5),1.7,crest)) {
+                    surfaceQuads+=crest.size();
+                    switch(segment) { case 0->crest0=first;case 1->crest1=first;case 2->crest2=first;default->crest3=first; }
+                }
             }
+            finishSurfaceCurrent(out,crest0,crest1,crest2,crest3);
         }
     }
     /** Caller still verifies every face. All four motes remain inside one sampled source cell. */
@@ -480,6 +488,43 @@ public final class BioluminescentSwarm {
         return Double.isFinite(distance) && distance>=0 && distance<(wasDetailed?26:20);
     }
     record CurrentKnot(Vec3d position,double width,int argb) { }
+    static CurrentKnot surfaceCurrentKnot(CurrentKnot knot) {
+        return new CurrentKnot(knot.position.add(0,.455,0),knot.width,knot.argb);
+    }
+    /**
+     * Reuse the verified geometry after admission. A shore or exhausted budget can remove
+     * a section from either end or the middle; each remaining run needs transparent ends
+     * of its own instead of exposing the bright middle of a four-section texture.
+     */
+    static void finishSurfaceCurrent(List<AmbientQuad> out,int first0,int first1,int first2,int first3) {
+        int accepted=(first0>=0?1:0)|(first1>=0?2:0)|(first2>=0?4:0)|(first3>=0?8:0);
+        if(accepted==0 || accepted==15)return;
+        for(int start=0;start<4;start++) {
+            if((accepted&(1<<start))==0)continue;
+            int end=start+1;
+            while(end<4 && (accepted&(1<<end))!=0)end++;
+            AmbientQuad.UvRect[][] uv=SURFACE_CURRENT_RUN_UV[end-start-1];
+            for(int segment=start;segment<end;segment++) {
+                int first=switch(segment) {case 0->first0;case 1->first1;case 2->first2;default->first3;};
+                for(int band=0;band<3;band++) {
+                    AmbientQuad face=out.get(first+band);
+                    out.set(first+band,face.withUvRect(uv[segment-start][band]));
+                }
+                // Texture alpha feathers the halo. The separately textured foam must
+                // also reach zero at a newly exposed end without adding end-cap faces.
+                boolean brokenStart=segment==start && start>0;
+                boolean brokenEnd=segment==end-1 && end<4;
+                if(brokenStart || brokenEnd) {
+                    AmbientQuad foam=out.get(first+3);
+                    out.set(first+3,foam.withVertexColors(brokenStart?tint(foam.argb(),0):foam.argb(),
+                            brokenEnd?tint(foam.colorB(),0):foam.colorB(),
+                            brokenEnd?tint(foam.colorC(),0):foam.colorC(),
+                            brokenStart?tint(foam.colorD(),0):foam.colorD()));
+                }
+            }
+            start=end-1;
+        }
+    }
     static CurrentKnot currentKnot(Vec3d base,Vec3d direction,int knot,double phase,double time,
                                     double speed,int rgb,int maximumAlpha) {
         if(knot<0 || knot>4)throw new IllegalArgumentException("Current knot must be 0..4");
@@ -511,7 +556,10 @@ public final class BioluminescentSwarm {
             Vec3d pd=a.position.add(side.multiply(a.width*widthScale*edge[band+1]));
             int ca=scaleAlpha(a.argb,strength[band]),cb=scaleAlpha(b.argb,strength[band]);
             int cc=scaleAlpha(b.argb,strength[band+1]),cd=scaleAlpha(a.argb,strength[band+1]);
-            bands.add(new AmbientQuad(pa,pb,pc,pd,ca,true,surface,AmbientQuad.Material.BLOOM,
+            // Share the existing smooth finite sprite across surface bands; submerged ribbons
+            // retain their established material, geometry and alpha.
+            bands.add(new AmbientQuad(pa,pb,pc,pd,ca,true,surface,
+                    surface ? AmbientQuad.Material.AAA_HALO : AmbientQuad.Material.BLOOM,
                     null,new AmbientQuad.VertexColors(cb,cc,cd),0,
                     surface && segment >= 0 ? SURFACE_CURRENT_UV[segment][band] : null));
         }
@@ -538,7 +586,7 @@ public final class BioluminescentSwarm {
         double left=x==-2?.4999:.5,right=x==2?.4999:.5;
         double north=z==-2?.4999:.5,south=z==2?.4999:.5;
         return new AmbientQuad(center.add(-left,0,-north),center.add(right,0,-north),
-                center.add(right,0,south),center.add(-left,0,south),ca,true,true,AmbientQuad.Material.BLOOM,
+                center.add(right,0,south),center.add(-left,0,south),ca,true,true,AmbientQuad.Material.AAA_HALO,
                 null,new AmbientQuad.VertexColors(cb,cc,cd),0,uv);
     }
     static int surfaceBloomColor(double x,double z,double phase,double time,double fade) {
