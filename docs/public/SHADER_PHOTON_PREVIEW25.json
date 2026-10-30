@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "status": "runtime_protocol_pass_visual_anatomy_gate_failed",
+  "scope": "Photon 1.4 + Iris 1.11.7 + Sodium 0.9.2 only; no DH/Voxy or broader shader certification",
+  "production": {
+    "version": "0.3.0-preview.25-shader+mc26.3",
+    "sha256": "a02fd8fb55be32382ac99dbc30b3150e2fa66bd8a6d489466350d1ee5a658c66",
+    "lineage": "P21 plus semantic routing and optional binding lifetime fix; excludes P22 compact and P24 star branches"
+  },
+  "qa": {
+    "qaSourceSha256": "5b79a262d41ea7edd815caefd7679b781bfe7c88ce6f0dc1977c08a1e4160bab",
+    "qaClassSha256": "597431a95869e22378a922a38a9fcc135115eead2e211f5518edf7669060fed5",
+    "qaJarSha256": "67d36d37d5bf28d1609de5a0afa7171920f7c57ad2dbc720bd69f744b4232990",
+    "qaResourceSha256": "d1cf366c4e6386a1b36fe7045036a2a2cbcceb6dd48cc42d2a87a486d24b32a6",
+    "recipeSha256": "7e953176991e86ab0e2bdb75f318d13f1d53876fc051318cedd2472ad3c82687",
+    "sourceResources": 51,
+    "classes": 118,
+    "members": 121,
+    "packagedCpuProofs": 13
+  },
+  "dependencies": {
+    "minecraft": "26.3",
+    "java": "25",
+    "fabricLoader": "0.19.5",
+    "fabricApi": "0.161.0+26.3",
+    "iris": {
+      "version": "1.11.7+mc26.3",
+      "sha256": "83ab4d3013dd56ac05ae503a2f596968911001c4ef3d82c59c5c79e64c34dd98"
+    },
+    "sodium": {
+      "version": "0.9.2+mc26.3",
+      "sha256": "87a5bb39f7e6e41106e77f122f82fc93f9d3bc0b6ebcb746b314172a446a287a"
+    },
+    "shader": {
+      "archive": "photon_v1.4.zip",
+      "sha256": "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd"
+    },
+    "unchangedUpstreamDependencies": 139,
+    "totalClasspathEntries": 141,
+    "rawMinecraftClientSha256": "dda29e6676aebc10dbe878144de59512200cc8458eb2dfd7e39ea79cfb638e68"
+  },
+  "lifecycle": {
+    "exitCode": 0,
+    "forcedTermination": false,
+    "elapsedSeconds": 151.40599999995902,
+    "worldClosedNormally": true
+  },
+  "programEvidence": {
+    "actualProgramContextsObserved": true,
+    "completedAssignments": 10,
+    "assignmentFailures": 0,
+    "actualSelectedReturnPhases": [
+      {
+        "phase": "natural-surface-end",
+        "selectedCallbacks": 4784,
+        "actualSelectedEntityVertices": 5219910,
+        "entityBodyVertices": 2038020,
+        "emissiveCoreVertices": 3151086,
+        "entityLegacyVertices": 30804
+      },
+      {
+        "phase": "natural-underwater-end",
+        "selectedCallbacks": 4283,
+        "actualSelectedEntityVertices": 4769748,
+        "entityBodyVertices": 1849314,
+        "emissiveCoreVertices": 2899920,
+        "entityLegacyVertices": 20514
+      },
+      {
+        "phase": "constructed-pool-end",
+        "selectedCallbacks": 1616,
+        "actualSelectedEntityVertices": 2762358,
+        "entityBodyVertices": 2057790,
+        "emissiveCoreVertices": 704076,
+        "entityLegacyVertices": 492
+      }
+    ],
+    "haloNativeLodShadowStaleVertices": 0,
+    "source": "completed actual Iris assignments, submitted RenderType identity and actual selected-emitter int returns; no GPU completion claim"
+  },
+  "ownership": {
+    "naturalSavedDefaults": true,
+    "savedOwner": "AUTO",
+    "effectiveOwner": "Shader",
+    "nativeCloudSetting": "FANCY",
+    "overheadCloudReplacement": false,
+    "overheadDepthTint": false,
+    "shaderClock": "live-iris-unmodified-beginFrame-v1",
+    "fogEvidence": "source predicate only; fog buffers not compared"
+  },
+  "poolConfigSave": {
+    "status": "saved_and_verified",
+    "attempts": 1,
+    "retriesUsed": 0,
+    "memoryAndFreshDiskExact": true,
+    "tickCounterDetached": true,
+    "limitation": "Retry recovery is CPU-tested; this successful native run did not exercise an AccessDenied retry."
+  },
+  "naturalCoverage": [
+    {
+      "view": "surface",
+      "clientTicks": 640,
+      "routeDistanceBlocks": 512.0,
+      "sampleIntervalTicks": 4,
+      "effectCoverageFraction": 1.0,
+      "animalCoverageFraction": 1.0,
+      "longestEmptyGapSeconds": 0.0,
+      "projectedAnimalDistribution": {
+        "minimum": 2,
+        "p10": 7,
+        "maximum": 21,
+        "median": 14
+      },
+      "samples": 160
+    },
+    {
+      "view": "underwater",
+      "clientTicks": 640,
+      "routeDistanceBlocks": 512.0,
+      "sampleIntervalTicks": 4,
+      "effectCoverageFraction": 1.0,
+      "animalCoverageFraction": 0.99375,
+      "longestEmptyGapSeconds": 0.0,
+      "projectedAnimalDistribution": {
+        "minimum": 0,
+        "p10": 6,
+        "maximum": 21,
+        "median": 11
+      },
+      "samples": 160
+    }
+  ],
+  "constructedControl": {
+    "status": "diagnostic_completed",
+    "separateFromNaturalRoute": true,
+    "evidenceIsNotPopulationProof": true
+  },
+  "visualReview": {
+    "predeterminedFrames": [
+      10,
+      30,
+      50,
+      70,
+      90,
+      110,
+      130,
+      150,
+      170,
+      190,
+      210,
+      230,
+      250,
+      270,
+      290,
+      310
+    ],
+    "samples": 16,
+    "readableFishBodies": 0,
+    "readableJellyBellVolumes": 0,
+    "readableJellyStructures": 2,
+    "countedFrames": [
+      70,
+      230
+    ],
+    "fraction": 0.125,
+    "requiredFraction": 0.8,
+    "gate": "FAIL",
+    "method": "All 16 original 1920x1080 PNGs viewed at original detail without transforms. Faint, partial or clipped hints are excluded from the conservative count.",
+    "findings": [
+      "Bright dots/discs dominate the underwater scene.",
+      "Fish bodies and jelly bell volumes remain too dark to read.",
+      "Hard-edged large foreground discs are conspicuous in frame 210."
+    ],
+    "causeLimit": "Current natural evidence lacks per-animal projected size/alpha/light metrics; it does not isolate lighting, distance, texture cutoff and fog contributions."
+  },
+  "nativeVideos": [
+    {
+      "file": "early-native-surface.mp4",
+      "sha256": "83ff99a8fead9b2c00901cb9d35da84d561baf72961e022822d8bbc601e1da15",
+      "frames": 320,
+      "timelineSha256": "d2ee03b19e7e5b1cedbe2e2b25270a60df8cff403fd20c74828cba739a544e69",
+      "firstRawFrameSha256": "9a04a4708e42c512947785f7946cc5f772a3a99c99702c2c5fe61974fd787b4c",
+      "lastRawFrameSha256": "4ff8fed47d81bdc77a20fca28e91dbf0bbffdc797aee3ebde39cdd26780c8ef9"
+    },
+    {
+      "file": "early-native-underwater.mp4",
+      "sha256": "d49027a3103fdecb6aa917c001a86cb6983cc9829f468154fa4e99100061a2e9",
+      "frames": 320,
+      "timelineSha256": "f73cb3537f8fddf00ca375aa766f7901e7b2abfb91a164c48323c65eacd29384",
+      "firstRawFrameSha256": "0d780440e67103d31579c4bbfed8bf0f5d04886d839a911f96968880ff67b7e6",
+      "lastRawFrameSha256": "f925c1435eb160d6934ce7c3eebd27979e5b6b44b4c72cee29e73d4296b506cd"
+    }
+  ],
+  "preservedFailures": [
+    {
+      "run": "P23 R1",
+      "reason": "Successful process-lifetime Iris pipeline bindings were replayed after invalidation; duplicate assignment rejected."
+    },
+    {
+      "run": "P25 R1",
+      "reason": "Natural program checks passed; later constructed QA list publication lacked semantic groups. Overall failed; preserved."
+    },
+    {
+      "run": "P25 R2",
+      "reason": "Natural program checks passed; disposable pool-transition config atomic replacement raised AccessDeniedException. Overall failed; preserved."
+    }
+  ],
+  "compatibilityAcceptance": false,
+  "performanceAcceptance": false,
+  "gpuCompletionClaimed": false,
+  "release030Approved": false,
+  "nextDiagnostic": "Separate constructed fixed-source 8m/12m BODY UV2 test, unchanged source poses, CORE actual emissive route and HALO off; no default brightness, fog or population change decided."
+}

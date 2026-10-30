@@ -6,7 +6,7 @@
   "environment": "client",
   "mixins": ["overhead.qa.mixins.json"],
   "entrypoints": {
-    "client": ["dev.overhead.qa.ShaderMaterialDiagnosticBootstrap"],
+    "client": ["dev.overhead.qa.ShaderMaterialDiagnosticBootstrap", "dev.overhead.qa.BodyLightDiagnosticBootstrap"],
     "fabric-client-gametest": ["dev.overhead.qa.OverheadVisualGameTest"]
   },
   "depends": {"overhead": "*", "fabric-client-gametest-api-v1": "*"}

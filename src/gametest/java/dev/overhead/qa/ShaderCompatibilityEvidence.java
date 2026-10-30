@@ -78,6 +78,7 @@ public final class ShaderCompatibilityEvidence {
                     String.valueOf(harness.get("sourceSha256")), String.valueOf(harness.get("classSha256")),
                     Boolean.getBoolean("overhead.qa.upstreamNightPrerequisiteBlocked"), Thread.currentThread().threadId());
             mainReport.put("shaderCompatibility", session.ledger);
+            if (PhotonPresentationEvidence.requested()) PhotonPresentationEvidence.prepare(mainReport);
         } catch (IllegalStateException error) { throw error; }
         catch (Exception error) { throw new IllegalStateException("Cannot prepare shader compatibility observations", error); }
     }
@@ -113,6 +114,7 @@ public final class ShaderCompatibilityEvidence {
                     "nativeCloudSetting", client.options.cloudStatus().get().name()),
                     "fogEvidence", "source_predicate_only_no_fog_buffer_comparison");
             session.add(name, access.irisState(session.pack), access.clock(), ownership, Instant.now().toString());
+            if (PhotonPresentationEvidence.requested()) PhotonPresentationEvidence.checkpoint(name);
         } catch (IllegalStateException error) { throw error; }
         catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot capture shader compatibility boundary", error); }
     }
@@ -121,8 +123,9 @@ public final class ShaderCompatibilityEvidence {
         if (!requested()) return;
         require(session != null, "Shader QA session missing after world close");
         session.owner(Thread.currentThread().threadId()); session.finish();
+        if (PhotonPresentationEvidence.requested()) PhotonPresentationEvidence.worldClosedNormally();
     }
-    static void clear() { session = null; access = null; }
+    static void clear() { session = null; access = null; if (PhotonPresentationEvidence.requested()) PhotonPresentationEvidence.clear(); }
     static boolean preparedForRegression() { return session != null || access != null; }
     /** Default/inactive callbacks read one nullable field and allocate nothing. */
     public static boolean observesEmissionReturns() { return session != null && session.phaseOpen; }

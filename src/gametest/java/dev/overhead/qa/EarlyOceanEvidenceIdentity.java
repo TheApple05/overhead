@@ -26,10 +26,17 @@ final class EarlyOceanEvidenceIdentity {
             "dev/overhead/qa/IntegratedPixelControl",
             "dev/overhead/qa/SurfaceMaterialProbe",
             "dev/overhead/qa/ShaderCompatibilityEvidence",
+            "dev/overhead/qa/PhotonPresentationEvidence",
+            "dev/overhead/qa/PhotonPoolPublication",
+            "dev/overhead/qa/PhotonPoolConfigSave",
             "dev/overhead/qa/ShaderMaterialDiagnosticBootstrap",
             "dev/overhead/qa/ShaderMaterialDiagnosticEvidence",
             "dev/overhead/qa/ShaderMaterialDiagnosticFixture",
             "dev/overhead/qa/ShaderMaterialPlayerAnchor",
+            "dev/overhead/qa/BodyLightDiagnosticEvidence",
+            "dev/overhead/qa/BodyLightDiagnosticBootstrap",
+            "dev/overhead/qa/BodyLightDiagnosticFixture",
+            "dev/overhead/render/BodyLightDiagnosticRenderer",
             "dev/overhead/render/ShaderMaterialDiagnosticRenderer",
             "dev/overhead/qa/BioluminescentVisualFixture",
             "dev/overhead/qa/LivingOceanVisualFixture",
@@ -59,9 +66,16 @@ final class EarlyOceanEvidenceIdentity {
             "dev/overhead/qa/mixin/StageClientMixin",
             "dev/overhead/qa/mixin/BenchmarkObservationCameraMixin",
             "dev/overhead/qa/mixin/StageOceanMixin",
-            "dev/overhead/qa/mixin/ShaderMaterialIsolationMixin");
+            "dev/overhead/qa/mixin/ShaderMaterialIsolationMixin",
+            "dev/overhead/qa/mixin/PhotonProgramAssignmentMixin",
+            "dev/overhead/qa/mixin/PhotonSubmissionContextMixin",
+            "dev/overhead/qa/mixin/PhotonCallbacksMixin",
+            "dev/overhead/qa/mixin/PhotonSelectedPackedMixin");
 
     private EarlyOceanEvidenceIdentity() { }
+
+    private static final List<String> PHOTON26_CLASSES = List.of("dev/overhead/qa/PhotonBodyMinimumEvidence",
+            "dev/overhead/qa/mixin/PhotonBodyMinimumCallbacksMixin", "dev/overhead/qa/mixin/PhotonBodyMinimumPackedMixin");
 
     static Map<String, Object> capture() throws Exception {
         FabricLoader loader = FabricLoader.getInstance();
@@ -108,6 +122,10 @@ final class EarlyOceanEvidenceIdentity {
     }
 
     static Map<String, Object> harness(FabricLoader loader) throws Exception {
+        List<String> scope = CLASSES;
+        if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) { var expanded = new ArrayList<>(CLASSES); expanded.addAll(PHOTON26_CLASSES); scope = List.copyOf(expanded); }
+        final List<String> activeScope = scope;
+        String mixinResource = Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY) ? "overhead.qa.photon26.mixins.json" : "overhead.qa.mixins.json";
         var mod = loader.getModContainer("overhead-qa").orElseThrow();
         var classes = new TreeMap<String, String>();
         for (Path root : mod.getRootPaths()) {
@@ -116,7 +134,7 @@ final class EarlyOceanEvidenceIdentity {
             try (var files = Files.walk(packageRoot)) {
                 for (Path file : files.filter(Files::isRegularFile).toList()) {
                     String relative = portable(root.relativize(file));
-                    if (CLASSES.stream().anyMatch(name -> relative.equals(name + ".class")
+                    if (activeScope.stream().anyMatch(name -> relative.equals(name + ".class")
                             || relative.startsWith(name + "$") && relative.endsWith(".class"))) {
                         String hash = fileSha256(file), previous = classes.putIfAbsent(relative, hash);
                         if (previous != null && !previous.equals(hash)) throw new IllegalStateException("Conflicting early QA class resources");
@@ -124,20 +142,20 @@ final class EarlyOceanEvidenceIdentity {
                 }
             }
         }
-        for (String name : CLASSES) {
+        for (String name : activeScope) {
             if (!classes.containsKey(name + ".class")) throw new IllegalStateException("Missing early QA class resource: " + name);
         }
         Path sourceRoot = sourceRoot(loader.getGameDir());
         var sources = new TreeMap<String, String>();
         var required = new ArrayList<String>();
-        for (String name : CLASSES) required.add("java/" + name + ".java");
-        required.add("resources/overhead.qa.mixins.json"); required.add("resources/fabric.mod.json");
+        for (String name : activeScope) required.add("java/" + name + ".java");
+        required.add("resources/" + mixinResource); required.add("resources/fabric.mod.json");
         for (String relative : required) {
             String text = normalizedSource(relative, Files.readString(sourceRoot.resolve(relative), StandardCharsets.UTF_8));
             sources.put(relative, sha256(text.getBytes(StandardCharsets.UTF_8)));
         }
         var runtimeResources = new TreeMap<String, String>();
-        for (String name : List.of("overhead.qa.mixins.json", "fabric.mod.json")) {
+        for (String name : List.of(mixinResource, "fabric.mod.json")) {
             String relative = "resources/" + name;
             Path runtime = mod.findPath(name).orElseThrow(() -> new IllegalStateException("Missing runtime QA resource: " + name));
             String hash = sha256(normalizedSource(relative, Files.readString(runtime, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));

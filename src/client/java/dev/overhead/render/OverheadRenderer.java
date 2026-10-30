@@ -12,6 +12,7 @@ import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import dev.overhead.config.AtmosphereOwner;
 import dev.overhead.scene.SceneSnapshot;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
@@ -66,13 +67,19 @@ public final class OverheadRenderer implements AutoCloseable {
                             .build()))
                     .createRenderSetup());
     private final Supplier<SceneSnapshot> sceneSupplier;
+    private final Supplier<AtmosphereOwner> atmosphereOwnerSupplier;
     private Supplier<List<AmbientQuad>> environmentSupplier = List::of;
     private Supplier<AmbientSceneSnapshot> ambientSnapshotSupplier;
     private static volatile AmbientSceneSnapshot.FrameCounters ambientCounters = AmbientSceneSnapshot.FrameCounters.EMPTY;
+    private static volatile FrameMaterialPolicy materialPolicy = FrameMaterialPolicy.DEFAULT;
     private volatile boolean closed;
     private boolean registered;
 
-    public OverheadRenderer(Supplier<SceneSnapshot> sceneSupplier) { this.sceneSupplier = sceneSupplier; }
+    public OverheadRenderer(Supplier<SceneSnapshot> sceneSupplier) { this(sceneSupplier, () -> AtmosphereOwner.AUTO); }
+    public OverheadRenderer(Supplier<SceneSnapshot> sceneSupplier, Supplier<AtmosphereOwner> atmosphereOwnerSupplier) {
+        this.sceneSupplier = sceneSupplier;
+        this.atmosphereOwnerSupplier = atmosphereOwnerSupplier == null ? () -> AtmosphereOwner.AUTO : atmosphereOwnerSupplier;
+    }
 
     public void setEnvironmentSupplier(Supplier<List<AmbientQuad>> supplier) {
         environmentSupplier = supplier == null ? List::of : supplier;
@@ -163,11 +170,16 @@ public final class OverheadRenderer implements AutoCloseable {
         private static final RenderType KAPPA_BIRDS_FORWARD = create("kappa53_birds_forward", true, false, true);
         private static final RenderType KAPPA_ATMOSPHERE_REVERSE = create("kappa53_atmosphere_reverse", false, true, true);
         private static final RenderType KAPPA_ATMOSPHERE_FORWARD = create("kappa53_atmosphere_forward", false, false, true);
+        private static final RenderType CORE_REVERSE = create("core_reverse", false, true, false, true);
+        private static final RenderType CORE_FORWARD = create("core_forward", false, false, false, true);
 
         private static RenderType create(String name, boolean depthWrite, boolean reverseZ) {
             return create(name, depthWrite, reverseZ, false);
         }
         private static RenderType create(String name, boolean depthWrite, boolean reverseZ, boolean particles) {
+            return create(name, depthWrite, reverseZ, particles, false);
+        }
+        private static RenderType create(String name, boolean depthWrite, boolean reverseZ, boolean particles, boolean emission) {
             RenderPipeline renderPipeline = RenderPipelines.register(pipeline("iris/" + name, depthWrite, false)
                     .withVertexShader(Identifier.withDefaultNamespace(particles ? "core/particle" : "core/entity"))
                     .withFragmentShader(Identifier.withDefaultNamespace(particles ? "core/particle" : "core/entity"))
@@ -179,7 +191,8 @@ public final class OverheadRenderer implements AutoCloseable {
                     // The shader pack receives a complete forward translucent-entity vertex layout.
                     // Alpha blending preserves arrival fades when our dither shader is replaced.
                     .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).build());
-            IRIS.assign(renderPipeline, particles);
+            if (emission) IRIS.assignEmission(renderPipeline);
+            else IRIS.assign(renderPipeline, particles);
             var setup = RenderSetup.builder(renderPipeline).useLightmap()
                     .withTexture("Sampler0", MATERIALS);
             if (!particles) setup.useOverlay();
@@ -209,6 +222,8 @@ public final class OverheadRenderer implements AutoCloseable {
             if (!RenderRangePolicy.mainPassAllowed(state.iris.shadowPass(), state.iris.available())) return;
             ((FabricRenderState) context.levelState()).setData(frame, null);
             RenderRangePolicy rangePolicy = state.capabilities.rangePolicy();
+            FrameMaterialPolicy presentation = FrameMaterialPolicy.resolve(atmosphereOwnerSupplier.get(),
+                    state.iris.active(), state.iris.photon14(), state.iris.emissionReady(), state.iris.emissionLimitation());
             // All geometry is camera-relative only after subtracting double-precision world positions.
             AmbientSceneSnapshot ambient = ambientSnapshotSupplier == null ? null : ambientSnapshotSupplier.get();
             SceneGeometry geometry;
@@ -217,11 +232,15 @@ public final class OverheadRenderer implements AutoCloseable {
                         camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness, rangePolicy);
                 ambientCounters = AmbientSceneSnapshot.FrameCounters.EMPTY;
             } else {
-                var extracted = SceneGeometry.extractSnapshotWithinRange(snapshot, ambient, net.minecraft.client.Minecraft.getInstance().level,
-                        camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness, rangePolicy);
+                var extracted = presentation.retainShaderRoles()
+                        ? SceneGeometry.extractSnapshotWithShaderRolesWithinRange(snapshot, ambient, net.minecraft.client.Minecraft.getInstance().level,
+                            camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness, rangePolicy)
+                        : SceneGeometry.extractSnapshotWithinRange(snapshot, ambient, net.minecraft.client.Minecraft.getInstance().level,
+                            camera, context.levelState().worldPartialTicks, context.levelState().skyRenderState.starBrightness, rangePolicy);
                 geometry = extracted.geometry(); ambientCounters = extracted.counters();
             }
-            ((FabricRenderState) context.levelState()).setData(frame, new PreparedFrame(geometry, state));
+            materialPolicy = presentation;
+            ((FabricRenderState) context.levelState()).setData(frame, new PreparedFrame(geometry, state, presentation));
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(this::submit);
     }
@@ -242,6 +261,8 @@ public final class OverheadRenderer implements AutoCloseable {
     public static boolean shaderPackInUse() { return IRIS != null && IRIS.packInUse(); }
 
     public static RenderCapabilities renderCapabilities() { return capabilities; }
+    /** Last extraction's effective policy; filename recognition is not shader certification. */
+    public static FrameMaterialPolicy frameMaterialPolicy() { return materialPolicy; }
 
     /** Called once per actual game frame, before optional LOD rendering publishes its projection. */
     public static void beginRenderFrame() {
@@ -301,7 +322,7 @@ public final class OverheadRenderer implements AutoCloseable {
                                       com.mojang.renderpearl.api.textures.GpuTextureView,
                                       com.mojang.renderpearl.api.textures.GpuSampler> depth, boolean extended, RenderCapabilities capabilities) { }
 
-    private record PreparedFrame(SceneGeometry geometry, FrameState state) { }
+    private record PreparedFrame(SceneGeometry geometry, FrameState state, FrameMaterialPolicy materialPolicy) { }
 
     private static boolean stillUsable(FrameState state) {
         boolean sameFrame = state.stamp != null && state.stamp.matches(LodCompat.currentFrame());
@@ -341,6 +362,10 @@ public final class OverheadRenderer implements AutoCloseable {
                     : (iris.reverseZ() ? IrisRenderTypes.ATMOSPHERE_REVERSE : IrisRenderTypes.ATMOSPHERE_FORWARD))
                 : extendedSky ? LodRenderTypes.ATMOSPHERE[lodVariant] : ATMOSPHERE;
         SceneGeometry geometry = prepared.geometry;
+        if (prepared.materialPolicy.selectedEmission()) {
+            submitSelected(context, prepared, birds, atmosphere, shaderPack, iris.particles(), depthTransform);
+            return;
+        }
         if (geometry.solid().vertexCount() > 0) {
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), birds,
                     (pose, vertices) -> {
@@ -378,6 +403,64 @@ public final class OverheadRenderer implements AutoCloseable {
                 collection.afterTerrain.submit(new CustomFeatureRenderer.Submit(context.poseStack().last().copy(), atmosphere, draw));
             } else context.submitNodeCollector().submitCustomGeometry(context.poseStack(), atmosphere, draw);
         }
+    }
+
+    /** Role partitioning is presentation only. Original source/output budgets and sorting are final. */
+    private static void submitSelected(LevelRenderContext context, PreparedFrame prepared, RenderType birds,
+                                       RenderType atmosphere, boolean shaders, boolean particles, Matrix4f depthTransform) {
+        FrameMaterialPolicy policy = prepared.materialPolicy;
+        RenderType emission = policy.emissiveCores()
+                ? (prepared.state.iris.reverseZ() ? IrisRenderTypes.CORE_REVERSE : IrisRenderTypes.CORE_FORWARD) : null;
+        submitSelectedPhase(context, prepared.geometry.solid(), prepared.state, birds, emission,
+                shaders, particles, depthTransform, policy, false);
+        submitSelectedPhase(context, prepared.geometry.translucent(), prepared.state, atmosphere, emission,
+                shaders, particles, depthTransform, policy, false);
+        submitSelectedPhase(context, prepared.geometry.surface(), prepared.state, atmosphere, emission,
+                shaders, particles, depthTransform, policy, true);
+    }
+
+    private static void submitSelectedPhase(LevelRenderContext context, SceneGeometry.Packed geometry, FrameState state,
+                                            RenderType ordinary, RenderType emission, boolean shaders, boolean particles,
+                                            Matrix4f depthTransform, FrameMaterialPolicy policy, boolean afterTerrain) {
+        if (geometry.selectedVertexCount(policy.ordinaryMask()) > 0) {
+            var draw = shaders && !particles && policy.bodyBlockLightFloor() > 0
+                    ? selectedBodyDraw(geometry, state, policy.ordinaryMask(), policy.bodyBlockLightFloor())
+                    : selectedDraw(geometry, state, shaders, particles, depthTransform, policy.ordinaryMask());
+            submitSelectedDraw(context, ordinary, draw, afterTerrain);
+        }
+        if (emission != null && geometry.selectedVertexCount(policy.emissionMask()) > 0)
+            submitSelectedDraw(context, emission, selectedDraw(geometry, state, true, false,
+                    null, policy.emissionMask()), afterTerrain);
+        // Separate ordinary/core callbacks necessarily change translucent compositing order.
+        // Natural-scene visual validation is required; source role routing is not that evidence.
+    }
+
+    private static net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer selectedDraw(
+            SceneGeometry.Packed geometry, FrameState state, boolean shaders, boolean particles,
+            Matrix4f depthTransform, int roleMask) {
+        return (pose, vertices) -> {
+            if (!stillUsable(state)) return;
+            if (shaders && particles) geometry.emitIrisParticleSelected(vertices, roleMask);
+            else if (shaders) geometry.emitIrisEntitySelected(vertices, roleMask);
+            else if (depthTransform != null) geometry.emitLodSelected(vertices, depthTransform, roleMask);
+            else geometry.emitNativeSelected(vertices, roleMask);
+        };
+    }
+
+    /** The floor and route belong to this extraction; callbacks read no settings or pack state. */
+    private static net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer selectedBodyDraw(
+            SceneGeometry.Packed geometry, FrameState state, int roleMask, int bodyBlockLightFloor) {
+        return (pose, vertices) -> {
+            if (!stillUsable(state)) return;
+            geometry.emitIrisEntitySelectedBodyLit(vertices, roleMask, bodyBlockLightFloor);
+        };
+    }
+
+    private static void submitSelectedDraw(LevelRenderContext context, RenderType type,
+            net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer draw, boolean afterTerrain) {
+        if (afterTerrain && context.submitNodeCollector().order(0) instanceof SubmitNodeCollection collection)
+            collection.afterTerrain.submit(new CustomFeatureRenderer.Submit(context.poseStack().last().copy(), type, draw));
+        else context.submitNodeCollector().submitCustomGeometry(context.poseStack(), type, draw);
     }
 
     /** Event registrations are global; closed instances deliberately become no-ops. */

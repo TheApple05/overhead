@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 1,
+  "status": "runtime_protocol_pass_visual_anatomy_gate_failed",
+  "scope": "Photon 1.4 + Iris 1.11.7 + Sodium 0.9.2 only; no DH/Voxy or broader shader certification",
+  "production": {
+    "version": "0.3.0-preview.26-shader+mc26.3",
+    "sha256": "dcc4c603b8492ef01a11952b7250490a51f9667a0475c9ab15e506710e9ca5be",
+    "lineage": "P25/P21-based shader branch; excludes separate P22 compact and P24 stars"
+  },
+  "qa": {
+    "qaSourceSha256": "bb8e0ec213d9bbc3ab2f2f2505cb800847ec113d6bacaa7f270b302c401705b8",
+    "qaClassSha256": "ea8575e14946176be27f957593c2a68c81507b69694c38014aadc395d99c0c37",
+    "qaJarSha256": "d13ed941dc180623998d31c8cb7a556ac663e37147d4953a8c49e79781264f7c",
+    "qaResourceSha256": "3f7a0b68a1439ffae6fe776379986e4052e689b593a3052f968f8d637487268e",
+    "recipeSha256": "c56f8fe1975c537849561d18027f75f35fa4fbcf3d78f13db6cfa5e43256061d",
+    "sourceResources": 58,
+    "classes": 132,
+    "members": 135,
+    "packagedCpuProofs": 21
+  },
+  "dependencies": {
+    "minecraft": "26.3",
+    "java": "25",
+    "fabricLoader": "0.19.5",
+    "fabricApi": "0.161.0+26.3",
+    "iris": {
+      "version": "1.11.7+mc26.3",
+      "sha256": "83ab4d3013dd56ac05ae503a2f596968911001c4ef3d82c59c5c79e64c34dd98"
+    },
+    "sodium": {
+      "version": "0.9.2+mc26.3",
+      "sha256": "87a5bb39f7e6e41106e77f122f82fc93f9d3bc0b6ebcb746b314172a446a287a"
+    },
+    "shader": {
+      "archive": "photon_v1.4.zip",
+      "sha256": "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd"
+    },
+    "unchangedUpstreamDependencies": 139,
+    "totalClasspathEntries": 141,
+    "rawMinecraftClientSha256": "dda29e6676aebc10dbe878144de59512200cc8458eb2dfd7e39ea79cfb638e68"
+  },
+  "lifecycle": {
+    "exitCode": 0,
+    "forcedTermination": false,
+    "elapsedSeconds": 151.015,
+    "worldClosedNormally": true
+  },
+  "change": {
+    "bodyBlockMinimum": 192,
+    "role": "explicit LIT_BODY only",
+    "shaderRecognition": "Photon 1.4 filename; not an archive-certification mechanism",
+    "preserved": "Original sky UV2, brighter block inputs, CORE, LEGACY, native and other shader paths; original emitters and selected helper remain unchanged.",
+    "selectionEvidence": "Separate constructed REFERENCE/FLOOR12/FLOOR15 at 8m and 12m; lowest successful tested minimum192, not a natural visibility pass."
+  },
+  "programEvidence": {
+    "actualProgramContextsObserved": true,
+    "completedAssignments": 10,
+    "assignmentFailures": 0,
+    "actualSelectedReturnPhases": [
+      {
+        "phase": "natural-surface-end",
+        "selectedCallbacks": 4774,
+        "actualSelectedEntityVertices": 5229354,
+        "entityBodyVertices": 2039016,
+        "emissiveCoreVertices": 3153162,
+        "entityLegacyVertices": 37176,
+        "completedBodyCallbacks": 2867,
+        "completedBodyEmitterReturns": 2867,
+        "sourceUv2": {
+          "LEGACY": {
+            "240,240": 37176
+          },
+          "LIT_BODY": {
+            "240,240": 67020,
+            "0,240": 1971996
+          },
+          "SOFT_HALO": {},
+          "ORGANISM_CORE": {}
+        },
+        "forwardedUv2": {
+          "LEGACY": {
+            "240,240": 37176
+          },
+          "LIT_BODY": {
+            "192,240": 1971996,
+            "240,240": 67020
+          },
+          "SOFT_HALO": {},
+          "ORGANISM_CORE": {}
+        },
+        "blockDeltas": {
+          "LEGACY": {
+            "0": 37176
+          },
+          "LIT_BODY": {
+            "0": 67020,
+            "192": 1971996
+          },
+          "SOFT_HALO": {},
+          "ORGANISM_CORE": {}
+        }
+      },
+      {
+        "phase": "natural-underwater-end",
+        "selectedCallbacks": 3628,
+        "actualSelectedEntityVertices": 4039602,
+        "entityBodyVertices": 1564080,
+        "emissiveCoreVertices": 2456916,
+        "entityLegacyVertices": 18606,
+        "completedBodyCallbacks": 2013,
+        "completedBodyEmitterReturns": 2013,
+        "sourceUv2": {
+          "LEGACY": {
+            "240,240": 18606
+          },
+          "LIT_BODY": {
+            "240,240": 58674,
+            "0,240": 1505406
+          },
+          "SOFT_HALO": {},
+          "ORGANISM_CORE": {}
+        },
+        "forwardedUv2": {
+          "LEGACY": {
+            "240,240": 18606
+          },
+          "LIT_BODY": {
+            "192,240": 1505406,
+            "240,240": 58674
+          },
+          "SOFT_HALO": {},
+          "ORGANISM_CORE": {}
+        },
+        "blockDeltas": {
+          "LEGACY": {
+            "0": 18606
+          },
+          "LIT_BODY": {
+            "0": 58674,
+            "192": 1505406
+          },
+          "SOFT_HALO": {},
+          "ORGANISM_CORE": {}
+        }
+      },
+      {
+        "phase": "constructed-pool-end",
+        "selectedCallbacks": 1570,
+        "actualSelectedEntityVertices": 2690790,
+        "entityBodyVertices": 2005866,
+        "emissiveCoreVertices": 684456,
+        "entityLegacyVertices": 468,
+        "completedBodyCallbacks": 824,
+        "completedBodyEmitterReturns": 824,
+        "sourceUv2": {
+          "LEGACY": {
+            "240,240": 468
+          },
+          "LIT_BODY": {
+            "240,240": 42612,
+            "0,240": 1963254
+          },
+          "SOFT_HALO": {},
+          "ORGANISM_CORE": {}
+        },
+        "forwardedUv2": {
+          "LEGACY": {
+            "240,240": 468
+          },
+          "LIT_BODY": {
+            "192,240": 1963254,
+            "240,240": 42612
+          },
+          "SOFT_HALO": {},
+          "ORGANISM_CORE": {}
+        },
+        "blockDeltas": {
+          "LEGACY": {
+            "0": 468
+          },
+          "LIT_BODY": {
+            "0": 42612,
+            "192": 1963254
+          },
+          "SOFT_HALO": {},
+          "ORGANISM_CORE": {}
+        }
+      }
+    ],
+    "haloNativeLodShadowStaleVertices": 0,
+    "source": "Completed actual Iris assignments, submitted RenderType identity, actual captured floor and completed emitter/setUv2 returns; no GPU completion claim"
+  },
+  "ownership": {
+    "naturalSavedDefaults": true,
+    "savedOwner": "AUTO",
+    "effectiveOwner": "Shader",
+    "nativeCloudSetting": "FANCY",
+    "overheadCloudReplacement": false,
+    "overheadDepthTint": false,
+    "shaderClock": "live-iris-unmodified-beginFrame-v1",
+    "fogEvidence": "Ownership predicate only; fog buffers not compared"
+  },
+  "poolConfigSave": {
+    "status": "saved_and_verified",
+    "attempts": 1,
+    "retriesUsed": 0,
+    "memoryAndFreshDiskExact": true,
+    "tickCounterDetached": true,
+    "limitation": "CPU retry guards passed; this native run did not exercise AccessDenied recovery."
+  },
+  "naturalCoverage": [
+    {
+      "view": "surface",
+      "clientTicks": 640,
+      "routeDistanceBlocks": 512.0,
+      "sampleIntervalTicks": 4,
+      "effectCoverageFraction": 1.0,
+      "animalCoverageFraction": 1.0,
+      "longestEmptyGapSeconds": 0.0,
+      "projectedAnimalDistribution": {
+        "maximum": 21,
+        "median": 14,
+        "minimum": 2,
+        "p10": 8
+      },
+      "samples": 160
+    },
+    {
+      "view": "underwater",
+      "clientTicks": 640,
+      "routeDistanceBlocks": 512.0,
+      "sampleIntervalTicks": 4,
+      "effectCoverageFraction": 1.0,
+      "animalCoverageFraction": 0.99375,
+      "longestEmptyGapSeconds": 0.0,
+      "projectedAnimalDistribution": {
+        "maximum": 21,
+        "median": 11,
+        "minimum": 0,
+        "p10": 6
+      },
+      "samples": 160
+    }
+  ],
+  "constructedControl": {
+    "status": "diagnostic_completed",
+    "separateFromNaturalRoute": true,
+    "evidenceIsNotPopulationProof": true
+  },
+  "visualReview": {
+    "predeterminedFrames": [
+      10,
+      30,
+      50,
+      70,
+      90,
+      110,
+      130,
+      150,
+      170,
+      190,
+      210,
+      230,
+      250,
+      270,
+      290,
+      310
+    ],
+    "samples": 16,
+    "recognizableFishBodyFrames": 2,
+    "recognizableJellyStructureFrames": 2,
+    "countedFrames": [
+      70,
+      230
+    ],
+    "fraction": 0.125,
+    "requiredFraction": 0.8,
+    "gate": "FAIL",
+    "method": "All 16 original unedited 1920x1080 PNGs viewed at original detail. Faint/partial/clipped hints excluded.",
+    "findings": [
+      "Fish bodies and jelly bells/strands are clearer in the two counted frames.",
+      "Most frames remain dominated by dots and faint or clipped silhouettes.",
+      "Large hard-edged cyan foreground discs remain conspicuous in frame210."
+    ],
+    "comparison": {
+      "previous": "P25 R3",
+      "previousFraction": 0.125,
+      "previousCountedFrames": [
+        70,
+        230
+      ],
+      "fractionImproved": false,
+      "pixelEqualityClaimed": false,
+      "limitation": "Live shader clock, FPS, world loading and actor state preclude an exact image-difference claim."
+    },
+    "causeLimit": "No source-bound per-animal projected BODY size/alpha/LOD/clipping receipt was recorded; this evidence does not isolate distance, texture cutoff or fog."
+  },
+  "nativeVideos": [
+    {
+      "file": "early-native-surface.mp4",
+      "sha256": "c1f595bf40aa6ae92601503126126ee56284a2a8a29d855d572b526c3f2b9a87",
+      "frames": 320,
+      "timelineSha256": "d76239bcb03d7007ff68cd7f29eaab6c06d4db6c85cc8df4d95efd0d21317ec8",
+      "firstRawFrameSha256": "99ee97759396b74d8f83f7e16c0d11ef6a290dcb0afe7aae0b1392a1dba62d0b",
+      "lastRawFrameSha256": "6f4d91120b0427f521eca87cd6079a39870b78e1f1cab9ba98d19ba257ccdcd7"
+    },
+    {
+      "file": "early-native-underwater.mp4",
+      "sha256": "aa4b1cb2148493b34fe6ba48bfb03dfd45768126436e16cb5351edba0b15874c",
+      "frames": 320,
+      "timelineSha256": "fa756f4ad5cb96d0b4ecc23d157efe2c5f9d904f316dd3f7ae8bf6e99f168f3c",
+      "firstRawFrameSha256": "aff05ada87956fb317c86e570940c2d5302cd6178b151a78781f7c03e5cbab60",
+      "lastRawFrameSha256": "fe8c21888541511afb6485fc2e2f6b771ea194f8d6c596ec94b0924e31aebab0"
+    }
+  ],
+  "preservedFailures": [
+    "P23 R1 duplicate optional Iris assignment",
+    "P25 R1 late constructed metadata publication",
+    "P25 R2 disposable configuration AccessDenied save; all outcomes and frozen inputs preserved"
+  ],
+  "compatibilityAcceptance": false,
+  "performanceAcceptance": false,
+  "gpuCompletionClaimed": false,
+  "release030Approved": false,
+  "integrationIntoPlayableP24Approved": false,
+  "nextDiagnostic": "Passive opt-in per-animal source/camera/completed-frame projected BODY size, distance, LOD, alpha and clipping receipts; no simulation, population, fog or shader setting changes.",
+  "independentReviewSha256": "5877b5a56245c2bc9faa2e590d098b8b948d19a8f29f2cec6c6df54e5479bf51",
+  "mediaReview": {
+    "originalUnderwaterFramesViewed": 16,
+    "videoPlayback": "not reviewed",
+    "rawMediaPublished": false,
+    "rawMediaModified": false
+  }
+}
