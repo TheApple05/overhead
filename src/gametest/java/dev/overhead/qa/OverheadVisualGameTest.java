@@ -230,7 +230,8 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
                 ShaderCompatibilityEvidence.clear();
             });
             report.put("finishedUtc", Instant.now().toString());
-            try { Files.writeString(output.resolve("report.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
+            try { Files.writeString(output.resolve("report.json"), Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)
+                    ? NaturalAnimalReceipt.compactFinalReport(report) : new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
             catch (Exception ex) { throw new RuntimeException(ex); }
         }
     }

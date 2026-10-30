@@ -16,7 +16,7 @@ public record FrameMaterialPolicy(AtmosphereOwner owner, boolean shadersActive, 
         fallbackReason = fallbackReason == null ? "" : fallbackReason;
         if (emissiveCores && (!shadersActive || !retainShaderRoles))
             throw new IllegalArgumentException("Emissive cores require a shader role publication");
-        if (bodyBlockLightFloor != 0 && bodyBlockLightFloor != 192)
+        if (bodyBlockLightFloor != 0 && bodyBlockLightFloor != 192 && bodyBlockLightFloor != 240)
             throw new IllegalArgumentException("Unknown body block-light minimum");
         if (bodyBlockLightFloor > 0 && (!shadersActive || !retainShaderRoles))
             throw new IllegalArgumentException("Body lighting requires a shader role publication");
@@ -35,9 +35,9 @@ public record FrameMaterialPolicy(AtmosphereOwner owner, boolean shadersActive, 
         boolean halos = owner != AtmosphereOwner.SHADER && (owner != AtmosphereOwner.AUTO || !shaders);
         boolean emission = shaders && photon14 && emissionReady;
         String fallback = shaders && photon14 && !emission ? emissionFallback : "";
-        // Original-frame controls on Photon 1.4 demonstrated readable body surfaces at block12.
+        // Single-variable natural contrast on Photon 1.4: block15; original alpha and geometry remain unchanged.
         // CORE readiness is independent; losing an optional core program must not darken bodies.
-        return new FrameMaterialPolicy(owner, shaders, roles, halos, emission, fallback, shaders && photon14 ? 192 : 0);
+        return new FrameMaterialPolicy(owner, shaders, roles, halos, emission, fallback, shaders && photon14 ? 240 : 0);
     }
 
     int ordinaryMask() { return ALL_ROLES & ~(softHalos ? 0 : HALO) & ~(emissiveCores ? CORE : 0); }

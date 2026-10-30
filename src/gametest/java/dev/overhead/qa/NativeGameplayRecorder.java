@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class NativeGameplayRecorder implements AutoCloseable {
     private record Frame(int index, int clientTick, double routeDistance, double seconds, String file) { }
     private final Path directory, video, encoder;
+    private final String recordingName;
     private final List<Frame> frames = new ArrayList<>();
     private final AtomicInteger inFlight = new AtomicInteger();
     private final NativePngCompression compression;
@@ -31,6 +32,7 @@ public final class NativeGameplayRecorder implements AutoCloseable {
     private boolean stopping;
 
     public NativeGameplayRecorder(Path output, String name, Path encoder) throws IOException {
+        this.recordingName=name;
         this.encoder = encoder.toAbsolutePath();
         this.video = output.resolve(name + ".mp4").toAbsolutePath();
         this.directory = output.resolve(name + "-frames").toAbsolutePath();
@@ -58,6 +60,7 @@ public final class NativeGameplayRecorder implements AutoCloseable {
         if (firstNanos == 0) firstNanos = now;
         int index = frames.size();
         String file = String.format("frame-%06d.png", index);
+        if (Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)) NaturalAnimalReceipt.capture(recordingName,index,tick,distance,client);
         frames.add(new Frame(index, tick, distance, (now - firstNanos) / 1e9, file));
         inFlight.incrementAndGet();
         try {

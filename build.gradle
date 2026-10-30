@@ -437,6 +437,27 @@ tasks.register('photonBodyMinimumRegression', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.register('photonBodyMaximumRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify separate exact P29 floor240 contrast and preserved P26 rejection without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.PhotonBodyMaximumRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+['naturalAnimalProjectionRegression': 'dev.overhead.qa.NaturalAnimalProjectionRegression',
+ 'naturalAnimalReceiptRegression': 'dev.overhead.qa.NaturalAnimalReceiptRegression'].each { taskName, className ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        description = 'Verify passive natural-animal projection and source/frame receipt guards without graphics.'
+        dependsOn tasks.named('gametestClasses')
+        classpath = sourceSets.gametest.runtimeClasspath
+        mainClass = className
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    }
+}
+
 ['bodyLightDiagnosticRegression': 'dev.overhead.render.BodyLightDiagnosticRegression',
  'bodyLightInactiveRegression': 'dev.overhead.qa.BodyLightInactiveRegression',
  'bodyLightFramingRegression': 'dev.overhead.qa.BodyLightFramingRegression'].each { taskName, className ->

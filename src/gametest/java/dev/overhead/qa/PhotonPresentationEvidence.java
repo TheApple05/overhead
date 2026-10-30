@@ -29,10 +29,13 @@ public final class PhotonPresentationEvidence {
     private static Session session;
     private static Access access;
     private PhotonPresentationEvidence() { }
-    public static boolean requested() { return Boolean.getBoolean(PROPERTY) || Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY); }
+    // Constants inline even when an older exact harness deliberately omits the body observer class.
+    private static boolean bodyMode() { return Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)
+            || Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY); }
+    public static boolean requested() { return Boolean.getBoolean(PROPERTY) || bodyMode(); }
     public static void validateRequestedMode() {
         if (!requested()) return;
-        if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) { PhotonBodyMinimumEvidence.validateRequestedMode(); return; }
+        if (bodyMode()) { PhotonBodyMinimumEvidence.validateRequestedMode(); return; }
         ShaderCompatibilityEvidence.validateRequestedMode();
         require(ShaderCompatibilityEvidence.requested() && PRODUCTION_SHA.equals(System.getProperty("overhead.qa.expectedEvidenceJarSha256"))
                 && "photon_v1.4.zip".equals(System.getProperty("overhead.qa.shaderPack"))
@@ -66,14 +69,18 @@ public final class PhotonPresentationEvidence {
         if (!requested()) return;
         validateRequestedMode(); require(session == null, "Photon session already prepared");
         try {
-            access = Access.create(); session = new Session(Thread.currentThread().threadId(), Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY));
+            access = Access.create();
+            if (bodyMode()) { var descriptor=PhotonBodyMinimumEvidence.selected(); session=new Session(Thread.currentThread().threadId(),
+                    descriptor.presentationPolicy(),descriptor.floor(),descriptor.productionSha()); }
+            else session=new Session(Thread.currentThread().threadId());
             require(bootstrap != null && !bootstrap.bindings.isEmpty(), "No completed startup Iris assignments observed");
             session.ledger.put("startupAssignmentCount", bootstrap.completed);
             session.ledger.put("startupBindings", access.bindings(bootstrap));
-            session.ledger.put("productionJarSha256", Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY) ? PhotonBodyMinimumEvidence.PRODUCTION_SHA : PRODUCTION_SHA);
+            session.ledger.put("productionJarSha256", bodyMode() ? session.bodyProductionSha : PRODUCTION_SHA);
             session.ledger.put("fieldAbi", access.fieldAbi);
             report.put("photonPresentation", session.ledger);
-            if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) PhotonBodyMinimumEvidence.prepare(report);
+            if (bodyMode()) PhotonBodyMinimumEvidence.prepare(report);
+            if (Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)) NaturalAnimalReceipt.prepare(report);
         } catch (ReflectiveOperationException error) { throw new IllegalStateException("Incomplete exact P25 observation ABI", error); }
     }
     /** Called with the actual type and original callback, never a role-derived guess. */
@@ -94,17 +101,17 @@ public final class PhotonPresentationEvidence {
                 try { shadow = access.shadow(); }
                 catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot inspect actual callback shadow state", error); }
                 owner.begin(binding, location, shadow);
-                if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) PhotonBodyMinimumEvidence.contextBegin(binding.program(), location,
+                if (bodyMode()) PhotonBodyMinimumEvidence.contextBegin(binding.program(), location,
                         ((Number) capturedPolicy.get("bodyBlockLightFloor")).intValue(), shadow);
             }, returned -> { try { owner.end(returned); }
-                finally { if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) PhotonBodyMinimumEvidence.contextEnd(returned); } });
+                finally { if (bodyMode()) PhotonBodyMinimumEvidence.contextEnd(returned); } });
             @SuppressWarnings("unchecked") T result = (T) proxy; return result;
         } catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot observe actual submitted RenderType pipeline", error); }
     }
     public static void callbackBegin(boolean selected) { if (session != null && session.phaseOpen) session.callbackBegin(selected); }
     public static void callbackReturned(boolean selected) { if (session != null && session.phaseOpen) session.callbackReturned(selected); }
     public static void usableReturned(boolean usable) { if (session != null && session.phaseOpen) {
-        session.usable(usable); if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) PhotonBodyMinimumEvidence.usableReturned(usable);
+        session.usable(usable); if (bodyMode()) PhotonBodyMinimumEvidence.usableReturned(usable);
     } }
     public static boolean active() { return session != null && session.phaseOpen; }
     public static boolean hasCallbackContext() { return active() && session.depth > 0; }
@@ -115,6 +122,7 @@ public final class PhotonPresentationEvidence {
             session.preparedPolicy = access.policy(access.preparedPolicy.invoke(prepared));
             Object state = access.preparedState.invoke(prepared);
             session.preparedOptional = access.optionalState(access.stateIris.invoke(state));
+            if (Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)) NaturalAnimalReceipt.prepared(prepared);
         } catch (ReflectiveOperationException | RuntimeException error) {
             session.preparedPolicy = null; session.preparedOptional = null;
             throw new IllegalStateException("Cannot inspect actual PreparedFrame policy", error);
@@ -130,6 +138,12 @@ public final class PhotonPresentationEvidence {
         catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot inspect admitted immutable role partition", error); }
     }
     public static void emissionReturned(int route, boolean selected, int vertices) { if (active()) session.emitReturned(route, selected, vertices); }
+    /** Receipts use the actual completed assignment context; masks never decide the observed program. */
+    public static void naturalEmissionReturned(Object packed,int mask,int actual) {
+        if (!Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY) || !active()) return;
+        Draw draw=session.current();
+        NaturalAnimalReceipt.emitted(packed,mask,actual,draw.binding.program(),draw.shadow,Boolean.TRUE.equals(draw.usable));
+    }
     static void checkpoint(String name) {
         if (!requested()) return;
         require(session != null && access != null, "Photon checkpoint before preparation");
@@ -139,13 +153,16 @@ public final class PhotonPresentationEvidence {
             session.ledger.put("assignmentFailureObservationValid", bootstrap.failureObservationValid);
             Map<String, Object> policy = access.policy(), optionalState = access.optionalState();
             session.checkpointObserved(name, policy, optionalState, bootstrap.failureObservationValid);
-            if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) PhotonBodyMinimumEvidence.checkpoint(name);
+            if (bodyMode()) PhotonBodyMinimumEvidence.checkpoint(name);
+            if (Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)) NaturalAnimalReceipt.checkpoint(name);
         }
         catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot inspect extracted immutable material policy", error); }
     }
     static void worldClosedNormally() { if (requested()) { require(session != null, "Missing Photon session"); session.finish();
-        if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) PhotonBodyMinimumEvidence.worldClosedNormally(); } }
-    static void clear() { session = null; access = null; bootstrap = null; if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) PhotonBodyMinimumEvidence.clear(); }
+        if (bodyMode()) PhotonBodyMinimumEvidence.worldClosedNormally();
+        if (Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)) NaturalAnimalReceipt.worldClosedNormally(); } }
+    static void clear() { session = null; access = null; bootstrap = null; if (bodyMode()) PhotonBodyMinimumEvidence.clear();
+        if (Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)) NaturalAnimalReceipt.clear(); }
     /** Metadata only: no class initialization, Iris API calls, client startup or GPU access. */
     public static Map<String, Object> prevalidateSelectedAbi() throws ReflectiveOperationException {
         ClassLoader loader = PhotonPresentationEvidence.class.getClassLoader();
@@ -229,7 +246,7 @@ public final class PhotonPresentationEvidence {
     }
     /** Pure bounded lifecycle ledger. No masks are used to decide a program. */
     static final class Session {
-        final long thread; final boolean bodyMinimum;
+        final long thread; final boolean bodyMinimum; final int bodyFloor; final String bodyProductionSha;
         final Map<String, Object> ledger = new LinkedHashMap<>();
         final Map<String, Long> counters = zeroCounts(), baseline = zeroCounts();
         final Map<String, Long> programRoles = zeroProgramRoles(), roleBaseline = zeroProgramRoles();
@@ -240,8 +257,12 @@ public final class PhotonPresentationEvidence {
             this(thread, false);
         }
         Session(long thread, boolean bodyMinimum) {
-            this.thread = thread; this.bodyMinimum = bodyMinimum; ledger.put("schemaVersion", 1);
-            ledger.put("policy", bodyMinimum ? PhotonBodyMinimumEvidence.PRESENTATION_POLICY : POLICY); ledger.put("status", "running");
+            this(thread, bodyMinimum ? PhotonBodyMinimumEvidence.PRESENTATION_POLICY : POLICY, bodyMinimum ? 192 : 0,
+                    bodyMinimum ? PhotonBodyMinimumEvidence.PRODUCTION_SHA : PRODUCTION_SHA);
+        }
+        Session(long thread, String policy, int floor, String productionSha) {
+            this.thread = thread; this.bodyMinimum = floor != 0; this.bodyFloor=floor; this.bodyProductionSha=productionSha; ledger.put("schemaVersion", 1);
+            ledger.put("policy", policy); ledger.put("status", "running");
             ledger.put("checkpoints", List.of()); ledger.put("worldClosedNormally", false); ledger.put("gpuCompletionClaimed", false);
             ledger.put("performanceAcceptance", false);
         }
@@ -308,7 +329,7 @@ public final class PhotonPresentationEvidence {
             var delta = difference(counters, baseline, end); var roles = difference(programRoles, roleBaseline, end);
             var expectedPolicy = new LinkedHashMap<String,Object>(Map.of("owner", "AUTO", "shadersActive", true, "retainShaderRoles", true, "softHalos", false,
                     "emissiveCores", true, "fallbackReason", ""));
-            if (bodyMinimum) expectedPolicy.put("bodyBlockLightFloor", 192);
+            if (bodyMinimum) expectedPolicy.put("bodyBlockLightFloor", bodyFloor);
             guard(policy.equals(expectedPolicy), "Photon extracted policy is not ready/default shader ownership");
             guard(optionalState.equals(Map.of("photon14", true, "emissionReady", true, "emissionLimitation", "")),
                     "Actual frame optional assignment state is not ready");
@@ -447,7 +468,7 @@ public final class PhotonPresentationEvidence {
             for (String key : List.of("owner", "shadersActive", "retainShaderRoles", "softHalos", "emissiveCores", "fallbackReason")) {
                 Object value = policy.getClass().getMethod(key).invoke(policy); values.put(key, value instanceof Enum<?> owner ? owner.name() : value);
             }
-            if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)) values.put("bodyBlockLightFloor", policy.getClass().getMethod("bodyBlockLightFloor").invoke(policy));
+            if (bodyMode()) values.put("bodyBlockLightFloor", policy.getClass().getMethod("bodyBlockLightFloor").invoke(policy));
             return Map.copyOf(values);
         }
     }

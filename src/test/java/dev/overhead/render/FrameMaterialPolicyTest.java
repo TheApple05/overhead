@@ -58,7 +58,7 @@ class FrameMaterialPolicyTest {
         for (var owner : AtmosphereOwner.values()) for (boolean shaders : new boolean[]{false, true})
             for (boolean photon : new boolean[]{false, true}) for (boolean emissionReady : new boolean[]{false, true}) {
                 var policy = FrameMaterialPolicy.resolve(owner, shaders, photon, emissionReady, "optional unavailable");
-                assertEquals(shaders && photon ? 192 : 0, policy.bodyBlockLightFloor());
+                assertEquals(shaders && photon ? 240 : 0, policy.bodyBlockLightFloor());
                 if (shaders && photon) {
                     assertTrue(policy.retainShaderRoles()); assertTrue(policy.selectedEmission());
                     assertNotEquals(0, policy.ordinaryMask() & FrameMaterialPolicy.BODY);
@@ -79,9 +79,17 @@ class FrameMaterialPolicyTest {
         var captured = FrameMaterialPolicy.resolve(AtmosphereOwner.OVERHEAD, true, true, false, "retry");
         var noPack = FrameMaterialPolicy.resolve(AtmosphereOwner.OVERHEAD, false, false, false, "");
         var recovered = FrameMaterialPolicy.resolve(AtmosphereOwner.OVERHEAD, true, true, true, "");
-        assertEquals(192, captured.bodyBlockLightFloor()); assertTrue(captured.selectedEmission()); assertFalse(captured.emissiveCores());
+        assertEquals(240, captured.bodyBlockLightFloor()); assertTrue(captured.selectedEmission()); assertFalse(captured.emissiveCores());
         assertEquals(FrameMaterialPolicy.ALL_ROLES, captured.ordinaryMask()); assertEquals(0, noPack.bodyBlockLightFloor());
-        assertFalse(noPack.selectedEmission()); assertEquals(192, recovered.bodyBlockLightFloor()); assertTrue(recovered.emissiveCores());
+        assertFalse(noPack.selectedEmission()); assertEquals(240, recovered.bodyBlockLightFloor()); assertTrue(recovered.emissiveCores());
         assertEquals("retry", captured.fallbackReason());
+    }
+
+    @Test void explicitP26MinimumRemainsCompatibleWhileTheNewContrastAcceptsBlock15() {
+        assertEquals(192, new FrameMaterialPolicy(AtmosphereOwner.AUTO, true, true, false, false, "", 192).bodyBlockLightFloor());
+        assertEquals(240, new FrameMaterialPolicy(AtmosphereOwner.AUTO, true, true, false, false, "", 240).bodyBlockLightFloor());
+        assertThrows(IllegalArgumentException.class, () -> new FrameMaterialPolicy(AtmosphereOwner.AUTO, true, true, false, false, "", 224));
+        assertThrows(IllegalArgumentException.class, () -> new FrameMaterialPolicy(AtmosphereOwner.AUTO, false, true, false, false, "", 240));
+        assertThrows(IllegalArgumentException.class, () -> new FrameMaterialPolicy(AtmosphereOwner.AUTO, true, false, false, false, "", 240));
     }
 }

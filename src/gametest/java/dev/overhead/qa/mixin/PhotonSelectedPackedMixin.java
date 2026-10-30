@@ -30,7 +30,8 @@ public abstract class PhotonSelectedPackedMixin {
     @Inject(method = "emitIrisEntitySelected(Lcom/mojang/blaze3d/vertex/VertexConsumer;I)I", at = @At("HEAD"), require = 1, remap = false)
     private void overheadqa$entityBegin(VertexConsumer out, int mask, CallbackInfoReturnable<Integer> ci) { begin(2, mask); }
     @Inject(method = "emitIrisEntitySelected(Lcom/mojang/blaze3d/vertex/VertexConsumer;I)I", at = @At("RETURN"), require = 1, remap = false)
-    private void overheadqa$entityReturned(VertexConsumer out, int mask, CallbackInfoReturnable<Integer> ci) { returned(2, ci.getReturnValueI()); }
+    private void overheadqa$entityReturned(VertexConsumer out, int mask, CallbackInfoReturnable<Integer> ci) { returned(2, ci.getReturnValueI());
+        PhotonPresentationEvidence.naturalEmissionReturned(this,mask,ci.getReturnValueI()); }
     @Inject(method = "emitIrisParticleSelected(Lcom/mojang/blaze3d/vertex/VertexConsumer;I)I", at = @At("HEAD"), require = 1, remap = false)
     private void overheadqa$particleBegin(VertexConsumer out, int mask, CallbackInfoReturnable<Integer> ci) { begin(3, mask); }
     @Inject(method = "emitIrisParticleSelected(Lcom/mojang/blaze3d/vertex/VertexConsumer;I)I", at = @At("RETURN"), require = 1, remap = false)

@@ -21,12 +21,12 @@ def histogram(value,*,deltas=False):
             parts=pair.split(',');require(len(parts)==(1 if deltas else 2)
                 and all(p.isdigit() and str(int(p))==p and 0<=int(p)<=240 and int(p)%16==0 for p in parts),'unknown UV2/delta bin')
 
-def floor_contract(source,forwarded,deltas):
+def floor_contract(source,forwarded,deltas,*,floor=192):
     histogram(source);histogram(forwarded);histogram(deltas,deltas=True)
     for role in ROLES:
         expected={};changes={}
         for pair,vertices in source[role].items():
-            block,sky=map(int,pair.split(','));out=max(block,192) if role=='LIT_BODY' else block
+            block,sky=map(int,pair.split(','));out=max(block,floor) if role=='LIT_BODY' else block
             key=f'{out},{sky}';expected[key]=expected.get(key,0)+vertices
             change=str(out-block);changes[change]=changes.get(change,0)+vertices
         require(forwarded[role]==expected and deltas[role]==changes,'actual UV2 changed original sky/brighter inputs/non-BODY or missed captured floor192')
@@ -36,22 +36,31 @@ def difference(now,old):
 
 def validate_photon_body_minimum(main):
     # The default P25 entry remains exact. This explicit selector alone opts into the new pinned policy.
-    result=validate_photon_presentation(main,body_minimum=True)
-    ledger=main.get('photonBodyMinimum')
+    return _validate_body(main,body_maximum=False)
+
+def _validate_body(main,*,body_maximum):
+    require(type(body_maximum) is bool,'explicit maximum selector must be boolean')
+    sha,policy,floor,key=PRODUCTION_SHA,POLICY,192,'photonBodyMinimum'
+    if body_maximum:
+        from photon_body_maximum_evidence import PRODUCTION_SHA as maximum_sha,POLICY as maximum_policy
+        sha,policy,floor,key=maximum_sha,maximum_policy,240,'photonBodyMaximum'
+    require(('photonBodyMinimum' if body_maximum else 'photonBodyMaximum') not in main,'candidate witness keys must not coexist')
+    result=validate_photon_presentation(main,body_minimum=not body_maximum,body_maximum=body_maximum)
+    ledger=main.get(key)
     exact_keys(ledger,{'schemaVersion','policy','status','productionJarSha256','checkpoints','worldClosedNormally',
                        'gpuCompletionClaimed','performanceAcceptance'},'P26 actual body witness ledger')
-    require(type(ledger['schemaVersion']) is int and ledger['schemaVersion']==1 and ledger['policy']==POLICY
+    require(type(ledger['schemaVersion']) is int and ledger['schemaVersion']==1 and ledger['policy']==policy
         and ledger['status']=='actual_body_floor_observed_requires_natural_visual_review'
-        and ledger['productionJarSha256']==PRODUCTION_SHA and ledger['worldClosedNormally'] is True
+        and ledger['productionJarSha256']==sha and ledger['worldClosedNormally'] is True
         and ledger['gpuCompletionClaimed'] is False and ledger['performanceAcceptance'] is False,'P26 witness identity/normal close/scope differs')
     points=ledger['checkpoints'];require(isinstance(points,list) and len(points)==6,'all six natural/constructed P26 boundaries required')
     for index,(point,name,base) in enumerate(zip(points,CHECKPOINTS,main['photonPresentation']['checkpoints'])):
         exact_keys(point,{'name','counters','phaseDelta','capturedBodyFloor','sourceUv2','forwardedUv2','blockDeltas',
                          'sourceUv2Delta','forwardedUv2Delta','blockDeltasDelta'},'P26 exact observed stream checkpoint')
-        require(point['name']==name and type(point['capturedBodyFloor']) is int and point['capturedBodyFloor']==192,'actual callback/captured policy floor missing')
+        require(point['name']==name and type(point['capturedBodyFloor']) is int and point['capturedBodyFloor']==floor,'actual callback/captured policy floor missing')
         counts(point['counters'],COUNTERS);counts(point['phaseDelta'],COUNTERS)
-        floor_contract(point['sourceUv2'],point['forwardedUv2'],point['blockDeltas'])
-        floor_contract(point['sourceUv2Delta'],point['forwardedUv2Delta'],point['blockDeltasDelta'])
+        floor_contract(point['sourceUv2'],point['forwardedUv2'],point['blockDeltas'],floor=floor)
+        floor_contract(point['sourceUv2Delta'],point['forwardedUv2Delta'],point['blockDeltasDelta'],floor=floor)
         values=point['counters']
         require(sum(sum(bins.values()) for bins in point['forwardedUv2'].values())==values['uv2Calls']
             and sum(point['forwardedUv2']['LIT_BODY'].values())==values['bodyVertices']
@@ -76,5 +85,5 @@ def validate_photon_body_minimum(main):
         require(delta['bodyVertices']==base['programRoleDelta']['ENTITIES_TRANSLUCENT:LIT_BODY']
             and delta['legacyVertices']==base['programRoleDelta']['ENTITIES_TRANSLUCENT:LEGACY']
             and delta['bodyEmitterReturns']<base['phaseDelta']['selectedEntityCalls'],'new callback/UV2 witnesses disagree with actual assigned program/role/return evidence')
-    return {**result,'actualCapturedBodyFloor':192,'actualForwardedUv2Observed':True,
+    return {**result,'actualCapturedBodyFloor':floor,'actualForwardedUv2Observed':True,
             'naturalVisualAcceptance':False,'compatibilityAcceptance':False,'performanceAcceptance':False,'gpuCompletionClaimed':False}

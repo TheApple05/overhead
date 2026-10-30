@@ -22,7 +22,7 @@ public abstract class PhotonBodyMinimumPackedMixin {
             PhotonPresentationEvidence.emissionBegin(2,true,this,mask);ShaderCompatibilityEvidence.emissionBegin(2,this);
             int actual=original.call(consumer,mask,floor);
             PhotonPresentationEvidence.emissionReturned(2,true,actual);ShaderCompatibilityEvidence.emissionReturned(2,this,actual);
-            PhotonBodyMinimumEvidence.emitterReturned(actual);return actual;
+            PhotonBodyMinimumEvidence.emitterReturned(actual);PhotonPresentationEvidence.naturalEmissionReturned(this,mask,actual);return actual;
         }finally{if(begun)PhotonBodyMinimumEvidence.emitterClosed();}
     }
     @WrapOperation(method="emitIrisEntitySelectedBodyLit(Lcom/mojang/blaze3d/vertex/VertexConsumer;II)I",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/vertex/VertexConsumer;setUv2(II)Lcom/mojang/blaze3d/vertex/VertexConsumer;"),require=1,remap=false)
