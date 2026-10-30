@@ -43,6 +43,9 @@ costs. The simulation and release targets remain open.
 
 The [Photon routing follow-up](docs/public/SHADER_PHOTON_PREVIEW25.md) completes
 its runtime checks, while recognizable wildlife remains below the visual target.
+The later [body-light experiment](docs/public/SHADER_PHOTON_PREVIEW26.md) makes
+nearby bodies clearer but still scores 2/16 recognizable natural samples; it
+remains on a separate experimental branch.
 
 The playable **0.3.0-preview.24-sky+mc26.3** adds individual satellites and
 Starlink-style trains with separate Sky switches and a 14-light limit. One natural

@@ -76,7 +76,11 @@
     "javaTests": 349,
     "packedFixtures": 45,
     "cloudFixtures": 108,
-    "nativeTested": false,
+    "nativeTested": true,
+    "naturalRecognizableSamples": 2,
+    "naturalVisualSampleCount": 16,
+    "naturalVisualAcceptance": false,
+    "followupReport": "SHADER_PHOTON_PREVIEW26.json",
     "includedInSatellitePreview24": false
   },
   "mediaPublished": false,

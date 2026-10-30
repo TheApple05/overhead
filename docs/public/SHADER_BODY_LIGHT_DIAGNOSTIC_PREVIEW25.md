@@ -44,6 +44,8 @@ Raw images and reports remain local.
 A separate preview26 candidate applies the tested minimum of 192 only to explicit
 BODY spans under recognized active Photon 1.4. It preserves the old emitters and
 native/legacy paths and keeps CORE separate. Its 349 Java tests and 45/108 golden
-fixtures pass, but this new production path has no native or natural-visibility
-pass yet. It is not included in the playable satellite preview24 checkpoint.
+fixtures pass. A subsequent [natural test](SHADER_PHOTON_PREVIEW26.md) confirms
+the actual shader inputs and a clean exit, but recognizable anatomy remains
+2/16: the visual gate still fails. It is not included in the playable satellite
+preview24 checkpoint.
 Performance, shader/LOD compatibility and stable-release acceptance remain open.
