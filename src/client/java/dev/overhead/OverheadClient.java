@@ -144,9 +144,9 @@ public final class OverheadClient implements ClientModInitializer {
         var ocean = environment.ocean();
         List<AmbientSceneSnapshot.Range> ranges = new ArrayList<>(ocean.visibleEffects().size() + ocean.visibleAnimals().size());
         for (var effect : ocean.visibleEffects())
-            ranges.add(new AmbientSceneSnapshot.Range(effect.firstQuad(), effect.quadCount(), false));
+            ranges.add(new AmbientSceneSnapshot.Range(effect.firstQuad(), effect.quadCount(), false, effect.shaderRoles()));
         for (var animal : ocean.visibleAnimals())
-            ranges.add(new AmbientSceneSnapshot.Range(animal.firstQuad(), animal.quadCount(), true));
+            ranges.add(new AmbientSceneSnapshot.Range(animal.firstQuad(), animal.quadCount(), true, animal.shaderRoles()));
         // EnvironmentEffects reserves this exact Swarm prefix before incidental geometry.
         var environmentBatch = AmbientSceneSnapshot.Batch.boundedPrefix(environment.snapshot(), ocean.snapshot().size(), ranges);
         long previousCloudBuilds = cloudGroups.builds();

@@ -17,8 +17,19 @@ public final class AmbientSceneSnapshot {
     public static final int CLOUD_GROUP_SIZE = 64;
 
     /** Producer-local face range. Only complete animals require atomic admission. */
-    public record Range(int firstQuad, int quadCount, boolean wholeAnimal) { }
-    public record MeshGroup(int firstQuad, int quadCount, boolean wholeAnimal, AABB sweptBounds) { }
+    public record Range(int firstQuad, int quadCount, boolean wholeAnimal, ShaderMaterialRoles.Layout shaderRoles) {
+        public Range { shaderRoles=ShaderMaterialRoles.orLegacy(shaderRoles,quadCount); }
+        public Range(int firstQuad,int quadCount,boolean wholeAnimal) {
+            this(firstQuad,quadCount,wholeAnimal,ShaderMaterialRoles.Layout.LEGACY);
+        }
+    }
+    public record MeshGroup(int firstQuad, int quadCount, boolean wholeAnimal, AABB sweptBounds,
+                            ShaderMaterialRoles.Layout shaderRoles) {
+        public MeshGroup { shaderRoles=ShaderMaterialRoles.orLegacy(shaderRoles,quadCount); }
+        public MeshGroup(int firstQuad,int quadCount,boolean wholeAnimal,AABB sweptBounds) {
+            this(firstQuad,quadCount,wholeAnimal,sweptBounds,ShaderMaterialRoles.Layout.LEGACY);
+        }
+    }
     public record PublicationWork(long boundsEndpointVisits, int cloudBatchesBuilt) {
         public static final PublicationWork NONE = new PublicationWork(0, 0);
     }
@@ -65,7 +76,7 @@ public final class AmbientSceneSnapshot {
             for (Range range : ranges) {
                 BoundResult result = bounds(faces, range.firstQuad, range.quadCount);
                 visits += result.visits;
-                groups.add(new MeshGroup(range.firstQuad, range.quadCount, range.wholeAnimal, result.box));
+                groups.add(new MeshGroup(range.firstQuad, range.quadCount, range.wholeAnimal, result.box, range.shaderRoles));
             }
             return new Batch(faces, List.copyOf(groups), visits, false);
         }
@@ -181,17 +192,21 @@ public final class AmbientSceneSnapshot {
         final AmbientSceneSnapshot snapshot;
         final Object currentWorld;
         final RenderRangePolicy rangePolicy;
+        final boolean retainShaderRoles;
         private final List<AmbientQuad> faces;
         FrameCounters counters = FrameCounters.EMPTY;
         FaceView(AmbientSceneSnapshot snapshot, Object currentWorld) {
             this(snapshot, currentWorld, RenderRangePolicy.UNRESTRICTED);
         }
         FaceView(AmbientSceneSnapshot snapshot, Object currentWorld, RenderRangePolicy rangePolicy) {
+            this(snapshot,currentWorld,rangePolicy,false);
+        }
+        FaceView(AmbientSceneSnapshot snapshot,Object currentWorld,RenderRangePolicy rangePolicy,boolean retainShaderRoles) {
             this.snapshot = snapshot; this.currentWorld = currentWorld;
-            this.rangePolicy = rangePolicy; faces = snapshot.rawFaces;
+            this.rangePolicy = rangePolicy; this.retainShaderRoles=retainShaderRoles; faces = snapshot.rawFaces;
         }
         FaceView(List<AmbientQuad> faces, RenderRangePolicy rangePolicy) {
-            snapshot = null; currentWorld = null; this.faces = faces; this.rangePolicy = rangePolicy;
+            snapshot = null; currentWorld = null; this.faces = faces; this.rangePolicy = rangePolicy; retainShaderRoles=false;
         }
         @Override public AmbientQuad get(int index) {
             if (index < 0 || index >= size()) throw new IndexOutOfBoundsException(index);
@@ -201,11 +216,12 @@ public final class AmbientSceneSnapshot {
         Prepared prepare(Frustum frustum, Vec3d camera) {
             Trace trace = new Trace(snapshot == null ? 0 : snapshot.generation, size());
             return snapshot == null ? new Prepared(faces.subList(0, size()), new BitSet(), List.of(), trace)
-                    : snapshot.prepare(currentWorld, frustum, camera, rangePolicy, trace);
+                    : snapshot.prepare(currentWorld, frustum, camera, rangePolicy, trace, retainShaderRoles);
         }
     }
 
-    private Prepared prepare(Object currentWorld, Frustum frustum, Vec3d camera, RenderRangePolicy rangePolicy, Trace trace) {
+    private Prepared prepare(Object currentWorld, Frustum frustum, Vec3d camera, RenderRangePolicy rangePolicy, Trace trace,
+                             boolean retainShaderRoles) {
         if (!matchesWorld(currentWorld)) {
             trace.staleWorld = true;
             return new Prepared(List.of(), new BitSet(), List.of(), trace);
@@ -222,7 +238,7 @@ public final class AmbientSceneSnapshot {
                 if (group.wholeAnimal && end > limit) {
                     rejected.set(first, limit); trace.animalsRejectedBySourceCap++; continue;
                 }
-                if (group.wholeAnimal) animals.add(new Range(first, group.quadCount, true));
+                if (group.wholeAnimal) animals.add(new Range(first, group.quadCount, true, group.shaderRoles));
                 if (group.sweptBounds == null) trace.unknownBoundsGroups++;
                 // An animal is admitted as a whole. Unknown bounds cannot prove it nearby;
                 // unrestricted extraction retains the historical per-face fallback.
@@ -237,7 +253,8 @@ public final class AmbientSceneSnapshot {
                 }
             }
         }
-        return new Prepared(rawFaces.subList(0, limit), rejected, List.copyOf(animals), trace);
+        return new Prepared(rawFaces.subList(0, limit), rejected, List.copyOf(animals), trace,
+                retainShaderRoles ? batches : List.of());
     }
 
     /** Extraction-local cursor/counters. Published faces, bounds and masks are never mutated. */
@@ -245,13 +262,39 @@ public final class AmbientSceneSnapshot {
         private final List<AmbientQuad> faces;
         private final BitSet rejected;
         private final List<Range> animals;
+        private final List<PlacedBatch> roleBatches;
         final Trace trace;
         private int animalCursor;
+        private int roleBatchCursor,roleGroupCursor,previousRoleIndex=-1;
         Prepared(List<AmbientQuad> faces, BitSet rejected, List<Range> animals, Trace trace) {
+            this(faces,rejected,animals,trace,List.of());
+        }
+        private Prepared(List<AmbientQuad> faces,BitSet rejected,List<Range> animals,Trace trace,List<PlacedBatch> roleBatches) {
             this.faces = faces; this.rejected = rejected; this.animals = animals; this.trace = trace;
+            this.roleBatches=roleBatches;
         }
         int size() { return faces.size(); }
         AmbientQuad face(int index) { return rejected.get(index) ? null : faces.get(index); }
+        /** Walk existing immutable groups by original source index; rejected faces never shift roles. */
+        ShaderMaterialRoles.Role roleAt(int index) {
+            if(index<0 || index>=faces.size() || rejected.get(index))return ShaderMaterialRoles.Role.LEGACY;
+            if(index<previousRoleIndex) {roleBatchCursor=0;roleGroupCursor=0;}
+            previousRoleIndex=index;
+            while(roleBatchCursor<roleBatches.size()) {
+                PlacedBatch placed=roleBatches.get(roleBatchCursor);
+                if(index>=placed.firstQuad+placed.batch.faces.size()) {roleBatchCursor++;roleGroupCursor=0;continue;}
+                if(index<placed.firstQuad || placed.batch.invalidMetadata)return ShaderMaterialRoles.Role.LEGACY;
+                int local=index-placed.firstQuad;
+                List<MeshGroup> groups=placed.batch.groups;
+                while(roleGroupCursor<groups.size()) {
+                    MeshGroup group=groups.get(roleGroupCursor);
+                    if(local>=group.firstQuad+group.quadCount) {roleGroupCursor++;continue;}
+                    return local<group.firstQuad ? ShaderMaterialRoles.Role.LEGACY : group.shaderRoles.roleAt(local-group.firstQuad);
+                }
+                return ShaderMaterialRoles.Role.LEGACY;
+            }
+            return ShaderMaterialRoles.Role.LEGACY;
+        }
         int skipAnimal(int index, int remainingQuads) {
             while (animalCursor < animals.size()
                     && animals.get(animalCursor).firstQuad + animals.get(animalCursor).quadCount <= index) animalCursor++;

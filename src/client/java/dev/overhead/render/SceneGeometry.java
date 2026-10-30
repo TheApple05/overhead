@@ -44,6 +44,15 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         return new SnapshotExtraction(geometry, view.counters);
     }
 
+    /** Opt-in semantic metadata only: admission, attributes and all four emitters remain unchanged. */
+    static SnapshotExtraction extractSnapshotWithShaderRolesWithinRange(SceneSnapshot scene, AmbientSceneSnapshot ambient, Object currentWorld,
+                                                                        CameraRenderState camera, float partialTicks, float starBrightness,
+                                                                        RenderRangePolicy rangePolicy) {
+        var view=new AmbientSceneSnapshot.FaceView(ambient,currentWorld,rangePolicy,true);
+        SceneGeometry geometry=extract(scene,view,camera,partialTicks,starBrightness);
+        return new SnapshotExtraction(geometry,view.counters);
+    }
+
     static SceneGeometry extractWithinRange(SceneSnapshot scene, List<AmbientQuad> ambient, CameraRenderState camera,
                                             float partialTicks, float starBrightness, RenderRangePolicy rangePolicy) {
         return extract(scene, new AmbientSceneSnapshot.FaceView(ambient, rangePolicy), camera, partialTicks, starBrightness);
@@ -56,6 +65,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 ? view.rangePolicy : RenderRangePolicy.UNRESTRICTED;
         AmbientSceneSnapshot.Prepared grouped = ambient instanceof AmbientSceneSnapshot.FaceView view
                 ? view.prepare(cameraState.cullFrustum, camera) : null;
+        boolean retainShaderRoles=ambient instanceof AmbientSceneSnapshot.FaceView view && view.retainShaderRoles;
         if (grouped != null && grouped.trace.staleWorld) scene = SceneSnapshot.empty(0);
         Context context = new Context(camera, cameraState.cullFrustum,
                 Math.max(64, cameraState.depthFar * .96), Math.clamp(partialTicks, 0, 1),
@@ -82,8 +92,9 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             AmbientQuad q = grouped == null ? ambient.get(i) : grouped.face(i);
             if (q == null || !rangePolicy.allowsQuad(q, camera)) continue;
             if (grouped != null) grouped.delivering(q);
-            if (q.afterTerrain()) ambientSurfaces.add(q, surfaces.size(), context);
-            else ambientTransparent.add(q, transparent.size(), context);
+            byte shaderRole=retainShaderRoles ? ShaderMaterialRoles.code(grouped.roleAt(i)) : 0;
+            if (q.afterTerrain()) ambientSurfaces.add(q, surfaces.size(), context,shaderRole);
+            else ambientTransparent.add(q, transparent.size(), context,shaderRole);
         }
         // Whole segments are sorted, not entire trails; crossed trails remain consistently ordered.
         transparent.sort(Comparator.comparingDouble(Quad::distanceSquared).reversed());
@@ -112,7 +123,8 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 out.quad(generated.get(generatedIndex++), context.camera);
             } else {
                 int slot = ambient.slot(ambientIndex++);
-                out.quad(ambient.faces[slot], ambient.distances[slot], context);
+                if(ambient.shaderRoles==null)out.quad(ambient.faces[slot],ambient.distances[slot],context);
+                else out.quad(ambient.faces[slot],ambient.distances[slot],context,ambient.shaderRoles[slot]);
             }
         }
     }
@@ -482,9 +494,13 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         AmbientQuad[] faces;
         double[] distances;
         int[] order;
+        byte[] shaderRoles;
         int size;
 
         void add(AmbientQuad q, int generatedSize, Context context) {
+            add(q,generatedSize,context,(byte)0);
+        }
+        void add(AmbientQuad q,int generatedSize,Context context,byte shaderRole) {
             Vec3d a = q.a(), b = q.b(), c = q.c(), d = q.d();
             AmbientQuad.Previous previous = q.previous();
             if (previous == null && !finite(a, b, c, d)) return;
@@ -520,7 +536,10 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 int capacity = Math.min(MAX_QUADS, faces == null ? 16 : faces.length * 2);
                 faces = faces == null ? new AmbientQuad[capacity] : Arrays.copyOf(faces, capacity);
                 distances = distances == null ? new double[capacity] : Arrays.copyOf(distances, capacity);
+                if(shaderRoles!=null)shaderRoles=Arrays.copyOf(shaderRoles,capacity);
             }
+            if(shaderRoles==null && shaderRole!=0)shaderRoles=new byte[faces.length];
+            if(shaderRoles!=null)shaderRoles[size]=shaderRole;
             faces[size] = q; distances[size++] = distanceSquared;
         }
 
@@ -571,14 +590,24 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         private final float[] uv;
         /** Null preserves legacy fullbright input. A byte packs block/sky nibbles for one triangle. */
         private final byte[] shaderLight;
+        /** Optional producer roles, one per complete triangle. Null retains legacy metadata. */
+        private final byte[] shaderRoles;
         Packed(float[] positions, int[] colors) {
             this(positions, colors, defaultUv(colors.length));
         }
         Packed(float[] positions, int[] colors, float[] uv) { this(positions, colors, uv, null); }
         Packed(float[] positions, int[] colors, float[] uv, byte[] shaderLight) {
+            this(positions,colors,uv,shaderLight,null);
+        }
+        Packed(float[] positions,int[] colors,float[] uv,byte[] shaderLight,byte[] shaderRoles) {
             if (shaderLight != null && shaderLight.length != (colors.length + 2) / 3)
                 throw new IllegalArgumentException("Shader light must have one entry per triangle");
+            if(shaderRoles!=null) {
+                if(shaderRoles.length!=(colors.length+2)/3)throw new IllegalArgumentException("Shader roles must have one entry per triangle");
+                for(byte role:shaderRoles)if(!ShaderMaterialRoles.validCode(role))throw new IllegalArgumentException("Unknown shader role");
+            }
             this.positions = positions; this.colors = colors; this.uv = uv; this.shaderLight = shaderLight;
+            this.shaderRoles=shaderRoles;
         }
         private static float[] defaultUv(int count) {
             float[] uv = new float[count * 2];
@@ -589,6 +618,18 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             return uv;
         }
         int vertexCount() { return colors.length; }
+        boolean hasShaderRoles() { return shaderRoles!=null; }
+        ShaderMaterialRoles.Role roleAtTriangle(int triangle) {
+            if(triangle<0 || triangle>=(colors.length+2)/3)throw new IndexOutOfBoundsException(triangle);
+            return shaderRoles==null ? ShaderMaterialRoles.Role.LEGACY : ShaderMaterialRoles.fromCode(shaderRoles[triangle]);
+        }
+        int vertexCountForRole(ShaderMaterialRoles.Role role) {
+            java.util.Objects.requireNonNull(role,"role");
+            if(shaderRoles==null)return role==ShaderMaterialRoles.Role.LEGACY ? colors.length : 0;
+            int count=0;
+            for(int i=0;i<shaderRoles.length;i++)if(ShaderMaterialRoles.fromCode(shaderRoles[i])==role)count+=Math.min(3,colors.length-i*3);
+            return count;
+        }
         void emit(VertexConsumer buffer) {
             for (int i = 0; i < colors.length; i++) {
                 buffer.addVertex(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
@@ -642,6 +683,8 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         float[] uv;
         int[] colors;
         byte[] shaderLight;
+        byte[] shaderRoles;
+        byte currentShaderRole;
         AmbientQuad.Material material = AmbientQuad.Material.PLAIN;
         int size;
         Builder(int maximum) { this(maximum, 256); }
@@ -698,6 +741,11 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             triangle(ax, ay, az, cx, cy, cz, dx, dy, dz, ca, cc, cd, context.camera,
                     q.material(), q.frame(), u0, v0, u1, v1, u0, v1);
         }
+        void quad(AmbientQuad q,double distanceSquared,Context context,byte shaderRole) {
+            currentShaderRole=shaderRole;
+            quad(q,distanceSquared,context);
+            currentShaderRole=0;
+        }
         void triangle(Vec3d a, Vec3d b, Vec3d c, int ca, int cb, int cc, Vec3d camera,
                       AmbientQuad.Material material, int frame, float au, float av, float bu, float bv, float cu, float cv) {
             if (colors == null) throw new IllegalStateException("Geometry builder has already been finished");
@@ -709,6 +757,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 Arrays.fill(shaderLight, FULLBRIGHT_LIGHT);
             }
             if (shaderLight != null) shaderLight[size / 3] = light;
+            recordShaderRole();
             vertex(a, ca, camera, material, frame, au, av); vertex(b, cb, camera, material, frame, bu, bv); vertex(c, cc, camera, material, frame, cu, cv);
         }
         private void triangle(double ax, double ay, double az, double bx, double by, double bz,
@@ -723,6 +772,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 Arrays.fill(shaderLight, FULLBRIGHT_LIGHT);
             }
             if (shaderLight != null) shaderLight[size / 3] = light;
+            recordShaderRole();
             vertex(ax, ay, az, ca, camera, material, frame, au, av);
             vertex(bx, by, bz, cb, camera, material, frame, bu, bv);
             vertex(cx, cy, cz, cc, camera, material, frame, cu, cv);
@@ -734,12 +784,17 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
             // daylight colors can be separated from raw shader albedo and checked with real packs.
             return switch (material) { case FISH, JELLY, FIN -> SKY_ONLY_LIGHT; default -> FULLBRIGHT_LIGHT; };
         }
+        private void recordShaderRole() {
+            if(shaderRoles==null && currentShaderRole!=0)shaderRoles=new byte[(colors.length+2)/3];
+            if(shaderRoles!=null)shaderRoles[size/3]=currentShaderRole;
+        }
         private void ensure(int needed) {
             if (needed <= colors.length) return;
             int capacity = Math.min(maximum, Math.max(needed, colors.length * 2));
             colors = Arrays.copyOf(colors, capacity); positions = Arrays.copyOf(positions, capacity * 3);
             uv = Arrays.copyOf(uv, capacity * 2);
             if (shaderLight != null) shaderLight = Arrays.copyOf(shaderLight, (capacity + 2) / 3);
+            if(shaderRoles!=null)shaderRoles=Arrays.copyOf(shaderRoles,(capacity+2)/3);
         }
         private void vertex(Vec3d p, int color, Vec3d camera, AmbientQuad.Material material, int frame, float u, float v) {
             positions[size * 3] = (float) (p.x() - camera.x());
@@ -758,12 +813,13 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         }
         Packed finish() {
             if (colors == null) throw new IllegalStateException("Geometry builder has already been finished");
-            Packed packed = size == colors.length ? new Packed(positions, colors, uv, shaderLight)
+            Packed packed = size == colors.length ? new Packed(positions, colors, uv, shaderLight,shaderRoles)
                     : new Packed(Arrays.copyOf(positions, size * 3), Arrays.copyOf(colors, size), Arrays.copyOf(uv, size * 2),
-                            shaderLight == null ? null : Arrays.copyOf(shaderLight, (size + 2) / 3));
+                            shaderLight == null ? null : Arrays.copyOf(shaderLight, (size + 2) / 3),
+                            shaderRoles==null ? null : Arrays.copyOf(shaderRoles,(size+2)/3));
             // Queued render state can outlive this extraction. Transfer ownership once; no pool
             // or retained mutable builder may write any array now owned by Packed.
-            positions = null; colors = null; uv = null; shaderLight = null;
+            positions = null; colors = null; uv = null; shaderLight = null; shaderRoles=null;
             return packed;
         }
     }

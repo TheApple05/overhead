@@ -1,6 +1,7 @@
 package dev.overhead.environment;
 
 import dev.overhead.render.AmbientQuad;
+import dev.overhead.render.ShaderMaterialRoles;
 import dev.overhead.scene.Vec3d;
 
 import java.util.ArrayList;
@@ -14,7 +15,49 @@ import java.util.Objects;
  */
 public final class OceanWildlifeGeometry {
     private static final double TAU = Math.PI * 2;
+    private static final ShaderTopology FISH_DETAILED = new ShaderTopology(
+            ShaderMaterialRoles.layout(28, span(0,21,ShaderMaterialRoles.Role.LIT_BODY),span(21,2,ShaderMaterialRoles.Role.ORGANISM_CORE),
+                    span(23,1,ShaderMaterialRoles.Role.LIT_BODY),span(24,2,ShaderMaterialRoles.Role.ORGANISM_CORE),span(26,2,ShaderMaterialRoles.Role.SOFT_HALO)),
+            materials(14,AmbientQuad.Material.FISH,6,AmbientQuad.Material.FIN,1,AmbientQuad.Material.PLAIN,
+                    2,AmbientQuad.Material.GLOW,1,AmbientQuad.Material.PLAIN,4,AmbientQuad.Material.GLOW));
+    private static final ShaderTopology FISH_REDUCED = new ShaderTopology(
+            ShaderMaterialRoles.layout(12, span(0,8,ShaderMaterialRoles.Role.LIT_BODY), span(8,1,ShaderMaterialRoles.Role.ORGANISM_CORE),
+                    span(9,1,ShaderMaterialRoles.Role.LIT_BODY), span(10,1,ShaderMaterialRoles.Role.ORGANISM_CORE), span(11,1,ShaderMaterialRoles.Role.SOFT_HALO)),
+            materials(4,AmbientQuad.Material.FISH,4,AmbientQuad.Material.FIN,1,AmbientQuad.Material.GLOW,
+                    1,AmbientQuad.Material.FIN,2,AmbientQuad.Material.GLOW));
+    private static final ShaderTopology JELLY_DETAILED = new ShaderTopology(
+            ShaderMaterialRoles.layout(48, span(0,22,ShaderMaterialRoles.Role.LIT_BODY),
+                    span(22,24,ShaderMaterialRoles.Role.ORGANISM_CORE), span(46,2,ShaderMaterialRoles.Role.SOFT_HALO)),
+            materials(22,AmbientQuad.Material.JELLY,4,AmbientQuad.Material.GLOW,
+                    3,AmbientQuad.Material.JELLY,1,AmbientQuad.Material.GLOW,3,AmbientQuad.Material.JELLY,1,AmbientQuad.Material.GLOW,
+                    3,AmbientQuad.Material.JELLY,1,AmbientQuad.Material.GLOW,3,AmbientQuad.Material.JELLY,1,AmbientQuad.Material.GLOW,
+                    4,AmbientQuad.Material.JELLY,2,AmbientQuad.Material.GLOW));
+    private static final ShaderTopology JELLY_REDUCED = new ShaderTopology(
+            ShaderMaterialRoles.layout(12, span(0,6,ShaderMaterialRoles.Role.LIT_BODY),
+                    span(6,4,ShaderMaterialRoles.Role.ORGANISM_CORE), span(10,2,ShaderMaterialRoles.Role.SOFT_HALO)),
+            materials(9,AmbientQuad.Material.JELLY,3,AmbientQuad.Material.GLOW));
     private OceanWildlifeGeometry() { }
+
+    /** Kind and selected LOD come from the producer; count/material checks only guard topology drift. */
+    public static ShaderMaterialRoles.Layout shaderRoleLayout(boolean jelly, boolean detailed, List<AmbientQuad> mesh) {
+        ShaderTopology topology = jelly ? (detailed ? JELLY_DETAILED : JELLY_REDUCED)
+                : (detailed ? FISH_DETAILED : FISH_REDUCED);
+        return ShaderMaterialRoles.matchesMaterials(mesh, topology.materials) ? topology.layout : ShaderMaterialRoles.Layout.LEGACY;
+    }
+    private record ShaderTopology(ShaderMaterialRoles.Layout layout, AmbientQuad.Material[] materials) { }
+    private static ShaderMaterialRoles.Span span(int first,int count,ShaderMaterialRoles.Role role) {
+        return new ShaderMaterialRoles.Span(first,count,role);
+    }
+    /** Static topology declarations only; no per-animal role array is constructed. */
+    private static AmbientQuad.Material[] materials(Object... runs) {
+        int count=0;
+        for(int i=0;i<runs.length;i+=2)count+=(Integer)runs[i];
+        AmbientQuad.Material[] result=new AmbientQuad.Material[count];int at=0;
+        for(int i=0;i<runs.length;i+=2) {
+            int length=(Integer)runs[i];java.util.Arrays.fill(result,at,at+length,(AmbientQuad.Material)runs[i+1]);at+=length;
+        }
+        return result;
+    }
 
     /** Conservative vertex radii, including the attached soft glow. */
     public static double radius(boolean jelly, double size) { return (jelly ? .48 : .40) * size; }

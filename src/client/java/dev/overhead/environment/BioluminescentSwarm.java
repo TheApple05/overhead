@@ -1,6 +1,7 @@
 package dev.overhead.environment;
 
 import dev.overhead.render.AmbientQuad;
+import dev.overhead.render.ShaderMaterialRoles;
 import dev.overhead.scene.Observation;
 import dev.overhead.scene.SceneSettings;
 import dev.overhead.scene.Vec3d;
@@ -40,6 +41,13 @@ public final class BioluminescentSwarm {
             uvGrid(1, new float[]{0, .3f, .7f, 1}), uvGrid(2, new float[]{0, .3f, .7f, 1}),
             uvGrid(3, new float[]{0, .3f, .7f, 1}), SURFACE_CURRENT_UV};
     private static final double MAX_DISTANCE = 144;
+    static final ShaderMaterialRoles.Layout SURFACE_BLOOM_ROLES = ShaderMaterialRoles.uniform(1,ShaderMaterialRoles.Role.SOFT_HALO);
+    static final ShaderMaterialRoles.Layout SURFACE_GLINT_ROLES = ShaderMaterialRoles.uniform(3,ShaderMaterialRoles.Role.SOFT_HALO);
+    static final ShaderMaterialRoles.Layout CURRENT_ROLES = ShaderMaterialRoles.uniform(4,ShaderMaterialRoles.Role.SOFT_HALO);
+    static final ShaderMaterialRoles.Layout CREST_ROLES = ShaderMaterialRoles.layout(4,
+            new ShaderMaterialRoles.Span(0,3,ShaderMaterialRoles.Role.SOFT_HALO),new ShaderMaterialRoles.Span(3,1,ShaderMaterialRoles.Role.LEGACY));
+    static final ShaderMaterialRoles.Layout PLANKTON_ROLES = ShaderMaterialRoles.layout(5,
+            new ShaderMaterialRoles.Span(0,1,ShaderMaterialRoles.Role.SOFT_HALO),new ShaderMaterialRoles.Span(1,4,ShaderMaterialRoles.Role.ORGANISM_CORE));
     private final List<Animal> animals = new ArrayList<>();
     private final LinkedHashMap<OceanHabitatLayout.Cell, Habitat> habitats = new LinkedHashMap<>();
     private final Map<OceanHabitatLayout.Cell, Long> attempted = new HashMap<>();
@@ -59,8 +67,20 @@ public final class BioluminescentSwarm {
     private int planktonQuads, currentQuads, surfaceQuads;
     private boolean previewMode;
 
-    public record VisibleAnimal(long id, Vec3d center, double radius, boolean jelly, int firstQuad, int quadCount) { }
-    public record VisibleEffect(String kind, Vec3d center, double radius, int firstQuad, int quadCount) { }
+    public record VisibleAnimal(long id, Vec3d center, double radius, boolean jelly, int firstQuad, int quadCount,
+                                ShaderMaterialRoles.Layout shaderRoles) {
+        public VisibleAnimal { shaderRoles=ShaderMaterialRoles.orLegacy(shaderRoles,quadCount); }
+        public VisibleAnimal(long id,Vec3d center,double radius,boolean jelly,int firstQuad,int quadCount) {
+            this(id,center,radius,jelly,firstQuad,quadCount,ShaderMaterialRoles.Layout.LEGACY);
+        }
+    }
+    public record VisibleEffect(String kind, Vec3d center, double radius, int firstQuad, int quadCount,
+                                ShaderMaterialRoles.Layout shaderRoles) {
+        public VisibleEffect { shaderRoles=ShaderMaterialRoles.orLegacy(shaderRoles,quadCount); }
+        public VisibleEffect(String kind,Vec3d center,double radius,int firstQuad,int quadCount) {
+            this(kind,center,radius,firstQuad,quadCount,ShaderMaterialRoles.Layout.LEGACY);
+        }
+    }
     public record CoverageStats(int habitatCells, int visibleAnimals, int planktonQuads, int currentQuads,
                                 int surfaceQuads, int blockReads, int readBudget, int quadBudget) { }
     private record Habitat(OceanHabitatLayout.Cell cell, Vec3d anchor, int surface, long born) { }
@@ -335,7 +355,8 @@ public final class BioluminescentSwarm {
             } else animal.previousMesh = mesh;
             animal.emittedAt = ticks;
             int first=extracted.size();extracted.addAll(mesh);
-            creatures.add(new VisibleAnimal(animal.id,animal.position,.5*animal.size,animal.jelly,first,mesh.size()));
+            creatures.add(new VisibleAnimal(animal.id,animal.position,.5*animal.size,animal.jelly,first,mesh.size(),
+                    OceanWildlifeGeometry.shaderRoleLayout(animal.jelly,detailed,mesh)));
             if(detailed)detailedCount++;
         }
         snapshot=List.copyOf(extracted);visibleAnimals=List.copyOf(creatures);visibleEffects=List.copyOf(effects);
@@ -376,7 +397,7 @@ public final class BioluminescentSwarm {
                 AmbientQuad face=surfaceBloomTile(center,x,z,phase,ticks,fade);
                 if(Math.max(Math.max(face.argb()>>>24,face.colorB()>>>24),Math.max(face.colorC()>>>24,face.colorD()>>>24))<2)continue;
                 List<AmbientQuad> tile=List.of(face);
-                if(emit(out,effects,"surface",center,.72,tile))surfaceQuads+=tile.size();
+                if(emit(out,effects,"surface",center,.72,tile,SURFACE_BLOOM_ROLES))surfaceQuads+=tile.size();
             }
             builtPatches++;
         }
@@ -394,12 +415,12 @@ public final class BioluminescentSwarm {
                 int hue=mix(0x39ffe5,0x6d98ff,OceanHabitatLayout.unit(OceanHabitatLayout.mix(hash+band))*.65);
                 // Four organisms share the existing validated column; no new source cell is queried.
                 List<AmbientQuad> bloom=planktonColumnMesh(center,observation.camera(),hash,phase,ticks,hue,fade);
-                if(emit(out,effects,"plankton",center,.7,bloom))planktonQuads+=bloom.size();
+                if(emit(out,effects,"plankton",center,.7,bloom,PLANKTON_ROLES))planktonQuads+=bloom.size();
             }
             if(reads>=ambientReadEnd)continue;
             Vec3d surface=new Vec3d(Math.floor(habitat.anchor.x())+.5,habitat.surface-.025,Math.floor(habitat.anchor.z())+.5);
             List<AmbientQuad> patch=surfaceGlint(surface,OceanFlowField.sample(surface,ticks,wind).direction(),phase,ticks,fade);
-            if(emit(out,effects,"surface",surface,.7,patch))surfaceQuads+=patch.size();
+            if(emit(out,effects,"surface",surface,.7,patch,SURFACE_GLINT_ROLES))surfaceQuads+=patch.size();
         }
         // Twelve-block moving wave fronts now have irregular broad light and foam, rather
         // than uniformly thin lines. Each three-block section clips independently at water
@@ -428,7 +449,7 @@ public final class BioluminescentSwarm {
                 ribbon.add(new AmbientQuad(a.position.add(0,-.19,0),b.position.add(0,-.19,0),
                         b.position.add(0,.19,0),a.position.add(0,.19,0),verticalA,true,false,
                         AmbientQuad.Material.GLOW,null,new AmbientQuad.VertexColors(verticalB,verticalB,verticalA)));
-                if(emit(out,effects,"current",a.position.lerp(b.position,.5),1.7,ribbon))currentQuads+=ribbon.size();
+                if(emit(out,effects,"current",a.position.lerp(b.position,.5),1.7,ribbon,CURRENT_ROLES))currentQuads+=ribbon.size();
                 // The smooth halo already has a bright core; retain the organism-scale
                 // alpha instead of the old textured ribbon's extra surface gain.
                 CurrentKnot sa=surfaceCurrentKnot(a),sb=surfaceCurrentKnot(b);
@@ -440,7 +461,7 @@ public final class BioluminescentSwarm {
                         bc.add(across.multiply(sb.width*.24)),ac.add(across.multiply(sa.width*.24)),foamA,true,true,
                         AmbientQuad.Material.FOAM,null,new AmbientQuad.VertexColors(foamB,foamB,foamA)));
                 int first=out.size();
-                if(emit(out,effects,"surface",sa.position.lerp(sb.position,.5),1.7,crest)) {
+                if(emit(out,effects,"surface",sa.position.lerp(sb.position,.5),1.7,crest,CREST_ROLES)) {
                     surfaceQuads+=crest.size();
                     switch(segment) { case 0->crest0=first;case 1->crest1=first;case 2->crest2=first;default->crest3=first; }
                 }
@@ -632,8 +653,12 @@ public final class BioluminescentSwarm {
         return Math.clamp((range()-distance)/24,0,1)*Math.clamp((ticks-habitat.born)/40.0,0,1)*night;
     }
     private boolean emit(ArrayList<AmbientQuad> out,ArrayList<VisibleEffect> effects,String kind,Vec3d center,double radius,List<AmbientQuad> mesh) {
+        return emit(out,effects,kind,center,radius,mesh,ShaderMaterialRoles.Layout.LEGACY);
+    }
+    private boolean emit(ArrayList<AmbientQuad> out,ArrayList<VisibleEffect> effects,String kind,Vec3d center,double radius,
+                         List<AmbientQuad> mesh,ShaderMaterialRoles.Layout shaderRoles) {
         if(out.size()+mesh.size()>Math.min(MAX_QUADS,ambientQuadBudget()) || !verified(mesh,center,center))return false;
-        int first=out.size();out.addAll(mesh);effects.add(new VisibleEffect(kind,center,radius,first,mesh.size()));return true;
+        int first=out.size();out.addAll(mesh);effects.add(new VisibleEffect(kind,center,radius,first,mesh.size(),shaderRoles));return true;
     }
     private boolean verified(List<AmbientQuad> mesh,Vec3d from,Vec3d to) {
         return verified(mesh,null,from,to);
