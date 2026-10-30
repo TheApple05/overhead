@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "status": "cpu_correctness_checkpoint_native_and_performance_pending",
+  "version": "0.3.0-preview.31-perf+mc26.3",
+  "sourceBaseCommit": "f7313f2991c70a3d136d800ae5baf267bae15639",
+  "jarSha256": "5208a4f5065d41b4759ee795cd320c1a4f1db05f9840ec6d103641b22df8a3cf",
+  "jarBytes": 747808,
+  "productionClasses": 197,
+  "cpuProofSha256": "be2be9f8a6f0bdf67c8c1d08825b09c442719f9a460c55275da9a73633061ec3",
+  "change": {
+    "scope": "Construct eligible wildlife faces with coordinate-only Previous at first construction; remove history via copies only after failed swept validation.",
+    "historicalMeshSignaturesRetained": true,
+    "historicalMeshOutputCurrentOnly": true,
+    "freshFallbackSweptValidationOrderUnchanged": true,
+    "submittedGenerationsImmutable": true,
+    "previousRecordReferences": "Four immutable Vec3d endpoints; no old face or mesh/list references.",
+    "temporaryBuilderEscapes": false,
+    "populationSettingsMaterialsAnimationFormulasChanged": false,
+    "allocationTradeoff": "Rejected fresh/swept paths can allocate extra provisional Previous records; no measured saving claimed."
+  },
+  "unitTests": {
+    "total": 370,
+    "newInterpolationTests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sourceFixesAfterFirstExecution": false
+  },
+  "portablePrograms": [
+    "benchmarkLogicalFacesRegression",
+    "integratedPixelControlRegression",
+    "renderWorkProfilerRegression",
+    "benchmarkCameraRegression",
+    "oceanDetailProbeRegression",
+    "benchmarkReadinessRegression",
+    "shaderMaterialInactiveRegression"
+  ],
+  "goldens": {
+    "packedFixtures": 45,
+    "actualEmitters": 4,
+    "cloudFixtures": 108
+  },
+  "newTestScope": [
+    "Raw current/previous endpoint bits and face attributes versus existing mesh plus withPrevious.",
+    "32 retained generations with coordinate-only history and immutable lists.",
+    "Missing/mismatched topology and attribute-preserving failed-sweep removal.",
+    "Actual one-animal extraction lookup order versus existing pose/mesh/verified control helpers.",
+    "Cached-null, solid and exhausted-budget early exits, rejected candidate with valid fallback and obstructed sweep.",
+    "Frozen repeated refresh, LOD changes and nonconsecutive/skipped emissions."
+  ],
+  "acceptance": {
+    "actualFrozenJarP31StreamOracleExecuted": false,
+    "nativeExecuted": false,
+    "allocationOrTimingGainMeasured": false,
+    "gpuOrVisualAcceptance": false,
+    "shaderOrLodCertification": false,
+    "release030": false
+  }
+}
