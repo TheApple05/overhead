@@ -97,10 +97,14 @@ def summary(value,vertices,reverse):
     finite(distances['reportedDepthFar'],0);integer(distances['verticesBeyondReportedDepthFar'],0,vertices)
     if vertices:finite(distances['minimum'],0);finite(distances['maximum'],distances['minimum'])
 
-def validate_natural_animal_receipts(main,timestamps,*,body_maximum=False):
-    require(type(body_maximum) is bool,'explicit receipt selector must be boolean')
+def validate_natural_animal_receipts(main,timestamps,*,body_maximum=False,natural_arrival=False):
+    require(type(body_maximum) is bool and type(natural_arrival) is bool and not(body_maximum and natural_arrival),
+            'explicit receipt selectors must be exclusive booleans')
     sha,policy=PRODUCTION_SHA,POLICY
-    if body_maximum:
+    if natural_arrival:
+        from natural_arrival_evidence import validate_natural_arrival,PRODUCTION_SHA as arrival_sha,RECEIPT_POLICY
+        validate_natural_arrival(main);sha,policy=arrival_sha,RECEIPT_POLICY
+    elif body_maximum:
         from photon_body_maximum_evidence import validate_photon_body_maximum,PRODUCTION_SHA as maximum_sha,RECEIPT_POLICY
         validate_photon_body_maximum(main);sha,policy=maximum_sha,RECEIPT_POLICY
     else:validate_photon_body_minimum(main)

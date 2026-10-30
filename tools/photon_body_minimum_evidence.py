@@ -38,14 +38,20 @@ def validate_photon_body_minimum(main):
     # The default P25 entry remains exact. This explicit selector alone opts into the new pinned policy.
     return _validate_body(main,body_maximum=False)
 
-def _validate_body(main,*,body_maximum):
-    require(type(body_maximum) is bool,'explicit maximum selector must be boolean')
+def _validate_body(main,*,body_maximum,natural_arrival=False):
+    require(type(body_maximum) is bool and type(natural_arrival) is bool and not(body_maximum and natural_arrival),
+            'explicit candidate selectors must be exclusive booleans')
     sha,policy,floor,key=PRODUCTION_SHA,POLICY,192,'photonBodyMinimum'
     if body_maximum:
         from photon_body_maximum_evidence import PRODUCTION_SHA as maximum_sha,POLICY as maximum_policy
         sha,policy,floor,key=maximum_sha,maximum_policy,240,'photonBodyMaximum'
-    require(('photonBodyMinimum' if body_maximum else 'photonBodyMaximum') not in main,'candidate witness keys must not coexist')
-    result=validate_photon_presentation(main,body_minimum=not body_maximum,body_maximum=body_maximum)
+    if natural_arrival:
+        from natural_arrival_evidence import PRODUCTION_SHA as arrival_sha,POLICY as arrival_policy
+        sha,policy,floor,key=arrival_sha,arrival_policy,240,'photonNaturalArrival'
+    require(not any(other in main for other in ('photonBodyMinimum','photonBodyMaximum','photonNaturalArrival') if other!=key),
+            'candidate witness keys must not coexist')
+    result=validate_photon_presentation(main,body_minimum=not(body_maximum or natural_arrival),
+            body_maximum=body_maximum,natural_arrival=natural_arrival)
     ledger=main.get(key)
     exact_keys(ledger,{'schemaVersion','policy','status','productionJarSha256','checkpoints','worldClosedNormally',
                        'gpuCompletionClaimed','performanceAcceptance'},'P26 actual body witness ledger')

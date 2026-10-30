@@ -374,7 +374,7 @@ public final class BioluminescentSwarm {
         Vec3d movement=candidate.subtract(animal.position);
         double yaw=movement.x()*movement.x()+movement.z()*movement.z()>1e-9?Math.atan2(movement.z(),movement.x()):animal.yaw;
         double distance=candidate.distanceTo(observation.camera());
-        double fade=Math.min(Math.clamp(age/60.0,0,1),Math.clamp((animal.school.lifetime-age)/80.0,0,1));
+        double fade=Math.min(schoolFadeIn(age,animal.school.preview),Math.clamp((animal.school.lifetime-age)/80.0,0,1));
         fade*=Math.clamp((Math.min(72,range())-distance)/16,0,1);
         fade*=animal.school.preview?.8:nightVisibility(observation.dayFraction());
         int alpha=(int)Math.round(230*fade*(.88+.12*Math.sin(age*.035+animal.phase)));
@@ -738,5 +738,9 @@ public final class BioluminescentSwarm {
         int g = (int) (((a >> 8) & 255) * (1 - amount) + ((b >> 8) & 255) * amount);
         int bl = (int) ((a & 255) * (1 - amount) + (b & 255) * amount);
         return (r << 16) | (g << 8) | bl;
+    }
+    /** Natural schools reach full arrival alpha sooner; the explicit showcase retains its original ramp. */
+    static double schoolFadeIn(int age,boolean preview) {
+        return Math.clamp(age/(preview?60.0:12.0),0,1);
     }
 }

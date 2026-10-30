@@ -24,7 +24,8 @@ public final class EarlyOceanQaMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.equals("dev.overhead.qa.mixin.PhotonBodyMinimumCallbacksMixin")
                 || mixinClassName.equals("dev.overhead.qa.mixin.PhotonBodyMinimumPackedMixin")) {
-            if (!Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY) && !Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY)) return false;
+            if (!Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY) && !Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY)
+                    && !Boolean.getBoolean(PhotonBodyMinimumEvidence.ARRIVAL_PROPERTY)) return false;
             PhotonBodyMinimumEvidence.validateRequestedMode();
             String expected = mixinClassName.endsWith("PackedMixin") ? "dev.overhead.render.SceneGeometry$Packed" : "dev.overhead.render.OverheadRenderer";
             if (!targetClassName.equals(expected)) throw new IllegalStateException("Unexpected P26 body witness target");

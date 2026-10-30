@@ -68,9 +68,10 @@ def bindings(rows, *, startup=False, expected_policy=None):
         require(identity not in seen, 'duplicate program binding'); seen.add(identity)
 
 
-def validate_photon_presentation(main, *, body_minimum=False, body_maximum=False):
+def validate_photon_presentation(main, *, body_minimum=False, body_maximum=False, natural_arrival=False):
     """Call after the unchanged full natural/live-clock/clean-close shader validator."""
-    require(type(body_minimum) is bool and type(body_maximum) is bool and not (body_minimum and body_maximum),
+    require(all(type(value) is bool for value in (body_minimum,body_maximum,natural_arrival))
+            and sum((body_minimum,body_maximum,natural_arrival))<=1,
             'explicit Photon candidate selectors must be exclusive booleans')
     expected_policy, expected_sha, expected_ledger_policy = EXPECTED_POLICY, PRODUCTION_SHA, POLICY
     if body_minimum:
@@ -79,6 +80,9 @@ def validate_photon_presentation(main, *, body_minimum=False, body_maximum=False
     if body_maximum:
         from photon_body_maximum_evidence import EXPECTED_POLICY as p29_policy, PRODUCTION_SHA as p29_sha, PRESENTATION_POLICY
         expected_policy, expected_sha, expected_ledger_policy = p29_policy, p29_sha, PRESENTATION_POLICY
+    if natural_arrival:
+        from natural_arrival_evidence import EXPECTED_POLICY as p32_policy, PRODUCTION_SHA as p32_sha, PRESENTATION_POLICY
+        expected_policy, expected_sha, expected_ledger_policy = p32_policy, p32_sha, PRESENTATION_POLICY
     ledger = main.get('photonPresentation')
     validate_pool_transition_save(main.get('poolTransitionConfigSave'))
     exact_keys(ledger, {'schemaVersion', 'policy', 'status', 'checkpoints', 'worldClosedNormally',

@@ -12,6 +12,7 @@ import java.util.Map;
 public final class PhotonBodyMinimumEvidence {
     public static final String PROPERTY="overhead.qa.photonBodyMinimum";
     public static final String MAXIMUM_PROPERTY="overhead.qa.photonBodyMaximum";
+    public static final String ARRIVAL_PROPERTY="overhead.qa.naturalArrival";
     public static final String PRODUCTION_SHA="dcc4c603b8492ef01a11952b7250490a51f9667a0475c9ab15e506710e9ca5be";
     public static final String PRESENTATION_POLICY="photon-p26-observed-program-selected-body-minimum-v1";
     public static final String POLICY="actual-p26-body-callback-captured-floor-returned-uv2-v1";
@@ -20,6 +21,9 @@ public final class PhotonBodyMinimumEvidence {
     public static final RunDescriptor MAXIMUM=new RunDescriptor("25e034f332d4b5b2e989293a854c2533cd16bfaa361c792f54b20f4f5038a56c",240,
             "photon-p29-observed-program-selected-body-maximum-v1","actual-p29-body-callback-captured-floor-returned-uv2-v1",
             "p29-natural-ordered-animal-completed-frame-input-receipts-v1");
+    public static final RunDescriptor ARRIVAL=new RunDescriptor("157f7a79eaf1f02b25aa8383bd2315f553282111e60d8007b4fe6041ad133b8b",240,
+            "photon-p32-observed-program-natural-arrival-v1","actual-p32-arrival-body-callback-captured-floor-returned-uv2-v1",
+            "p32-natural-arrival-completed-frame-input-receipts-v1");
     /** Selected once at preparation; no run may accept both candidates or both floors. */
     public record RunDescriptor(String productionSha,int floor,String presentationPolicy,String policy,String receiptPolicy) { }
     static final List<String> COUNTERS=List.of("bodyCallbacks","bodyCallbackReturns","bodyEmitterReturns","uv2Calls","bodyVertices","legacyVertices",
@@ -27,24 +31,25 @@ public final class PhotonBodyMinimumEvidence {
     private static Session session;
     private static Wire wire;
     private PhotonBodyMinimumEvidence(){ }
-    public static boolean requested(){return Boolean.getBoolean(PROPERTY)||Boolean.getBoolean(MAXIMUM_PROPERTY);}
+    public static boolean requested(){return Boolean.getBoolean(PROPERTY)||Boolean.getBoolean(MAXIMUM_PROPERTY)||Boolean.getBoolean(ARRIVAL_PROPERTY);}
     static RunDescriptor selected(){
-        require(!(Boolean.getBoolean(PROPERTY)&&Boolean.getBoolean(MAXIMUM_PROPERTY)),"Body minimum and maximum modes are exclusive");
-        return Boolean.getBoolean(MAXIMUM_PROPERTY)?MAXIMUM:MINIMUM;
+        int modes=(Boolean.getBoolean(PROPERTY)?1:0)+(Boolean.getBoolean(MAXIMUM_PROPERTY)?1:0)+(Boolean.getBoolean(ARRIVAL_PROPERTY)?1:0);
+        require(modes<=1,"Pinned body observation modes are exclusive");
+        return Boolean.getBoolean(ARRIVAL_PROPERTY)?ARRIVAL:Boolean.getBoolean(MAXIMUM_PROPERTY)?MAXIMUM:MINIMUM;
     }
     public static void validateRequestedMode(){
         if(!requested())return;
         ShaderCompatibilityEvidence.validateRequestedMode();
         require(!Boolean.getBoolean(PhotonPresentationEvidence.PROPERTY)&&ShaderCompatibilityEvidence.requested()
                 &&selected().productionSha().equals(System.getProperty("overhead.qa.expectedEvidenceJarSha256"))
-                &&(!Boolean.getBoolean(MAXIMUM_PROPERTY)||Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY))
+                &&(!(Boolean.getBoolean(MAXIMUM_PROPERTY)||Boolean.getBoolean(ARRIVAL_PROPERTY))||Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY))
                 &&"photon_v1.4.zip".equals(System.getProperty("overhead.qa.shaderPack"))
                 &&!ShaderMaterialDiagnosticEvidence.requested()&&!BodyLightDiagnosticEvidence.requested(),"Exact separate P26 functional recipe required");
     }
     static void prepare(Map<String,Object> report)throws ReflectiveOperationException {
         if(!requested())return;
         validateRequestedMode();require(session==null,"Duplicate selected body stream session");wire=Wire.create();session=new Session(Thread.currentThread().threadId(),selected());
-        report.put(session.descriptor==MAXIMUM?"photonBodyMaximum":"photonBodyMinimum",session.ledger);
+        report.put(session.descriptor==ARRIVAL?"photonNaturalArrival":session.descriptor==MAXIMUM?"photonBodyMaximum":"photonBodyMinimum",session.ledger);
     }
     public static boolean active(){return requested()&&session!=null&&session.phaseOpen;}
     static void contextBegin(String program,String pipeline,int capturedFloor,boolean shadow){if(active())session.begin(program,pipeline,capturedFloor,shadow);}
@@ -122,7 +127,7 @@ public final class PhotonBodyMinimumEvidence {
         final long[] source=new long[1024],forwarded=new long[1024],deltas=new long[64],sourceBase=new long[1024],forwardedBase=new long[1024],deltaBase=new long[64];
         final List<Map<String,Object>> points=new ArrayList<>();
         Session(long owner){this(owner,MINIMUM);}
-        Session(long owner,RunDescriptor descriptor){this.owner=owner;require(descriptor==MINIMUM||descriptor==MAXIMUM,"Unknown selected body descriptor");this.descriptor=descriptor;
+        Session(long owner,RunDescriptor descriptor){this.owner=owner;require(descriptor==MINIMUM||descriptor==MAXIMUM||descriptor==ARRIVAL,"Unknown selected body descriptor");this.descriptor=descriptor;
             ledger.put("schemaVersion",1);ledger.put("policy",descriptor.policy());ledger.put("status","running");ledger.put("productionJarSha256",descriptor.productionSha());
             ledger.put("checkpoints",List.of());ledger.put("worldClosedNormally",false);ledger.put("gpuCompletionClaimed",false);ledger.put("performanceAcceptance",false);}
         void guard(boolean valid,String message){if(!valid){violations++;throw new IllegalStateException(message);}}

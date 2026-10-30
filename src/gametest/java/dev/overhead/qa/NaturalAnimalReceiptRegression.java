@@ -15,7 +15,8 @@ public final class NaturalAnimalReceiptRegression {
             catch(ClassNotFoundException expected){ }
             System.out.println("Natural receipt inactive older-artifact proof passed");return;
         }
-        require(args.length==0||args.length==1&&(args[0].equals("--production-abi")||args[0].equals("--maximum-production-abi")),"Unknown receipt proof argument");
+        require(args.length==0||args.length==1&&(args[0].equals("--production-abi")||args[0].equals("--maximum-production-abi")
+                ||args[0].equals("--arrival-production-abi")),"Unknown receipt proof argument");
         sourceRanges();captureLifecycle();serialization();
         if(args.length==1) {
             NaturalAnimalReceipt.prevalidateSelectedAbi();
@@ -23,7 +24,9 @@ public final class NaturalAnimalReceiptRegression {
             var origin=java.nio.file.Path.of(packed.getProtectionDomain().getCodeSource().getLocation().toURI());
             require(java.nio.file.Files.isRegularFile(origin),"Actual selected ABI proof requires a production archive");
             String actual=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(java.nio.file.Files.readAllBytes(origin)));
-            require(actual.equals(args[0].equals("--maximum-production-abi")?PhotonBodyMinimumEvidence.MAXIMUM.productionSha():NaturalAnimalReceipt.PRODUCTION_SHA),"Actual selected production archive differs");
+            String expected=args[0].equals("--arrival-production-abi")?PhotonBodyMinimumEvidence.ARRIVAL.productionSha()
+                    :args[0].equals("--maximum-production-abi")?PhotonBodyMinimumEvidence.MAXIMUM.productionSha():NaturalAnimalReceipt.PRODUCTION_SHA;
+            require(actual.equals(expected),"Actual selected production archive differs");
             System.out.println("productionOriginSha256="+actual);
         }
         System.out.println("NaturalAnimalReceiptRegression passed; ordered ranges, whole quads, fixed capture indices, world/frame/thread epochs and cleanup");

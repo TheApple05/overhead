@@ -123,14 +123,20 @@ final class EarlyOceanEvidenceIdentity {
 
     static Map<String, Object> harness(FabricLoader loader) throws Exception {
         List<String> scope = CLASSES;
-        if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY) || Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY)) { var expanded = new ArrayList<>(CLASSES); expanded.addAll(PHOTON26_CLASSES); scope = List.copyOf(expanded); }
+        if (Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY) || Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY)
+                || Boolean.getBoolean(PhotonBodyMinimumEvidence.ARRIVAL_PROPERTY)) {
+            var expanded = new ArrayList<>(CLASSES); expanded.addAll(PHOTON26_CLASSES); scope = List.copyOf(expanded);
+        }
         if (Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)) { var expanded = new ArrayList<>(scope);
             expanded.addAll(List.of("dev/overhead/qa/NaturalAnimalReceipt", "dev/overhead/qa/NaturalAnimalProjection",
                     "dev/overhead/qa/mixin/NaturalAnimalPublicationMixin", "dev/overhead/qa/mixin/NaturalAnimalGeometryMixin",
                     "dev/overhead/qa/mixin/NaturalAnimalBuilderMixin", "dev/overhead/qa/mixin/NaturalAnimalFrameMixin",
                     "dev/overhead/qa/mixin/NaturalAnimalRenderStateMixin")); scope = List.copyOf(expanded); }
         final List<String> activeScope = scope;
-        String mixinResource = Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY) ? "overhead.qa.photon29-natural-animals.mixins.json" : Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY) ? "overhead.qa.natural-animals.mixins.json" : Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY) ? "overhead.qa.photon26.mixins.json" : "overhead.qa.mixins.json";
+        String mixinResource = Boolean.getBoolean(PhotonBodyMinimumEvidence.ARRIVAL_PROPERTY) ? "overhead.qa.photon32-natural-arrival.mixins.json"
+                : Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY) ? "overhead.qa.photon29-natural-animals.mixins.json"
+                : Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY) ? "overhead.qa.natural-animals.mixins.json"
+                : Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY) ? "overhead.qa.photon26.mixins.json" : "overhead.qa.mixins.json";
         var mod = loader.getModContainer("overhead-qa").orElseThrow();
         var classes = new TreeMap<String, String>();
         for (Path root : mod.getRootPaths()) {

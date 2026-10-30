@@ -31,7 +31,7 @@ public final class PhotonPresentationEvidence {
     private PhotonPresentationEvidence() { }
     // Constants inline even when an older exact harness deliberately omits the body observer class.
     private static boolean bodyMode() { return Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY)
-            || Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY); }
+            || Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY) || Boolean.getBoolean(PhotonBodyMinimumEvidence.ARRIVAL_PROPERTY); }
     public static boolean requested() { return Boolean.getBoolean(PROPERTY) || bodyMode(); }
     public static void validateRequestedMode() {
         if (!requested()) return;

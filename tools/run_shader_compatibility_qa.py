@@ -31,6 +31,8 @@ PHOTON_BODY_RECIPE_POLICY = 'overhead-photon-p26-captured-body-floor-v1'
 PHOTON_BODY_PRODUCTION_SHA = 'dcc4c603b8492ef01a11952b7250490a51f9667a0475c9ab15e506710e9ca5be'
 PHOTON_BODY_MAXIMUM_RECIPE_POLICY = 'overhead-p29-natural-animal-body-maximum-v1'
 PHOTON_BODY_MAXIMUM_PRODUCTION_SHA = '25e034f332d4b5b2e989293a854c2533cd16bfaa361c792f54b20f4f5038a56c'
+NATURAL_ARRIVAL_RECIPE_POLICY = 'overhead-p32-natural-arrival-receipts-v1'
+NATURAL_ARRIVAL_PRODUCTION_SHA = '157f7a79eaf1f02b25aa8383bd2315f553282111e60d8007b4fe6041ad133b8b'
 PHOTON_MIXINS = ('ProfileWorldRenderMixin', 'ProfileGeometryMixin', 'FixedIrisTimerMixin', 'ProfileFramerateMixin',
     'StageSceneMixin', 'StageEnvironmentMixin', 'StageCloudMixin', 'StageBookMixin', 'StageClientMixin', 'StageOceanMixin',
     'ProfileFrameBoundaryMixin', 'ProfileSubmissionMixin', 'ProfilePackedEmissionMixin', 'BenchmarkObservationCameraMixin',
@@ -147,17 +149,20 @@ def rewrite_dli(text, *, control_jar, production_jar, qa_jar, dependency_entries
     return ''.join(lines)
 
 
-def photon_modes(*, photon=False, body_minimum=False, body_maximum=False, natural_animals=False):
-    require(all(type(v) is bool for v in (photon, body_minimum, body_maximum, natural_animals))
-            and sum((photon, body_minimum, body_maximum)) <= 1, 'explicit exclusive Photon QA scope required')
-    require(not natural_animals or body_minimum or body_maximum, 'natural receipts require an explicit body mode')
+def photon_modes(*, photon=False, body_minimum=False, body_maximum=False, natural_animals=False, natural_arrival=False):
+    require(all(type(v) is bool for v in (photon, body_minimum, body_maximum, natural_animals, natural_arrival))
+            and sum((photon, body_minimum, body_maximum, natural_arrival)) <= 1, 'explicit exclusive Photon QA scope required')
+    require(not natural_animals or body_minimum or body_maximum or natural_arrival, 'natural receipts require an explicit body mode')
     require(not body_maximum or natural_animals, 'maximum body observation requires natural animal receipts')
-    return body_minimum or body_maximum
+    require(not natural_arrival or natural_animals, 'natural arrival observation requires passive receipts')
+    return body_minimum or body_maximum or natural_arrival
 
 
-def qa_contract(record, pinned, workspace, *, photon=False, body_minimum=False, natural_animals=False, body_maximum=False):
-    body = photon_modes(photon=photon, body_minimum=body_minimum, body_maximum=body_maximum, natural_animals=natural_animals)
-    mixin_resource = ('overhead.qa.photon29-natural-animals.mixins.json' if body_maximum else
+def qa_contract(record, pinned, workspace, *, photon=False, body_minimum=False, natural_animals=False, body_maximum=False, natural_arrival=False):
+    body = photon_modes(photon=photon, body_minimum=body_minimum, body_maximum=body_maximum,
+                        natural_animals=natural_animals, natural_arrival=natural_arrival)
+    mixin_resource = ('overhead.qa.photon32-natural-arrival.mixins.json' if natural_arrival else
+                      'overhead.qa.photon29-natural-animals.mixins.json' if body_maximum else
                       'overhead.qa.natural-animals.mixins.json' if natural_animals else
                       'overhead.qa.photon26.mixins.json' if body_minimum else 'overhead.qa.mixins.json')
     required = {'jar', 'sourceRoot', 'sourceFiles', 'classFiles', 'runtimeResources', 'members',
@@ -277,8 +282,11 @@ def prepare(args, workspace):
     body_minimum = getattr(args, 'photon_body_minimum', False)
     body_maximum = getattr(args, 'photon_body_maximum', False)
     natural_animals = getattr(args, 'natural_animal_receipts', False)
-    body = photon_modes(photon=photon, body_minimum=body_minimum, body_maximum=body_maximum, natural_animals=natural_animals)
-    expected_policy = (PHOTON_BODY_MAXIMUM_RECIPE_POLICY if body_maximum else NATURAL_ANIMAL_RECIPE_POLICY if natural_animals
+    natural_arrival = getattr(args, 'natural_arrival', False)
+    body = photon_modes(photon=photon, body_minimum=body_minimum, body_maximum=body_maximum,
+                        natural_animals=natural_animals, natural_arrival=natural_arrival)
+    expected_policy = (NATURAL_ARRIVAL_RECIPE_POLICY if natural_arrival else
+                       PHOTON_BODY_MAXIMUM_RECIPE_POLICY if body_maximum else NATURAL_ANIMAL_RECIPE_POLICY if natural_animals
                        else PHOTON_BODY_RECIPE_POLICY if body_minimum else PHOTON_RECIPE_POLICY if photon else RECIPE_POLICY)
     require(type(recipe.get('schemaVersion')) is int and recipe['schemaVersion'] == 1
             and recipe.get('policy') == expected_policy
@@ -287,6 +295,8 @@ def prepare(args, workspace):
     require(not body_minimum or args.expected_jar_sha256 == PHOTON_BODY_PRODUCTION_SHA, 'P26 body observation requires its exact immutable floor192 archive')
     require(not body_maximum or args.expected_jar_sha256 == PHOTON_BODY_MAXIMUM_PRODUCTION_SHA,
             'P29 maximum body observation requires its exact immutable floor240 archive')
+    require(not natural_arrival or args.expected_jar_sha256 == NATURAL_ARRIVAL_PRODUCTION_SHA,
+            'P32 natural arrival requires its exact immutable floor240/fade12 archive')
     production = pinned_file({'path': args.jar, 'sha256': args.expected_jar_sha256}, pinned, root=workspace / 'build')
     production_metadata = mod_metadata(production)
     require(production.suffix == '.jar' and isinstance(production_metadata, dict)
@@ -295,6 +305,7 @@ def prepare(args, workspace):
             'the new one-shot assignment fix requires its separate immutable P25 artifact')
     require(not body_minimum or production_metadata.get('version') == '0.3.0-preview.26-shader+mc26.3', 'P26 version differs')
     require(not body_maximum or production_metadata.get('version') == '0.3.0-preview.29-shader+mc26.3', 'P29 version differs')
+    require(not natural_arrival or production_metadata.get('version') == '0.3.0-preview.32-shader+mc26.3', 'P32 version differs')
     upstream = recipe['upstream']
     spec_path = pinned_file(upstream['spec'], pinned, root=workspace / 'build')
     manifest_path = pinned_file(upstream['controlManifest'], pinned, root=workspace / 'build')
@@ -353,6 +364,7 @@ def prepare(args, workspace):
     require(not blocked or args.allow_upstream_night_blocked, 'Arc night prerequisite is blocked; explicit exploratory opt-in required')
     qa_options = dict(photon=photon, body_minimum=body_minimum, natural_animals=natural_animals)
     if body_maximum: qa_options['body_maximum'] = True
+    if natural_arrival: qa_options['natural_arrival'] = True
     qa_jar, source_root = qa_contract(recipe['qa'], pinned, workspace, **qa_options)
     shader_path = pinned_file({'path': shader['path'], 'sha256': shader['sha256']}, pinned, root=workspace / 'build/qa-inputs')
     require(shader_path.name == shader['filename'], 'shader basename differs')
@@ -389,6 +401,11 @@ def prepare(args, workspace):
         properties['overhead.qa.photonPresentation'] = 'false'
         properties['overhead.qa.photonBodyMinimum'] = 'false'
         properties['overhead.qa.photonBodyMaximum'] = 'true'
+    if natural_arrival:
+        properties['overhead.qa.photonPresentation'] = 'false'
+        properties['overhead.qa.photonBodyMinimum'] = 'false'
+        properties['overhead.qa.photonBodyMaximum'] = 'false'
+        properties['overhead.qa.naturalArrival'] = 'true'
     if natural_animals: properties['overhead.qa.naturalAnimalReceipts'] = 'true'
     for name in ('livingOcean', 'earlyOcean', 'earlyOceanFootageOnly', 'swarm', 'interactionsOnly'):
         properties['overhead.qa.' + name] = 'true'
@@ -427,6 +444,10 @@ def prepare(args, workspace):
     if body_maximum:
         audit['photonBodyMaximum'] = True
         audit['requestedBodyFloor'] = 240
+    if natural_arrival:
+        audit['naturalArrival'] = True
+        audit['requestedBodyFloor'] = 240
+        audit['requestedNaturalFadeTicks'] = 12
     if natural_animals: audit['naturalAnimalReceipts'] = True
     # All recipes/artifacts are validated before the first write. No user instance is copied.
     for path in (private, game, evidence, game / 'config', game / 'shaderpacks'): path.mkdir(parents=True, exist_ok=False)
@@ -465,8 +486,33 @@ def verify_maximum_selection(audit, command):
                 'maximum body properties disagree with its selected scope')
 
 
+def verify_arrival_selection(audit, command):
+    """P32 has the same floor as P29 but a separate immutable artifact and arrival policy."""
+    selected = audit.get('naturalArrival', False)
+    require(type(selected) is bool, 'natural arrival selection must be an explicit boolean')
+    values = lambda name: [v for v in command if v.startswith('-Doverhead.qa.' + name + '=')]
+    if not selected:
+        require(not values('naturalArrival') and 'requestedNaturalFadeTicks' not in audit,
+                'arrival properties/metadata require explicit P32 selection')
+        return
+    require(audit.get('policy') == NATURAL_ARRIVAL_RECIPE_POLICY
+            and audit.get('productionJarSha256') == NATURAL_ARRIVAL_PRODUCTION_SHA
+            and type(audit.get('requestedBodyFloor')) is int and audit['requestedBodyFloor'] == 240
+            and type(audit.get('requestedNaturalFadeTicks')) is int and audit['requestedNaturalFadeTicks'] == 12
+            and audit.get('naturalAnimalReceipts') is True
+            and all(audit.get(k) is not True for k in ('photonBodyMinimum', 'photonBodyMaximum', 'photonPresentation')),
+            'arrival audit must select the exact P32 archive, floor240, requested fade12 and passive receipts')
+    for name, expected in (('naturalArrival', 'true'), ('photonBodyMaximum', 'false'),
+                           ('photonBodyMinimum', 'false'), ('photonPresentation', 'false'),
+                           ('naturalAnimalReceipts', 'true')):
+        require(values(name) == ['-Doverhead.qa.' + name + '=' + expected],
+                'arrival properties disagree with the selected P32 scope')
+
+
 def verify_inputs(plan):
-    verify_maximum_selection(plan.audit, plan.command)
+    verify_arrival_selection(plan.audit, plan.command)
+    if not plan.audit.get('naturalArrival', False):
+        verify_maximum_selection(plan.audit, plan.command)
     require(not any(os.environ.get(k) for k in ('JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH')),
             'Java environment changed after preparation')
     require(all(digest(path) == expected for path, expected in plan.pinned.items()), 'pinned input changed during the run')
@@ -576,11 +622,15 @@ def execute(plan, timeout):
         if plan.audit.get('photonBodyMaximum') is True:
             from photon_body_maximum_evidence import validate_photon_body_maximum
             result['photonBodyMaximum'] = validate_photon_body_maximum(main)
+        if plan.audit.get('naturalArrival') is True:
+            from natural_arrival_evidence import validate_natural_arrival
+            result['photonNaturalArrival'] = validate_natural_arrival(main)
         result['mediaInventory'] = validate_media_inventory(plan, natural, pool)
         if plan.audit.get('naturalAnimalReceipts') is True:
             from natural_animal_evidence import validate_natural_animal_receipts
             timestamps = read_json(plan.evidence / 'early-native-underwater-frames/timestamps.json')
-            result['naturalAnimalReceipts'] = (validate_natural_animal_receipts(main, timestamps, body_maximum=True)
+            result['naturalAnimalReceipts'] = (validate_natural_animal_receipts(main, timestamps, natural_arrival=True)
+                if plan.audit.get('naturalArrival') is True else validate_natural_animal_receipts(main, timestamps, body_maximum=True)
                 if plan.audit.get('photonBodyMaximum') is True else validate_natural_animal_receipts(main, timestamps))
             result['naturalAnimalReceipts']['originalFrameSha256'] = {
                 row['file']:digest(checked_path(plan.evidence / row['file'],root=plan.evidence))
@@ -606,10 +656,11 @@ def main():
     parser.add_argument('--photon-presentation', action='store_true')
     parser.add_argument('--photon-body-minimum', action='store_true')
     parser.add_argument('--photon-body-maximum', action='store_true')
+    parser.add_argument('--natural-arrival', action='store_true')
     parser.add_argument('--natural-animal-receipts', action='store_true')
     parser.add_argument('--workspace', type=Path, help='Explicit project boundary for an isolated frozen Photon controller')
     args = parser.parse_args()
-    require(args.workspace is None or args.photon_presentation or args.photon_body_minimum or args.photon_body_maximum,
+    require(args.workspace is None or args.photon_presentation or args.photon_body_minimum or args.photon_body_maximum or args.natural_arrival,
             'explicit controller workspace is restricted to a pinned Photon mode')
     plan = prepare(args, args.workspace if args.workspace is not None else Path(__file__).resolve().parents[1])
     if args.dry_run:

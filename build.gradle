@@ -446,6 +446,15 @@ tasks.register('photonBodyMaximumRegression', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.register('naturalArrivalEvidenceRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify separate exact P32 natural-arrival observation guards without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.NaturalArrivalEvidenceRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
 ['naturalAnimalProjectionRegression': 'dev.overhead.qa.NaturalAnimalProjectionRegression',
  'naturalAnimalReceiptRegression': 'dev.overhead.qa.NaturalAnimalReceiptRegression'].each { taskName, className ->
     tasks.register(taskName, JavaExec) {
