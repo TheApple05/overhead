@@ -45,6 +45,11 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
             catch (Exception error) { throw new IllegalStateException("Natural satellite capture failed", error); }
             return;
         }
+        if (BodyLightDiagnosticEvidence.requested()) {
+            try { BodyLightDiagnosticFixture.run(context, output); }
+            catch (Exception error) { throw new IllegalStateException("Constructed body-light diagnostic failed", error); }
+            return;
+        }
         if (ShaderMaterialDiagnosticEvidence.requested()) {
             try { ShaderMaterialDiagnosticFixture.run(context, output); }
             catch (Exception error) { throw new IllegalStateException("Constructed shader material diagnostic failed", error); }
@@ -193,7 +198,13 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
                 if (Boolean.getBoolean("overhead.qa.livingOcean") && Boolean.getBoolean("overhead.qa.swarm")) {
                     // Constructed water safety diagnostics run only after every natural route
                     // and native gameplay video. Their pool is not ocean coverage evidence.
-                    context.runOnClient(client -> {
+                    if (PhotonPresentationEvidence.requested()) {
+                        ExpandedSettings off = ExpandedSettings.defaults();
+                        for (ExpandedSettings.Effect effect : ExpandedSettings.Effect.values()) off = off.with(effect, false);
+                        PhotonPoolConfigSave.run(context, new SceneSettings(false, false, false, false, 0, 0, 0, 0, 0,
+                                SceneSettings.Performance.BALANCED), off, report);
+                        context.runOnClient(client -> { if (OverheadClient.currentEnvironment() != null) OverheadClient.currentEnvironment().clear(); });
+                    } else context.runOnClient(client -> {
                         ExpandedSettings off = ExpandedSettings.defaults();
                         for (ExpandedSettings.Effect effect : ExpandedSettings.Effect.values()) off = off.with(effect, false);
                         OverheadClient.config().save(new SceneSettings(false, false, false, false, 0, 0, 0, 0, 0,
@@ -224,7 +235,8 @@ public final class OverheadVisualGameTest implements FabricClientGameTest {
                 ShaderCompatibilityEvidence.clear();
             });
             report.put("finishedUtc", Instant.now().toString());
-            try { Files.writeString(output.resolve("report.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
+            try { Files.writeString(output.resolve("report.json"), Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)
+                    ? NaturalAnimalReceipt.compactFinalReport(report) : new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
             catch (Exception ex) { throw new RuntimeException(ex); }
         }
     }

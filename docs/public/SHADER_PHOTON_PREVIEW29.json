@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "status": "runtime_protocol_pass_visual_anatomy_gate_failed",
+  "version": "0.3.0-preview.29-shader+mc26.3",
+  "productionSha256": "25e034f332d4b5b2e989293a854c2533cd16bfaa361c792f54b20f4f5038a56c",
+  "baselineProductionSha256": "dcc4c603b8492ef01a11952b7250490a51f9667a0475c9ab15e506710e9ca5be",
+  "scope": {
+    "minecraft": "26.3",
+    "iris": "1.11.7+mc26.3",
+    "sodium": "0.9.2+mc26.3",
+    "shader": "Photon1.4",
+    "shaderArchiveSha256": "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd",
+    "lodProvidersTested": []
+  },
+  "singleVariable": {
+    "role": "LIT_BODY",
+    "previousBlockFloor": 192,
+    "candidateBlockFloor": 240,
+    "archiveMembersChanged": [
+      "fabric.mod.json",
+      "dev/overhead/render/FrameMaterialPolicy.class"
+    ],
+    "preserved": "Geometry generator, population/read/quad caps, school movement and fade, original sky, LEGACY, CORE route, halo ownership and fog ownership."
+  },
+  "runtime": {
+    "exitCode": 0,
+    "forcedTermination": false,
+    "elapsedSeconds": 150.516,
+    "worldClosedNormally": true,
+    "actualCapturedFloor": 240,
+    "actualReturnedBodyUv2Verified": true,
+    "naturalUnderwaterBodyVertices": 1232424,
+    "completedProgramAssignments": 10,
+    "assignmentFailures": 0,
+    "nativeCloudOption": "FANCY",
+    "savedAtmosphereOwner": "AUTO",
+    "effectiveAtmosphereOwner": "Shader",
+    "liveShaderClock": true,
+    "naturalRoutes": 2,
+    "blocksPerRoute": 512,
+    "passivePredeterminedReceipts": 16,
+    "constructedControlSeparate": true
+  },
+  "visualReview": {
+    "originalFramesReviewed": 16,
+    "originalResolution": [
+      1920,
+      1080
+    ],
+    "editedOrCropped": false,
+    "countedFrames": [
+      70,
+      230
+    ],
+    "recognizableAnatomyFrames": 2,
+    "fraction": 0.125,
+    "requiredFraction": 0.8,
+    "gate": "FAIL",
+    "baselineCountedFrames": [
+      70,
+      230
+    ],
+    "baselineFraction": 0.125,
+    "broaderReadabilityImprovementEstablished": false,
+    "findings": [
+      "Fish bodies/tails and jelly bells/strands are brighter and readable in the same two counted frames.",
+      "Most frames remain dominated by dots or faint/clipped anatomical hints.",
+      "Large hard-edged cyan discs remain conspicuous in frame210; no new broadly overbright BODY defect was observed."
+    ]
+  },
+  "comparisonLimits": {
+    "equalProjectionFrames": 16,
+    "equalSourceHashFrames": 0,
+    "equalCameraHashFrames": 0,
+    "equalSourceAnimalCountFrames": 4,
+    "equalOrderedTopologyFrames": 0,
+    "equalSourceBodyAlphaFrames": 0,
+    "equalOutputBodyAlphaFrames": 1,
+    "pixelEqualityClaimed": false,
+    "explanation": "Production geometry/fade/caps code is unchanged, but actual source poses, counts, alpha and camera states differ between live-clock natural captures. This is directional route evidence, not a pixel-isolated light-gain estimate."
+  },
+  "receiptLimits": "Input/projection geometry and completed CPU forwarding do not establish shader-surviving pixels, occlusion or fog causality. Top-eight Material.GLOW entries exclude PLANKTON and are not all non-animal geometry.",
+  "verification": {
+    "unitTests": 350,
+    "portableQaPrograms": 9,
+    "pythonTests": 257,
+    "pythonSkipped": 1,
+    "packagedOriginAndInactiveProofs": 31
+  },
+  "privateAuthorReviewSha256": "dbcc6448cb05982c002f0430d82db0b1d86a551a77860c93701f73a2691d0bd7",
+  "mediaPublished": false,
+  "compatibilityAcceptance": false,
+  "performanceAcceptance": false,
+  "gpuCompletionClaimed": false,
+  "integrationIntoPlayableBuildApproved": false,
+  "release030Approved": false
+}

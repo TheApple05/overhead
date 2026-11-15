@@ -157,6 +157,27 @@ class BioluminescentSwarmTest {
         assertEquals(0, BioluminescentSwarm.nightVisibility(Double.NaN));
         assertEquals(0, BioluminescentSwarm.nightVisibility(Double.POSITIVE_INFINITY));
     }
+    @Test void naturalArrivalReachesFullFadeWithinTwelveTicks() {
+        assertEquals(0, BioluminescentSwarm.schoolFadeIn(-1,false));
+        assertEquals(0, BioluminescentSwarm.schoolFadeIn(0,false));
+        assertEquals(.5, BioluminescentSwarm.schoolFadeIn(6,false));
+        assertEquals(1, BioluminescentSwarm.schoolFadeIn(12,false));
+        assertEquals(1, BioluminescentSwarm.schoolFadeIn(Integer.MAX_VALUE,false));
+        // The maturity gain is confined to arrival: old mature schools keep factor one.
+        assertEquals(BioluminescentSwarm.schoolFadeIn(60,true),BioluminescentSwarm.schoolFadeIn(60,false));
+    }
+    @Test void showcaseFadeKeepsExactOriginalArithmeticAndBothRampsStayBounded() {
+        double previousNatural=0,previousPreview=0;
+        for(int age=-4;age<=240;age++) {
+            double natural=BioluminescentSwarm.schoolFadeIn(age,false),preview=BioluminescentSwarm.schoolFadeIn(age,true);
+            assertEquals(Double.doubleToLongBits(Math.clamp(age/60.0,0,1)),Double.doubleToLongBits(preview));
+            assertTrue(natural>=previousNatural&&natural<=1);
+            assertTrue(preview>=previousPreview&&preview<=natural);
+            previousNatural=natural;previousPreview=preview;
+        }
+        assertEquals(2.0/3.0,BioluminescentSwarm.schoolFadeIn(40,true));
+        assertEquals(.5,BioluminescentSwarm.schoolFadeIn(30,true));
+    }
     @Test void naturalSchoolsStartAtDuskWithoutBiomeLotteryAndRetryQuickly() {
         for (BiomeKind biome : BiomeKind.values()) {
             Observation shore = new Observation(new Vec3d(0, 64, 0), biome, .65, 0, 0, true, true, 63, 128);

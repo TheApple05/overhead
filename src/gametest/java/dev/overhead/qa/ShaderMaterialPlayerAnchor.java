@@ -21,7 +21,7 @@ public final class ShaderMaterialPlayerAnchor {
     private ShaderMaterialPlayerAnchor() { }
 
     public static void install() {
-        if(!ShaderMaterialDiagnosticEvidence.requested())return;
+        if(!ShaderMaterialDiagnosticEvidence.requested()&&!BodyLightDiagnosticEvidence.requested())return;
         require(!registered,"Anchor callback registered twice");registered=true;
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             State state=active;if(state==null||state.failure!=null)return;
@@ -30,7 +30,7 @@ public final class ShaderMaterialPlayerAnchor {
         });
     }
     static void start(Minecraft client,Vec3d target,float yaw,float pitch) {
-        require(ShaderMaterialDiagnosticEvidence.requested()&&registered&&active==null,"Invalid anchor start");
+        require((ShaderMaterialDiagnosticEvidence.requested()||BodyLightDiagnosticEvidence.requested())&&registered&&active==null,"Invalid anchor start");
         require(client.level!=null&&client.player!=null,"Missing anchor world/player");
         startOwned(client.level,client.player,Thread.currentThread().threadId(),target,yaw,pitch,new PlayerBackend(client.player));
     }

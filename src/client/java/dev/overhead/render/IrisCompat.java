@@ -14,7 +14,11 @@ final class IrisCompat {
     private static final Logger LOGGER = LoggerFactory.getLogger("Overhead/Iris");
     static final State INACTIVE = new State(false, false, true, false, true, "");
     private final Map<RenderPipeline, Boolean> pendingAssignments = new LinkedHashMap<>();
+    private final OptionalPipelineAssignments<RenderPipeline> emissionAssignments = new OptionalPipelineAssignments<>();
     private Api access;
+    private Object emissionProgram;
+    private final java.util.concurrent.atomic.AtomicLong invalidations = new java.util.concurrent.atomic.AtomicLong();
+    private long appliedInvalidation;
     private long retryAfter, warningAfter, packQueryAfter;
     private boolean lastPackActive;
     private State lastState = INACTIVE;
@@ -49,6 +53,19 @@ final class IrisCompat {
         catch (ReflectiveOperationException | LinkageError | RuntimeException error) { unavailable(error); }
     }
 
+    /** Attempted before pack compilation, independently from mandatory discovery and assignments. */
+    void assignEmission(RenderPipeline pipeline) {
+        emissionAssignments.register(pipeline);
+        emissionAssignments.attempt(System.nanoTime(), this::assignEmissionPipeline);
+    }
+
+    private void assignEmissionPipeline(RenderPipeline pipeline) throws ReflectiveOperationException {
+        Api api = api();
+        if (emissionProgram == null)
+            emissionProgram = Class.forName("net.irisshaders.iris.api.v0.IrisProgram").getField("EMISSIVE_ENTITIES").get(null);
+        api.assignPipeline.invoke(api.instance, pipeline, emissionProgram);
+    }
+
     private void assignPending(Api api) throws ReflectiveOperationException {
         var assignments = pendingAssignments.entrySet().iterator();
         while (assignments.hasNext()) {
@@ -70,15 +87,27 @@ final class IrisCompat {
     }
 
     State state() {
+        long requestedInvalidation = invalidations.get();
+        if (appliedInvalidation != requestedInvalidation) {
+            appliedInvalidation = requestedInvalidation;
+            retryAfter = 0; packQueryAfter = 0;
+        }
         if (System.nanoTime() < retryAfter) return unavailableState();
         try {
             Api api = api();
             lastPackActive = (boolean) api.packInUse.invoke(api.instance);
             if (!lastPackActive) return lastState = INACTIVE;
             assignPending(api);
-            String pack = api.currentPackName == null ? "" : String.valueOf(api.currentPackName.invoke(null));
+            String pack = "";
+            try { if (api.currentPackName != null) pack = String.valueOf(api.currentPackName.invoke(null)); }
+            catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+                // Pack identification is optional. Its failure cannot block ordinary shader rendering.
+            }
+            boolean photon = isPhoton14(pack);
+            boolean emissionReady = photon && emissionAssignments.attempt(System.nanoTime(), this::assignEmissionPipeline);
             return lastState = new State(true, (boolean) api.shadowPass.invoke(api.instance),
-                    (boolean) api.reverseZ.invoke(api.instance), isKappa53(pack), true, "");
+                    (boolean) api.reverseZ.invoke(api.instance), isKappa53(pack), true, "",
+                    photon, emissionReady, photon ? emissionAssignments.limitation() : "");
         } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
             unavailable(error);
             return unavailableState();
@@ -93,7 +122,12 @@ final class IrisCompat {
         catch (ReflectiveOperationException | LinkageError | RuntimeException error) { unavailable(error); return true; }
     }
 
-    void invalidate() { retryAfter = 0; packQueryAfter = 0; }
+    void invalidate() {
+        // Reload preparation can run off-thread. The next actual frame drains this request;
+        // it never assigns a pipeline or touches a shader pack from the preparation worker.
+        invalidations.incrementAndGet();
+        emissionAssignments.queueInvalidation();
+    }
 
     private State unavailableState() {
         return new State(lastPackActive, lastPackActive, lastState.reverseZ, lastState.particles, false,
@@ -115,8 +149,16 @@ final class IrisCompat {
         return "Kappa_v5.3.zip".equalsIgnoreCase(pack) || "Kappa_v5.3".equalsIgnoreCase(pack);
     }
 
+    /** Filename recognition only; this is neither an archive hash check nor certification. */
+    static boolean isPhoton14(String pack) {
+        return "photon_v1.4.zip".equalsIgnoreCase(pack) || "photon_v1.4".equalsIgnoreCase(pack);
+    }
+
     record State(boolean active, boolean shadowPass, boolean reverseZ, boolean particles,
-                 boolean available, String limitation) {
+                 boolean available, String limitation, boolean photon14, boolean emissionReady, String emissionLimitation) {
+        State(boolean active, boolean shadowPass, boolean reverseZ, boolean particles, boolean available, String limitation) {
+            this(active, shadowPass, reverseZ, particles, available, limitation, false, false, "");
+        }
         State(boolean active, boolean shadowPass, boolean reverseZ, boolean particles) {
             this(active, shadowPass, reverseZ, particles, true, "");
         }

@@ -11,9 +11,39 @@ public final class EarlyOceanQaMixinPlugin implements IMixinConfigPlugin {
     @Override public void onLoad(String mixinPackage) { CloudPublicationProfiler.validateRequestedMode(); }
     @Override public String getRefMapperConfig() { return null; }
     @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.startsWith("dev.overhead.qa.mixin.NaturalAnimal")) {
+            if (!Boolean.getBoolean(NaturalAnimalReceipt.PROPERTY)) return false;
+            NaturalAnimalReceipt.validateRequestedMode();
+            String expected = mixinClassName.endsWith("PublicationMixin") ? "dev.overhead.OverheadClient"
+                    : mixinClassName.endsWith("GeometryMixin") ? "dev.overhead.render.SceneGeometry"
+                    : mixinClassName.endsWith("BuilderMixin") ? "dev.overhead.render.SceneGeometry$Builder"
+                    : mixinClassName.endsWith("FrameMixin") ? "net.minecraft.client.renderer.GameRenderer"
+                    : "dev.overhead.render.OverheadRenderer";
+            if (!targetClassName.equals(expected)) throw new IllegalStateException("Unexpected natural receipt target");
+            return true;
+        }
+        if (mixinClassName.equals("dev.overhead.qa.mixin.PhotonBodyMinimumCallbacksMixin")
+                || mixinClassName.equals("dev.overhead.qa.mixin.PhotonBodyMinimumPackedMixin")) {
+            if (!Boolean.getBoolean(PhotonBodyMinimumEvidence.PROPERTY) && !Boolean.getBoolean(PhotonBodyMinimumEvidence.MAXIMUM_PROPERTY)
+                    && !Boolean.getBoolean(PhotonBodyMinimumEvidence.ARRIVAL_PROPERTY)) return false;
+            PhotonBodyMinimumEvidence.validateRequestedMode();
+            String expected = mixinClassName.endsWith("PackedMixin") ? "dev.overhead.render.SceneGeometry$Packed" : "dev.overhead.render.OverheadRenderer";
+            if (!targetClassName.equals(expected)) throw new IllegalStateException("Unexpected P26 body witness target");
+            return true;
+        }
+        if (mixinClassName.startsWith("dev.overhead.qa.mixin.Photon")) {
+            if (!PhotonPresentationEvidence.requested()) return false;
+            PhotonPresentationEvidence.validateRequestedMode();
+            String expected = mixinClassName.endsWith("ProgramAssignmentMixin") ? "dev.overhead.render.IrisCompat"
+                    : mixinClassName.endsWith("SelectedPackedMixin") ? "dev.overhead.render.SceneGeometry$Packed"
+                    : "dev.overhead.render.OverheadRenderer";
+            if (!targetClassName.equals(expected)) throw new IllegalStateException("Unexpected P23 Photon target");
+            return true;
+        }
         if (mixinClassName.equals("dev.overhead.qa.mixin.ShaderMaterialIsolationMixin")) {
-            if (!ShaderMaterialDiagnosticEvidence.requested()) return false;
-            ShaderMaterialDiagnosticEvidence.validateRequestedMode();
+            if (!ShaderMaterialDiagnosticEvidence.requested()&&!BodyLightDiagnosticEvidence.requested()) return false;
+            if(BodyLightDiagnosticEvidence.requested())BodyLightDiagnosticEvidence.validateRequestedMode();
+            else ShaderMaterialDiagnosticEvidence.validateRequestedMode();
             if (!targetClassName.equals("dev.overhead.render.OverheadRenderer")) throw new IllegalStateException("Unexpected material isolation target");
             return true;
         }

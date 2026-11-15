@@ -43,6 +43,10 @@ public final class BioluminescentVisualFixture {
         OverheadRenderer renderer = new OverheadRenderer(() -> SceneSnapshot.empty(0));
         AtomicBoolean draw = new AtomicBoolean(true);
         renderer.setEnvironmentSupplier(() -> draw.get() ? swarm.snapshot() : List.of());
+        if (PhotonPresentationEvidence.requested()) {
+            Object capturedWorld = context.computeOnClient(client -> client.level);
+            PhotonPoolPublication.configure(renderer, swarm, draw, capturedWorld);
+        }
         boolean originalHudHidden = context.computeOnClient(client -> client.gui.hud.isHidden());
         var report = new LinkedHashMap<String, Object>();
         var stages = new ArrayList<Map<String, Object>>();
@@ -55,6 +59,8 @@ public final class BioluminescentVisualFixture {
         if (ShaderCompatibilityEvidence.requested()) {
             report.put("testScope", "constructed_pool_accelerated_and_preview_diagnostic_after_natural_ocean");
             report.put("temporalPixelAssertion", "diagnostic_only_live_shader_history_requires_visual_review");
+            if (PhotonPresentationEvidence.requested()) report.put("materialPublication",
+                    "cached_exact_existing_source_and_producer_ranges_no_geometry_or_simulation_changes");
         }
         Files.createDirectories(output);
         try {

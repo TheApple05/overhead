@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "overhead-qa",
+  "version": "1.0.0",
+  "name": "Overhead pinned preview32 natural-arrival QA",
+  "environment": "client",
+  "mixins": [
+    "overhead.qa.photon32-natural-arrival.mixins.json"
+  ],
+  "entrypoints": {
+    "client": [
+      "dev.overhead.qa.ShaderMaterialDiagnosticBootstrap",
+      "dev.overhead.qa.BodyLightDiagnosticBootstrap"
+    ],
+    "fabric-client-gametest": [
+      "dev.overhead.qa.OverheadVisualGameTest"
+    ]
+  },
+  "depends": {
+    "overhead": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

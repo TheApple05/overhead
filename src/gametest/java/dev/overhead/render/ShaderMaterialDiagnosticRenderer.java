@@ -202,7 +202,7 @@ public final class ShaderMaterialDiagnosticRenderer {
         for(int t=0;t<packed.vertexCount()/3;t++)out.writeUTF(packed.roleAtTriangle(t).name());
         return ShaderMaterialDiagnosticEvidence.sha256(bytes.toByteArray());
     }
-    private static String cameraHash(CameraRenderState camera) throws Exception {
+    static String cameraHash(CameraRenderState camera) throws Exception {
         var bytes=new ByteArrayOutputStream();var out=new DataOutputStream(bytes);
         out.writeLong(Double.doubleToRawLongBits(camera.pos.x()));out.writeLong(Double.doubleToRawLongBits(camera.pos.y()));out.writeLong(Double.doubleToRawLongBits(camera.pos.z()));
         for(float value:camera.viewRotationMatrix.get(new float[16]))out.writeInt(Float.floatToRawIntBits(value));
@@ -210,7 +210,7 @@ public final class ShaderMaterialDiagnosticRenderer {
         var window=Minecraft.getInstance().getWindow();out.writeInt(window.getWidth());out.writeInt(window.getHeight());
         return ShaderMaterialDiagnosticEvidence.sha256(bytes.toByteArray());
     }
-    private static String projectionHash(CameraRenderState camera) throws Exception {
+    static String projectionHash(CameraRenderState camera) throws Exception {
         var bytes=new ByteArrayOutputStream();var out=new DataOutputStream(bytes);
         for(float value:camera.projectionMatrix.get(new float[16]))out.writeInt(Float.floatToRawIntBits(value));
         return ShaderMaterialDiagnosticEvidence.sha256(bytes.toByteArray());

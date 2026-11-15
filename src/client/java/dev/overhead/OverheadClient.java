@@ -73,7 +73,7 @@ public final class OverheadClient implements ClientModInitializer {
         if (config.lastError() != null) LOGGER.warn(config.lastError());
         KappaParticleCompat.initialize();
         ArrowVisuals.initialize();
-        OverheadRenderer renderer = new OverheadRenderer(scene::snapshot);
+        OverheadRenderer renderer = new OverheadRenderer(scene::snapshot, () -> config.expanded().atmosphereOwner());
         renderer.setEnvironmentSupplier(() -> scenery);
         renderer.setAmbientSnapshotSupplier(() -> ambientSnapshot);
         renderer.register();

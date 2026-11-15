@@ -92,7 +92,7 @@ public final class ShaderMaterialDiagnosticFixture {
         var clock=(Map<?,?>)after.get("shaderClock");var old=(Map<?,?>)before.get("shaderClock");
         require(((Number)clock.get("frameTimeCounter")).doubleValue()>((Number)old.get("frameTimeCounter")).doubleValue(),"Live shader clock froze/reset");
     }
-    private record Source(List<AmbientQuad> faces,List<AmbientSceneSnapshot.Range> ranges,Vec3d center,AmbientSceneSnapshot snapshot,Map<String,Object> selection) { }
+    record Source(List<AmbientQuad> faces,List<AmbientSceneSnapshot.Range> ranges,Vec3d center,AmbientSceneSnapshot snapshot,Map<String,Object> selection) { }
     private static Map<String,Object> frameSource(ClientGameTestContext context,TestSingleplayerContext world,Source source,Map<String,Object> report) throws Exception {
         Map<String,Object> identity=sourceIdentity(source);
         Map<String,Object> raw=context.computeOnClient(client->{try{return ShaderMaterialDiagnosticRenderer.cameraEvidence();}catch(Exception error){throw new IllegalStateException(error);}});
@@ -185,7 +185,7 @@ public final class ShaderMaterialDiagnosticFixture {
         }
         missing.sort(String::compareTo);return List.copyOf(missing);
     }
-    private static Source selectSource(BioluminescentSwarm swarm,boolean requireCompleteCoverage) {
+    static Source selectSource(BioluminescentSwarm swarm,boolean requireCompleteCoverage) {
         var original=swarm.snapshot();var selected=new ArrayList<AmbientQuad>();var ranges=new ArrayList<AmbientSceneSnapshot.Range>();
         var ordered=new ArrayList<>(swarm.visibleAnimals());ordered.sort(Comparator.comparingInt(BioluminescentSwarm.VisibleAnimal::firstQuad));
         int actualReadBudget=swarm.coverageStats().readBudget();

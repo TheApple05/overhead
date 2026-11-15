@@ -362,6 +362,33 @@ tasks.register('shaderMaterialInactiveRegression', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.register('photonPresentationRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify observed program contexts, selected return counts and callback cleanup without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.PhotonPresentationRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('photonPoolPublicationRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify exact producer metadata, immutable fixture publications and draw-toggle cache lifetime without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.PhotonPoolPublicationRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('photonPoolConfigSaveRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify disposable AccessDenied retry bounds, observed tick separation and both saved-state checks without I/O.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.PhotonPoolConfigSaveRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
 tasks.register('ambientPackingGolden', JavaExec) {
     group = 'verification'
     description = 'Compare all four packed vertex emitters with the frozen preview14 output oracle without graphics.'
@@ -438,6 +465,58 @@ def publicationPython = providers.gradleProperty('publicationPython')
 tasks.register('checkPublication', Exec) {
     workingDir projectDir
     commandLine publicationPython, 'tools/check_publish.py', '--tree', '--file-list', 'build/publication-files.json'
+}
+
+tasks.register('photonBodyMinimumRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify P26 captured-floor/actual-UV2 guards without graphics or archived preview JARs.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.PhotonBodyMinimumRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('photonBodyMaximumRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify separate exact P29 floor240 contrast and preserved P26 rejection without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.PhotonBodyMaximumRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('naturalArrivalEvidenceRegression', JavaExec) {
+    group = 'verification'
+    description = 'Verify separate exact P32 natural-arrival observation guards without graphics.'
+    dependsOn tasks.named('gametestClasses')
+    classpath = sourceSets.gametest.runtimeClasspath
+    mainClass = 'dev.overhead.qa.NaturalArrivalEvidenceRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+['naturalAnimalProjectionRegression': 'dev.overhead.qa.NaturalAnimalProjectionRegression',
+ 'naturalAnimalReceiptRegression': 'dev.overhead.qa.NaturalAnimalReceiptRegression'].each { taskName, className ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        description = 'Verify passive natural-animal projection and source/frame receipt guards without graphics.'
+        dependsOn tasks.named('gametestClasses')
+        classpath = sourceSets.gametest.runtimeClasspath
+        mainClass = className
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    }
+}
+
+['bodyLightDiagnosticRegression': 'dev.overhead.render.BodyLightDiagnosticRegression',
+ 'bodyLightInactiveRegression': 'dev.overhead.qa.BodyLightInactiveRegression',
+ 'bodyLightFramingRegression': 'dev.overhead.qa.BodyLightFramingRegression'].each { taskName, className ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        description = 'Verify constructed BODY-light diagnostic invariants without shaders or graphics.'
+        dependsOn tasks.named('gametestClasses')
+        classpath = sourceSets.gametest.runtimeClasspath
+        mainClass = className
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    }
 }
 
 tasks.register('sourceDistribution', Exec) {

@@ -852,6 +852,127 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
                 }
             }
         }
+
+        /** Complete-triangle selection runs after the original admission, sort and packed storage. */
+        int selectedVertexCount(int roleMask) {
+            checkRoleMask(roleMask);
+            int count = 0;
+            for (int triangle = 0; triangle + 2 < colors.length; triangle += 3)
+                if (selectedTriangle(triangle / 3, roleMask)) count += 3;
+            return count;
+        }
+        private static void checkRoleMask(int roleMask) {
+            if ((roleMask & ~FrameMaterialPolicy.ALL_ROLES) != 0)
+                throw new IllegalArgumentException("Unknown material role mask");
+        }
+        private boolean selectedTriangle(int triangle, int roleMask) {
+            int role = shaderRoles == null ? 0 : Byte.toUnsignedInt(shaderRoles[triangle]);
+            return (roleMask & (1 << role)) != 0;
+        }
+        int emitNativeSelected(VertexConsumer buffer, int roleMask) {
+            checkRoleMask(roleMask);
+            int forwarded = 0;
+            for (int triangle = 0; triangle + 2 < colors.length; triangle += 3) {
+                if (!selectedTriangle(triangle / 3, roleMask)) continue;
+                for (int i = triangle; i < triangle + 3; i++) {
+                    buffer.addVertex(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+                            .setColor(colors[i]).setUv(uv[i * 2], uv[i * 2 + 1]);
+                    forwarded++;
+                }
+            }
+            return forwarded;
+        }
+        int emitLodSelected(VertexConsumer buffer, org.joml.Matrix4fc projection, int roleMask) {
+            checkRoleMask(roleMask);
+            int forwarded = 0;
+            for (int triangle = 0; triangle + 2 < colors.length; triangle += 3) {
+                if (!selectedTriangle(triangle / 3, roleMask)) continue;
+                for (int i = triangle; i < triangle + 3; i++) {
+                    float x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+                    float clipZ = projection.m02() * x + projection.m12() * y + projection.m22() * z + projection.m32();
+                    float clipW = projection.m03() * x + projection.m13() * y + projection.m23() * z + projection.m33();
+                    buffer.addVertex(x, y, z).setColor(colors[i]).setUv(uv[i * 2], uv[i * 2 + 1]).setUv3(clipZ, clipW);
+                    forwarded++;
+                }
+            }
+            return forwarded;
+        }
+        int emitIrisParticleSelected(VertexConsumer buffer, int roleMask) {
+            checkRoleMask(roleMask);
+            int forwarded = 0;
+            for (int triangle = 0; triangle + 2 < colors.length; triangle += 3) {
+                if (!selectedTriangle(triangle / 3, roleMask)) continue;
+                int light = shaderLight == null ? 0xff : Byte.toUnsignedInt(shaderLight[triangle / 3]);
+                for (int i = triangle; i < triangle + 3; i++) {
+                    buffer.addVertex(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+                            .setColor(colors[i]).setUv(uv[i * 2], uv[i * 2 + 1]).setUv2((light & 15) << 4, light & 0xf0);
+                    forwarded++;
+                }
+            }
+            return forwarded;
+        }
+        int emitIrisEntitySelected(VertexConsumer buffer, int roleMask) {
+            checkRoleMask(roleMask);
+            int forwarded = 0;
+            for (int triangle = 0; triangle + 2 < colors.length; triangle += 3) {
+                if (!selectedTriangle(triangle / 3, roleMask)) continue;
+                int offset = triangle * 3;
+                double ax = positions[offset + 3] - positions[offset];
+                double ay = positions[offset + 4] - positions[offset + 1];
+                double az = positions[offset + 5] - positions[offset + 2];
+                double bx = positions[offset + 6] - positions[offset];
+                double by = positions[offset + 7] - positions[offset + 1];
+                double bz = positions[offset + 8] - positions[offset + 2];
+                double nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+                double length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                if (length > 1e-12 && Double.isFinite(length)) { nx /= length; ny /= length; nz /= length; }
+                else { nx = 0; ny = 1; nz = 0; }
+                int light = shaderLight == null ? 0xff : Byte.toUnsignedInt(shaderLight[triangle / 3]);
+                for (int corner = 0; corner < 3; corner++) {
+                    int vertex = triangle + corner;
+                    buffer.addVertex(positions[vertex * 3], positions[vertex * 3 + 1], positions[vertex * 3 + 2])
+                            .setColor(colors[vertex]).setUv(uv[vertex * 2], uv[vertex * 2 + 1])
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setUv2((light & 15) << 4, light & 0xf0)
+                            .setNormal((float) nx, (float) ny, (float) nz);
+                    forwarded++;
+                }
+            }
+            return forwarded;
+        }
+        /** Direct entity-format presentation after unchanged admission; only explicit BODY block light may rise. */
+        int emitIrisEntitySelectedBodyLit(VertexConsumer buffer, int roleMask, int bodyBlockLightFloor) {
+            checkRoleMask(roleMask);
+            if (bodyBlockLightFloor < 0 || bodyBlockLightFloor > 240 || (bodyBlockLightFloor & 15) != 0)
+                throw new IllegalArgumentException("Unknown body block-light minimum");
+            int forwarded = 0;
+            for (int triangle = 0; triangle + 2 < colors.length; triangle += 3) {
+                if (!selectedTriangle(triangle / 3, roleMask)) continue;
+                int offset = triangle * 3;
+                double ax = positions[offset + 3] - positions[offset];
+                double ay = positions[offset + 4] - positions[offset + 1];
+                double az = positions[offset + 5] - positions[offset + 2];
+                double bx = positions[offset + 6] - positions[offset];
+                double by = positions[offset + 7] - positions[offset + 1];
+                double bz = positions[offset + 8] - positions[offset + 2];
+                double nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+                double length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                if (length > 1e-12 && Double.isFinite(length)) { nx /= length; ny /= length; nz /= length; }
+                else { nx = 0; ny = 1; nz = 0; }
+                int light = shaderLight == null ? 0xff : Byte.toUnsignedInt(shaderLight[triangle / 3]);
+                int block = (light & 15) << 4;
+                if (shaderRoles != null && Byte.toUnsignedInt(shaderRoles[triangle / 3]) == ShaderMaterialRoles.Role.LIT_BODY.ordinal())
+                    block = Math.max(block, bodyBlockLightFloor);
+                for (int corner = 0; corner < 3; corner++) {
+                    int vertex = triangle + corner;
+                    buffer.addVertex(positions[vertex * 3], positions[vertex * 3 + 1], positions[vertex * 3 + 2])
+                            .setColor(colors[vertex]).setUv(uv[vertex * 2], uv[vertex * 2 + 1])
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setUv2(block, light & 0xf0)
+                            .setNormal((float) nx, (float) ny, (float) nz);
+                    forwarded++;
+                }
+            }
+            return forwarded;
+        }
     }
 
     private static final class Builder {

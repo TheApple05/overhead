@@ -109,7 +109,7 @@ public final class OverheadSettingsScreen extends Screen {
                     environment = environment.withAtmosphereOwner(owners[(environment.atmosphereOwner().ordinal() + 1) % owners.length]);
                     rebuildWidgets();
                 }).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal(
-                        "Auto lets active shaders own clouds, water color and fog. Recognized cloud companions and Bathymetry retain their effects. Shader keeps the external/vanilla atmosphere. Overhead keeps its atmosphere; disable overlapping shader clouds yourself. Saved effect toggles are preserved."))).build());
+                        "Auto lets active shaders own clouds, water color, fog and explicit soft ocean halos. Recognized cloud companions and Bathymetry retain their effects. Shader also hides those halos without a pack. Overhead retains its atmosphere and halos; disable overlapping shader clouds yourself. Animal bodies and luminous cores remain. Saved effect toggles are preserved."))).build());
                 result.add((x, y, w) -> Button.builder(Component.literal("Preset: " + presetLabel()), ignored -> {
                     boolean everyday = !(draft.contrails() || draft.aircraft()
                             || environment.satellites() || environment.satelliteTrains());
