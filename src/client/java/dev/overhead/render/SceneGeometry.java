@@ -76,7 +76,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         QueueScratch queues = acquireQueues();
         boolean completed = false;
         try {
-            Builder opaque = new Builder(MAX_SOLID_VERTICES);
+            Builder opaque = Builder.opaque(MAX_SOLID_VERTICES);
             ArrayList<Quad> transparent = new ArrayList<>();
             ArrayList<Quad> surfaces = new ArrayList<>();
             AmbientQueue ambientTransparent = queues.transparent;
@@ -976,7 +976,10 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
     }
 
     private static final class Builder {
+        private static final float[] EMPTY_FLOATS = new float[0];
+        private static final int[] EMPTY_INTS = new int[0];
         final int maximum;
+        final int firstCapacity;
         float[] positions;
         float[] uv;
         int[] colors;
@@ -987,9 +990,17 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         int size;
         Builder(int maximum) { this(maximum, 256); }
         Builder(int maximum, int initialVertices) {
+            this(maximum, initialVertices, false);
+        }
+        static Builder opaque(int maximum) { return new Builder(maximum, 256, true); }
+        private Builder(int maximum, int initialVertices, boolean deferred) {
             this.maximum = maximum;
             int capacity = Math.min(maximum, initialVertices);
-            positions = new float[capacity * 3]; uv = new float[capacity * 2]; colors = new int[capacity];
+            firstCapacity = deferred ? capacity : 0;
+            // Only zero-length arrays are shared; submitted nonempty storage remains owned.
+            positions = deferred ? EMPTY_FLOATS : new float[capacity * 3];
+            uv = deferred ? EMPTY_FLOATS : new float[capacity * 2];
+            colors = deferred ? EMPTY_INTS : new int[capacity];
         }
         void triangle(Vec3d a, Vec3d b, Vec3d c, int color, Vec3d camera) {
             triangle(a, b, c, color, color, color, camera);
@@ -1102,7 +1113,7 @@ record SceneGeometry(SceneGeometry.Packed solid, SceneGeometry.Packed translucen
         }
         private void ensure(int needed) {
             if (needed <= colors.length) return;
-            int capacity = Math.min(maximum, Math.max(needed, colors.length * 2));
+            int capacity = Math.min(maximum, Math.max(needed, Math.max(firstCapacity, colors.length * 2)));
             colors = Arrays.copyOf(colors, capacity); positions = Arrays.copyOf(positions, capacity * 3);
             uv = Arrays.copyOf(uv, capacity * 2);
             if (shaderLight != null) shaderLight = Arrays.copyOf(shaderLight, (capacity + 2) / 3);
